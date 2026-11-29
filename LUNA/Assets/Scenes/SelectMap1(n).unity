@@ -7807,15 +7807,21 @@ MonoBehaviour:
   m_GameObject: {fileID: 547938050}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 41d21c5ee53cbe5429033911f39b64be, type: 3}
+  m_Script: {fileID: 11500000, guid: 6c04b7cf1344d3e41b44dac8607dbf9e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::MapCameraController
+  m_EditorClassIdentifier: Assembly-CSharp::IslandCameraController
   cam: {fileID: 547938052}
+  manager: {fileID: 106372288}
+  selector: {fileID: 2000376378}
+  backgroundRenderer: {fileID: 1489223840}
   mapLeft: 0
   mapRight: 30
   smoothTime: 0.25
-  dragThresholdPixels: 8
+  dragThresholdPixels: 10
   wheelStep: 1.5
+  focusOffsetX: 0
+  focusOnStart: 1
+  focusOnSelect: 1
 --- !u!1 &656097232
 GameObject:
   m_ObjectHideFlags: 0
@@ -13078,7 +13084,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UnlockSequence
   manager: {fileID: 0}
   path: {fileID: 1338057130}
-  cameraController: {fileID: 547938055}
+  cameraController: {fileID: 0}
   selector: {fileID: 0}
   sfx: {fileID: 1074116122}
   cameraWait: 0.8

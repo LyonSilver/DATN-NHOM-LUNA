@@ -9,7 +9,7 @@ public class MapCameraController : MonoBehaviour
 
     [Header("Biên map (Đơn vị Unity)")]
     [SerializeField] float mapLeft = 0f;
-    [SerializeField] float mapRight = 40f;
+    [SerializeField] float mapRight = 30f;
 
     [Header("Cảm giác điều khiển")]
     [SerializeField] float smoothTime = 0.25f;
