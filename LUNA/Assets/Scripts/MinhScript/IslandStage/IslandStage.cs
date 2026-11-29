@@ -24,7 +24,8 @@ public class IslandStage : MonoBehaviour
     [SerializeField] SpriteRenderer[] stars;
 
     [Header("Preview")]
-    [SerializeField] IslandState previewState =
+    [SerializeField]
+    IslandState previewState =
         IslandState.Locked;
 
     [SerializeField, Range(0, 3)]
@@ -43,6 +44,11 @@ public class IslandStage : MonoBehaviour
         clickCollider;
 
     public IslandHover Hover => islandHover;
+
+    public SpriteRenderer[] Stars => stars;
+
+    public Transform MarkerTransform =>
+        playerMarker != null ? playerMarker.transform : null;
 
     private void Awake()
     {

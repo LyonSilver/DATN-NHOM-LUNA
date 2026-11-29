@@ -980,7 +980,6 @@ MonoBehaviour:
   playerAnimation: {fileID: 8536897296941340634}
   deathAnimationDuration: 1
   cardSkillVFX: {fileID: 1824936156}
-  slashGoodBonus: 2
   poisonDamagePerTurn: 2
   negativeEffectChance: 30
   negativeEffectDamage: 3
@@ -3460,9 +3459,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bcf27b08942a83a4aa34a360052ff337, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ResultRewardUI
-  rewardSystem: {fileID: 0}
-  roundManager: {fileID: 0}
-  battleStats: {fileID: 0}
+  rewardSystem: {fileID: 2115355558}
+  roundManager: {fileID: 1318517196}
+  battleStats: {fileID: 179796638}
   damageDealtText: {fileID: 12249435}
   damageReceivedText: {fileID: 896652471}
   killCountText: {fileID: 1669284987}
@@ -8476,35 +8475,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CardSkillVFX
   player: {fileID: 3181238564660939870}
   enemySpawner: {fileID: 1627267079}
-  cardEffects:
-  - card: {fileID: 11400000, guid: c307c2889a7bfd74aad56423cf9e2777, type: 2}
-    vfxPrefab: {fileID: 6873065645289754794, guid: 57500e96cc8dcc24485dab3b1ab1f72e, type: 3}
-    target: 1
-    offset: {x: 0, y: 0, z: 0}
-    lifetime: 2
-    repeatCount: 0
-    repeatDelay: 0
-  - card: {fileID: 11400000, guid: 1af33d7fcf9d31c41825cc44dd2fa9d5, type: 2}
-    vfxPrefab: {fileID: 6573353546844586021, guid: a49a2971bae0614468bf1c96983a4fcd, type: 3}
-    target: 1
-    offset: {x: 0, y: 0, z: 0}
-    lifetime: 2
-    repeatCount: 1
-    repeatDelay: 0
-  - card: {fileID: 11400000, guid: 11f7ba9cfbe01274babff3ac6fe401d3, type: 2}
-    vfxPrefab: {fileID: 6001568865225179585, guid: d909f158072e1fe41893fc95f71aeb98, type: 3}
-    target: 1
-    offset: {x: 0, y: 0, z: 0}
-    lifetime: 2
-    repeatCount: 1
-    repeatDelay: 0
-  - card: {fileID: 11400000, guid: b6c431ede6b443b4f9ca360d7207e0b9, type: 2}
-    vfxPrefab: {fileID: 75980824688728569, guid: 26f0bc2a0ebc436458b67daf01339939, type: 3}
-    target: 1
-    offset: {x: 0, y: 0, z: 0}
-    lifetime: 2
-    repeatCount: 1
-    repeatDelay: 0
+  cardEffectManager: {fileID: 0}
 --- !u!4 &1824936157
 Transform:
   m_ObjectHideFlags: 0
@@ -8823,13 +8794,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a6ad54b6c4c64b24b95803c0cdad5e64, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TimingManager
-  timingBar: {fileID: 0}
-  cursor: {fileID: 0}
-  cursorSpeed: 1
-  missMultiplier: 1.5
-  goodMultiplier: 1
-  greatMultiplier: 0.75
-  perfectMultiplier: 0.5
 --- !u!1 &1863023176
 GameObject:
   m_ObjectHideFlags: 0
@@ -10098,14 +10062,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 357604b7c2c76b5418d9d7782136614f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattleDemoController
-  damageDealtInput: {fileID: 0}
-  damageReceivedInput: {fileID: 0}
-  killCountInput: {fileID: 0}
-  goldEarnedInput: {fileID: 0}
-  demoPanel: {fileID: 0}
-  resultPanel: {fileID: 0}
-  resultSystem: {fileID: 0}
-  resultUI: {fileID: 0}
 --- !u!1 &2121152255
 GameObject:
   m_ObjectHideFlags: 0
