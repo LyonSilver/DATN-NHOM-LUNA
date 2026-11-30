@@ -604,7 +604,7 @@ public class RoundManager : MonoBehaviour
     // Home: trở về SelectMap.
     public void ReturnToSelectMap()
     {
-        LoadScene("SelectMap");
+        LoadScene("SelectMap1(n)");
     }
 
     private void LoadScene(string sceneName)

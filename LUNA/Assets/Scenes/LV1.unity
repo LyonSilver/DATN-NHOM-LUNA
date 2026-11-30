@@ -2816,11 +2816,11 @@ MonoBehaviour:
   deckManager: {fileID: 567991109}
   cardEffectManager: {fileID: 268970059}
   battleStateMachine: {fileID: 1597766295}
-  rageManager: {fileID: 0}
-  nalaUltimateController: {fileID: 0}
-  oneCardTurnController: {fileID: 0}
+  rageManager: {fileID: 1142182015}
+  nalaUltimateController: {fileID: 569362532}
+  oneCardTurnController: {fileID: 1349064181}
   playerCardCinematic: {fileID: 1814685827}
-  enemySpawner: {fileID: 0}
+  enemySpawner: {fileID: 1627267079}
   useDelay: 0.5
   selectedCard: {fileID: 0}
 --- !u!225 &656337578
@@ -8277,14 +8277,14 @@ MonoBehaviour:
   zoomDuration: 0.4
   cameraFollowSpeed: 7
   cameraFocusOffset: {x: 0, y: 0.5}
-  defaultUseZoom: 1
+  defaultUseZoom: 0
   cardZoomSettings: []
   hideUIWithoutZoom: 0
   battleUI: {fileID: 1162935019}
   dashDuration: 0.5
   returnDuration: 0.4
   stoppingDistance: 3
-  returnToOriginalPositionAfterAttack: 0
+  returnToOriginalPositionAfterAttack: 1
   runningParameter: IsRunning
   attackTrigger: Attack
   healTrigger: 
@@ -8794,11 +8794,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a6ad54b6c4c64b24b95803c0cdad5e64, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TimingManager
-  timingBar: {fileID: 0}
-  cursor: {fileID: 0}
-  cursorSpeed: 1
-  cursorPosition: 0
-  timingActive: 0
 --- !u!1 &1863023176
 GameObject:
   m_ObjectHideFlags: 0
@@ -10067,14 +10062,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 357604b7c2c76b5418d9d7782136614f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattleDemoController
-  damageDealtInput: {fileID: 0}
-  damageReceivedInput: {fileID: 0}
-  killCountInput: {fileID: 0}
-  goldEarnedInput: {fileID: 0}
-  demoPanel: {fileID: 0}
-  resultPanel: {fileID: 0}
-  resultSystem: {fileID: 0}
-  resultUI: {fileID: 0}
 --- !u!1 &2121152255
 GameObject:
   m_ObjectHideFlags: 0
