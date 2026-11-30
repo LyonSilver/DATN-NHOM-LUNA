@@ -2432,7 +2432,7 @@ SpriteRenderer:
   m_Size: {x: 12.54, y: 12.54}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
+  m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
 --- !u!1 &563646749
 GameObject:
@@ -2711,7 +2711,7 @@ MonoBehaviour:
   cameraFocusOffset: {x: 0, y: 0.5}
   defaultUseZoom: 0
   cardZoomSettings: []
-  hideUIWithoutZoom: 0
+  hideUIWithoutZoom: 1
   battleUI: {fileID: 1162935019}
   dashDuration: 0.5
   returnDuration: 0.4
@@ -4203,7 +4203,7 @@ SpriteRenderer:
   m_Size: {x: 12.54, y: 12.54}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
+  m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
 --- !u!1 &955647701
 GameObject:
@@ -4665,7 +4665,7 @@ SpriteRenderer:
   m_Size: {x: 12.54, y: 12.54}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
+  m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
 --- !u!1 &1072583368
 GameObject:
@@ -5810,7 +5810,7 @@ SpriteRenderer:
   m_Size: {x: 12.54, y: 12.54}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
+  m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
 --- !u!1 &1262344541
 GameObject:
@@ -6341,7 +6341,7 @@ SpriteRenderer:
   m_Size: {x: 12.54, y: 12.54}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
+  m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
 --- !u!1 &1328642379
 GameObject:
@@ -7125,9 +7125,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'Round:
-
-    1/2'
+  m_text: 'Round:'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 509bf6389d2a77249901a9a1e010431b, type: 2}
   m_sharedMaterial: {fileID: -2822488912605606277, guid: 509bf6389d2a77249901a9a1e010431b, type: 2}
@@ -9726,7 +9724,7 @@ SpriteRenderer:
   m_Size: {x: 12.54, y: 12.54}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
+  m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
 --- !u!1 &1943009422
 GameObject:
@@ -10326,7 +10324,7 @@ GameObject:
   - component: {fileID: 2065975768}
   - component: {fileID: 2065975767}
   m_Layer: 5
-  m_Name: Image
+  m_Name: Round
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -10350,7 +10348,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 407}
-  m_SizeDelta: {x: 300, y: 200}
+  m_SizeDelta: {x: 350, y: 250}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2065975767
 MonoBehaviour:
@@ -10372,7 +10370,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -2001830547, guid: 45db5eb4f5d908e45adc8c08c22fb310, type: 3}
+  m_Sprite: {fileID: 21300000, guid: c08114697dc4572498c1ec3e256b3a2f, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -10479,7 +10477,7 @@ SpriteRenderer:
   m_Size: {x: 16.72, y: 9.41}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
+  m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
 --- !u!1 &2121152255
 GameObject:

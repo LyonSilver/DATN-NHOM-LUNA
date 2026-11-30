@@ -1058,7 +1058,6 @@ MonoBehaviour:
   playerAnimation: {fileID: 8536897296941340634}
   deathAnimationDuration: 1
   cardSkillVFX: {fileID: 1973355014}
-  slashGoodBonus: 2
   poisonDamagePerTurn: 2
   negativeEffectChance: 30
   negativeEffectDamage: 3
@@ -2502,7 +2501,7 @@ SpriteRenderer:
   m_Size: {x: 12.54, y: 12.54}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
+  m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
 --- !u!1 &563646749
 GameObject:
@@ -4273,7 +4272,7 @@ SpriteRenderer:
   m_Size: {x: 12.54, y: 12.54}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
+  m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
 --- !u!1 &955647701
 GameObject:
@@ -4735,7 +4734,7 @@ SpriteRenderer:
   m_Size: {x: 12.54, y: 12.54}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
+  m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
 --- !u!1 &1072583368
 GameObject:
@@ -5880,7 +5879,7 @@ SpriteRenderer:
   m_Size: {x: 12.54, y: 12.54}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
+  m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
 --- !u!1 &1262344541
 GameObject:
@@ -6411,7 +6410,7 @@ SpriteRenderer:
   m_Size: {x: 12.54, y: 12.54}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
+  m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
 --- !u!1 &1328642379
 GameObject:
@@ -9865,7 +9864,7 @@ SpriteRenderer:
   m_Size: {x: 12.54, y: 12.54}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
+  m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
 --- !u!1 &1943009422
 GameObject:
@@ -10031,35 +10030,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CardSkillVFX
   player: {fileID: 3181238564660939870}
   enemySpawner: {fileID: 1627267079}
-  cardEffects:
-  - card: {fileID: 11400000, guid: c307c2889a7bfd74aad56423cf9e2777, type: 2}
-    vfxPrefab: {fileID: 6873065645289754794, guid: 57500e96cc8dcc24485dab3b1ab1f72e, type: 3}
-    target: 1
-    offset: {x: 0, y: 0, z: 0}
-    lifetime: 2
-    repeatCount: 0
-    repeatDelay: 0
-  - card: {fileID: 11400000, guid: 1af33d7fcf9d31c41825cc44dd2fa9d5, type: 2}
-    vfxPrefab: {fileID: 6573353546844586021, guid: a49a2971bae0614468bf1c96983a4fcd, type: 3}
-    target: 1
-    offset: {x: 0, y: 0, z: 0}
-    lifetime: 2
-    repeatCount: 1
-    repeatDelay: 0
-  - card: {fileID: 11400000, guid: 11f7ba9cfbe01274babff3ac6fe401d3, type: 2}
-    vfxPrefab: {fileID: 6001568865225179585, guid: d909f158072e1fe41893fc95f71aeb98, type: 3}
-    target: 1
-    offset: {x: 0, y: 0, z: 0}
-    lifetime: 2
-    repeatCount: 1
-    repeatDelay: 0
-  - card: {fileID: 11400000, guid: b6c431ede6b443b4f9ca360d7207e0b9, type: 2}
-    vfxPrefab: {fileID: 75980824688728569, guid: 26f0bc2a0ebc436458b67daf01339939, type: 3}
-    target: 1
-    offset: {x: 0, y: 0, z: 0}
-    lifetime: 2
-    repeatCount: 1
-    repeatDelay: 0
+  cardEffectManager: {fileID: 0}
 --- !u!4 &1973355015
 Transform:
   m_ObjectHideFlags: 0
@@ -10517,7 +10488,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 407}
-  m_SizeDelta: {x: 300, y: 200}
+  m_SizeDelta: {x: 350, y: 250}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2065975767
 MonoBehaviour:
@@ -10539,7 +10510,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -2001830547, guid: 45db5eb4f5d908e45adc8c08c22fb310, type: 3}
+  m_Sprite: {fileID: 21300000, guid: c08114697dc4572498c1ec3e256b3a2f, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -10646,7 +10617,7 @@ SpriteRenderer:
   m_Size: {x: 16.72, y: 9.41}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
+  m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
 --- !u!1 &2121152255
 GameObject:
