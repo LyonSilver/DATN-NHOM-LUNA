@@ -880,7 +880,7 @@ MonoBehaviour:
   turnManager: {fileID: 1980094043}
   cardManager: {fileID: 656337577}
   handContainer: {fileID: 674468658}
-  cardPrefab: {fileID: 2997509876283000121, guid: d8681dc224a721547aaa5806a6aaa81d, type: 3}
+  cardPrefab: {fileID: 2997509876283000121, guid: 0af7e403d67c9624b9bd800915d37476, type: 3}
   cardSpacing: 300
   maxAngle: 0
   arcHeight: 0
@@ -2329,10 +2329,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DeckManager
   masterDeck:
-  - {fileID: 11400000, guid: c307c2889a7bfd74aad56423cf9e2777, type: 2}
-  - {fileID: 11400000, guid: 1af33d7fcf9d31c41825cc44dd2fa9d5, type: 2}
-  - {fileID: 11400000, guid: b6c431ede6b443b4f9ca360d7207e0b9, type: 2}
-  - {fileID: 11400000, guid: 11f7ba9cfbe01274babff3ac6fe401d3, type: 2}
+  - {fileID: 11400000, guid: 4031faa70b2f2904c9ad8e5c50c8f94d, type: 2}
+  - {fileID: 11400000, guid: 6f36f47b96bfe584dbcd19c48aa133c1, type: 2}
+  - {fileID: 11400000, guid: 2519cc37ddbd5cb41ae3a576c201aa88, type: 2}
+  - {fileID: 11400000, guid: 3696ef5a485a0dd4796e5670f6b468e3, type: 2}
   handLimit: 4
   drawPile:
   - {fileID: 11400000, guid: 0c6ca0636dce3d443b7efaaf95c90a81, type: 2}
@@ -2817,7 +2817,7 @@ MonoBehaviour:
   cardEffectManager: {fileID: 268970059}
   battleStateMachine: {fileID: 1597766295}
   rageManager: {fileID: 1142182015}
-  nalaUltimateController: {fileID: 569362532}
+  nalaUltimateController: {fileID: 0}
   oneCardTurnController: {fileID: 1349064181}
   playerCardCinematic: {fileID: 1814685827}
   enemySpawner: {fileID: 1627267079}
@@ -8475,7 +8475,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CardSkillVFX
   player: {fileID: 3181238564660939870}
   enemySpawner: {fileID: 1627267079}
-  cardEffectManager: {fileID: 0}
+  cardEffectManager: {fileID: 268970059}
 --- !u!4 &1824936157
 Transform:
   m_ObjectHideFlags: 0
