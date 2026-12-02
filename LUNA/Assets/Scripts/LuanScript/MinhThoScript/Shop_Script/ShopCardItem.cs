@@ -112,7 +112,7 @@ public class ShopCardItem : MonoBehaviour
     {
         foreach (MonoBehaviour behaviour in GetComponentsInChildren<MonoBehaviour>(true))
         {
-            if (behaviour == null || behaviour == this || behaviour is CardUI) continue;
+            if (behaviour == null || behaviour == this || behaviour is CardUI || behaviour is CurvedTMPText) continue;
             if (behaviour.GetType().Namespace != null) continue;
 
             behaviour.enabled = false;

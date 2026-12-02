@@ -21,7 +21,7 @@ MonoBehaviour:
   tier: 2
   description: Restore 15 HP.
   artwork: {fileID: 21300000, guid: ab5bca77a7a259c4f86ef535b42782c8, type: 3}
-  typeIcon: {fileID: 21300000, guid: 01f4728b607909543a86cf81522325f7, type: 3}
+  typeIcon: {fileID: 21300000, guid: c27677815cc378e4c8492144dc98047d, type: 3}
   effectType: 2
   baseDamage: 0
   shieldValue: 0
@@ -30,6 +30,14 @@ MonoBehaviour:
   statusDuration: 0
   baseValue: 0
   extraValue: 0
+  vfxPrefab: {fileID: 0}
+  vfxTarget: 1
+  vfxDurationType: 0
+  vfxOffset: {x: 0, y: 1, z: 0}
+  vfxScale: {x: 1, y: 1, z: 1}
+  vfxLifetime: 1.5
+  vfxRepeatCount: 1
+  vfxRepeatDelay: 0.2
   purchaseType: 2
   moneyCost: 250
   gemCost: 12
