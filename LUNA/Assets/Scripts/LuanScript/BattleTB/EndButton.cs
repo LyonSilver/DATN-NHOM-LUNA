@@ -233,71 +233,131 @@ public class EndButton : MonoBehaviour
     // =====================================
 
     private IEnumerator ResolveEnemyAction(
-        EnemyAttack actingEnemy,
-        bool isAttack)
+    EnemyAttack actingEnemy,
+    bool isAttack)
+{
+    if (!CanAct(actingEnemy))
     {
-        if (!CanAct(actingEnemy))
-        {
-            FinishTurn();
-            yield break;
-        }
+        FinishTurn();
+        yield break;
+    }
 
-        EnemyDashMovement movement =
-            actingEnemy.GetComponentInParent<EnemyDashMovement>();
+    // =================================
+    // GET CURRENT SKILL
+    // =================================
 
-        bool allowDash = isAttack
-            ? dashOnNormalAttack
-            : dashOnSkill;
+    EnemySkillBase currentSkill = null;
 
-        bool useDash =
-            allowDash &&
-            movement != null &&
-            playerTarget != null;
+    if (!isAttack)
+    {
+        currentSkill = actingEnemy.SelectedSkill;
+    }
 
-        // 1. Dash tới Player.
-        if (useDash)
-            yield return movement.DashTo(playerTarget);
+    // Kiểm tra Skill mưa tên.
+    ArrowRainSkill arrowRain =
+        currentSkill as ArrowRainSkill;
 
-        if (!CanAct(actingEnemy))
-        {
-            FinishTurn();
-            yield break;
-        }
+    if (arrowRain != null)
+    {
+        arrowRain.SetPlayerTarget(playerTarget);
+    }
 
-        // 2. Thực hiện hành động.
-        if (isAttack)
-        {
-            actingEnemy.AttackWithoutTiming();
+    // =================================
+    // ANIMATION DURATION
+    // =================================
 
-            Debug.Log("Enemy: Normal Attack!");
-        }
-        else
-        {
-            actingEnemy.UseSkill();
-
-            Debug.Log("Enemy: Use Skill!");
-        }
-
-        // 3. Đợi Animation.
-        float duration = isAttack
-            ? attackAnimationDuration
+    float duration = isAttack
+        ? attackAnimationDuration
+        : currentSkill != null
+            ? currentSkill.AnimationDuration
             : skillAnimationDuration;
 
-        yield return new WaitForSeconds(
-            Mathf.Max(0f, duration)
-        );
+    // =================================
+    // CHECK DASH
+    // =================================
 
-        // 4. Quay về vị trí ban đầu.
-        if (useDash &&
-            movement != null &&
-            CanAct(actingEnemy))
-        {
-            yield return movement.ReturnToStart();
-        }
+    EnemyDashMovement movement =
+        actingEnemy.GetComponentInParent<EnemyDashMovement>();
 
-        // 5. Kết thúc Enemy Turn.
-        FinishTurn();
+    bool allowDash = isAttack
+        ? dashOnNormalAttack
+        : dashOnSkill &&
+          (currentSkill == null ||
+           currentSkill.DashToPlayer);
+
+    bool useDash =
+        allowDash &&
+        movement != null &&
+        playerTarget != null;
+
+    // =================================
+    // DASH TO PLAYER
+    // =================================
+
+    if (useDash)
+    {
+        yield return movement.DashTo(playerTarget);
     }
+
+    if (!CanAct(actingEnemy))
+    {
+        FinishTurn();
+        yield break;
+    }
+
+    // =================================
+    // EXECUTE ACTION
+    // =================================
+
+    if (isAttack)
+    {
+        actingEnemy.AttackWithoutTiming();
+
+        Debug.Log("Enemy: Normal Attack!");
+    }
+    else
+    {
+        actingEnemy.UseSkill();
+
+        Debug.Log("Enemy: Use Skill!");
+    }
+
+    // =================================
+    // WAIT FOR ANIMATION
+    // =================================
+
+    yield return new WaitForSeconds(
+        Mathf.Max(0f, duration)
+    );
+
+    // =================================
+    // WAIT FOR ARROW RAIN
+    // =================================
+
+    while (arrowRain != null &&
+           arrowRain.IsAttacking &&
+           CanAct(actingEnemy))
+    {
+        yield return null;
+    }
+
+    // =================================
+    // RETURN TO START
+    // =================================
+
+    if (useDash &&
+        movement != null &&
+        CanAct(actingEnemy))
+    {
+        yield return movement.ReturnToStart();
+    }
+
+    // =================================
+    // FINISH ENEMY TURN
+    // =================================
+
+    FinishTurn();
+}
 
     // =====================================
     // FINISH ENEMY TURN
