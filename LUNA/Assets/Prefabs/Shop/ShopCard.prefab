@@ -92,56 +92,8 @@ PrefabInstance:
       propertyPath: m_Name
       value: ShopCard
       objectReference: {fileID: 0}
-    m_RemovedComponents:
-    - {fileID: 2016009220808969566, guid: d8681dc224a721547aaa5806a6aaa81d, type: 3}
-    - {fileID: 3703788853780002169, guid: d8681dc224a721547aaa5806a6aaa81d, type: 3}
+    m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 2997509876283000121, guid: d8681dc224a721547aaa5806a6aaa81d, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 3186593856072741088}
-    - targetCorrespondingSourceObject: {fileID: 2997509876283000121, guid: d8681dc224a721547aaa5806a6aaa81d, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: -7060090612197852371}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: d8681dc224a721547aaa5806a6aaa81d, type: 3}
---- !u!1 &8178782579114048517 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 2997509876283000121, guid: d8681dc224a721547aaa5806a6aaa81d, type: 3}
-  m_PrefabInstance: {fileID: 6348268109029980476}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &3186593856072741088
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8178782579114048517}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b37fbcd2df647584394e91fc6296277c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CardInputHandler
-  collapsedHeight: 0
-  animationDuration: 0.15
---- !u!114 &-7060090612197852371
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8178782579114048517}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d5f61b87e4929dd499726eb9cd2c462d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CardDissolveUI
-  dissolveMaterial: {fileID: 0}
-  dissolveProperty: _Dissolve
-  dissolveDuration: 0.6
-  startValue: 0
-  endValue: 1
-  startOffset: {x: 0, y: -0.5, z: 0}
-  endOffset: {x: 0, y: 1.1, z: 0}
-  fadeOtherGraphics: 1
-  otherGraphicsFadeEnd: 0.65
