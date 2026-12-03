@@ -3,18 +3,26 @@ using UnityEngine;
 
 public class DeckManager : MonoBehaviour
 {
-    [Header("Master Card Pool - Kéo các CardData asset vào đây")]
+    [Header("Master Card Pool")]
+    [Tooltip("Bộ bài mặc định dùng khi test trực tiếp Scene Battle")]
     public List<CardData> masterDeck = new List<CardData>();
+
+    [Header("Equipped Deck Settings")]
+    [SerializeField] private bool useEquippedDeck = true;
 
     [Header("Cấu hình Hand")]
     public int handLimit = 4;
 
-    [Header("Runtime State (Chỉ để xem, không tự sửa trong Inspector)")]
+    [Header("Runtime State (Chỉ để xem)")]
     public List<CardData> drawPile = new List<CardData>();
     public List<CardData> hand = new List<CardData>();
     public List<CardData> discardPile = new List<CardData>();
 
     public event System.Action OnHandChanged;
+
+    // =====================================
+    // INITIALIZE DECK
+    // =====================================
 
     public void InitializeDeck()
     {
@@ -22,16 +30,21 @@ public class DeckManager : MonoBehaviour
         hand.Clear();
         discardPile.Clear();
 
-        // Kiểm tra dữ liệu Card trước khi thêm vào Deck
-        for (int i = 0; i < masterDeck.Count; i++)
+        // Giới hạn tối đa 4 Card trên tay.
+        handLimit = 4;
+
+        // Lấy nguồn Card để sử dụng trong trận.
+        List<CardData> battleDeck = GetBattleDeck();
+
+        // Đưa Card vào Draw Pile.
+        for (int i = 0; i < battleDeck.Count; i++)
         {
-            CardData card = masterDeck[i];
+            CardData card = battleDeck[i];
 
             if (card == null)
             {
-                Debug.LogError(
-                    $"DeckManager: MasterDeck[{i}] đang NULL! " +
-                    "Kiểm tra CardData asset trong Inspector.",
+                Debug.LogWarning(
+                    $"DeckManager: Card [{i}] đang NULL!",
                     this
                 );
 
@@ -41,145 +54,304 @@ public class DeckManager : MonoBehaviour
             drawPile.Add(card);
         }
 
+        // Xáo bài ngẫu nhiên.
         ShuffleDeck();
 
-        // Rút bài khởi đầu, chưa gọi RefreshHand
+        // Rút tối đa 4 Card đầu trận.
         int drawCount = Mathf.Min(
-            Mathf.Max(0, handLimit),
+            handLimit,
             drawPile.Count
         );
 
         for (int i = 0; i < drawCount; i++)
         {
             CardData card = drawPile[0];
+
             drawPile.RemoveAt(0);
+
             hand.Add(card);
         }
 
-        // Chỉ cập nhật Hand một lần sau khi khởi tạo
+        // Cập nhật Hand UI một lần.
         OnHandChanged?.Invoke();
 
         Debug.Log(
-            $"DeckManager: Khởi tạo thành công. " +
+            $"DeckManager: Khởi tạo thành công! | " +
+            $"Tổng Deck: {battleDeck.Count} | " +
             $"Hand: {hand.Count}/{handLimit} | " +
-            $"DrawPile: {drawPile.Count}"
+            $"Draw Pile: {drawPile.Count}"
         );
+
+        LogState();
     }
+
+    // =====================================
+    // GET BATTLE DECK
+    // =====================================
+
+    private List<CardData> GetBattleDeck()
+    {
+        EquippedDeckManager equippedDeck =
+            EquippedDeckManager.Instance;
+
+        // Lấy Card đã trang bị từ Inventory.
+        if (useEquippedDeck && equippedDeck != null)
+        {
+            List<CardData> equippedCards =
+                equippedDeck.GetEquippedCards();
+
+            List<CardData> validCards =
+                new List<CardData>();
+
+            foreach (CardData card in equippedCards)
+            {
+                if (card == null)
+                    continue;
+
+                if (validCards.Contains(card))
+                    continue;
+
+                validCards.Add(card);
+
+                // Không vượt quá 10 Card.
+                if (validCards.Count >=
+                    EquippedDeckManager.MaxEquippedCards)
+                {
+                    break;
+                }
+            }
+
+            if (validCards.Count == 0)
+            {
+                Debug.LogWarning(
+                    "DeckManager: Người chơi chưa Equip Card!"
+                );
+            }
+
+            Debug.Log(
+                $"DeckManager: Sử dụng Equipped Deck " +
+                $"({validCards.Count}/10 Card)"
+            );
+
+            return validCards;
+        }
+
+        // Dùng Master Deck khi test trực tiếp Battle.
+        Debug.Log(
+            "DeckManager: Sử dụng Master Deck mặc định."
+        );
+
+        return masterDeck != null
+            ? new List<CardData>(masterDeck)
+            : new List<CardData>();
+    }
+
+    // =====================================
+    // SHUFFLE DECK
+    // =====================================
 
     public void ShuffleDeck()
     {
+        // Fisher-Yates Shuffle.
         for (int i = drawPile.Count - 1; i > 0; i--)
         {
             int randomIndex = Random.Range(0, i + 1);
+
             CardData temp = drawPile[i];
+
             drawPile[i] = drawPile[randomIndex];
+
             drawPile[randomIndex] = temp;
         }
     }
 
+    // =====================================
+    // DRAW CARD
+    // =====================================
+
     public void DrawCard()
     {
+        // Không được vượt quá 4 Card.
         if (hand.Count >= handLimit)
         {
-            Debug.Log("DeckManager: Hand đã đầy (" + handLimit + " Card), không thể rút thêm.");
+            Debug.Log(
+                $"DeckManager: Hand đã đầy " +
+                $"({handLimit} Card)!"
+            );
+
             return;
         }
 
+        // Nếu hết bài thì xáo lại bài đã bỏ.
         if (drawPile.Count == 0)
         {
             ReshuffleDiscardIntoDeck();
         }
 
+        // Nếu vẫn không có Card.
         if (drawPile.Count == 0)
         {
-            Debug.Log("DeckManager: Không còn Card nào để rút (Draw Pile và Discard Pile đều rỗng).");
+            Debug.Log(
+                "DeckManager: Không còn Card để rút!"
+            );
+
             return;
         }
 
         CardData drawnCard = drawPile[0];
+
         drawPile.RemoveAt(0);
+
         hand.Add(drawnCard);
 
         OnHandChanged?.Invoke();
+
+        Debug.Log(
+            $"DRAW CARD: {drawnCard.cardName} | " +
+            $"Hand: {hand.Count}/{handLimit}"
+        );
     }
+
+    // =====================================
+    // PLAY CARD
+    // =====================================
 
     public void PlayCard(CardData card)
     {
+        if (card == null)
+            return;
+
         if (!hand.Contains(card))
         {
-            Debug.LogWarning("DeckManager.PlayCard: Card này không nằm trong Hand.");
+            Debug.LogWarning(
+                "DeckManager: Card không nằm trong Hand!"
+            );
+
             return;
         }
 
         hand.Remove(card);
+
         OnHandChanged?.Invoke();
     }
 
+    // =====================================
+    // DISCARD CARD
+    // =====================================
+
     public void DiscardCard(CardData card)
     {
+        if (card == null)
+            return;
+
         discardPile.Add(card);
     }
+
+    // =====================================
+    // RESHUFFLE DISCARD
+    // =====================================
 
     public void ReshuffleDiscardIntoDeck()
     {
         if (discardPile.Count == 0)
-        {
             return;
-        }
 
         drawPile.AddRange(discardPile);
+
         discardPile.Clear();
+
         ShuffleDeck();
 
-        Debug.Log("DeckManager: Đã xáo Discard Pile vào lại Draw Pile.");
+        Debug.Log(
+            "DeckManager: Đã xáo Discard Pile " +
+            "vào Draw Pile."
+        );
     }
+
+    // =====================================
+    // TEST INITIALIZE
+    // =====================================
 
     [ContextMenu("TEST - Initialize Deck")]
     public void TestInitializeDeck()
     {
         InitializeDeck();
+
         LogState();
     }
+
+    // =====================================
+    // TEST DRAW CARD
+    // =====================================
 
     [ContextMenu("TEST - Draw 1 Card")]
     public void TestDrawCard()
     {
         DrawCard();
+
         LogState();
     }
+
+    // =====================================
+    // TEST PLAY AND DISCARD
+    // =====================================
 
     [ContextMenu("TEST - Play & Discard First Card In Hand")]
     public void TestPlayAndDiscardFirstCard()
     {
         if (hand.Count == 0)
         {
-            Debug.Log("DeckManager TEST: Hand đang rỗng, không có Card để chơi.");
+            Debug.Log(
+                "DeckManager TEST: Hand đang rỗng!"
+            );
+
             return;
         }
 
         CardData card = hand[0];
+
         PlayCard(card);
+
         DiscardCard(card);
+
         LogState();
     }
+
+    // =====================================
+    // TEST EMPTY DRAW PILE
+    // =====================================
 
     [ContextMenu("TEST - Force Empty Draw Pile")]
     public void TestForceEmptyDrawPile()
     {
         drawPile.Clear();
-        Debug.Log("DeckManager TEST: Đã làm rỗng Draw Pile để test Reshuffle.");
+
+        Debug.Log(
+            "DeckManager TEST: Đã làm rỗng Draw Pile."
+        );
     }
+
+    // =====================================
+    // LOG STATE
+    // =====================================
 
     private void LogState()
     {
         string handNames = "";
+
         foreach (CardData card in hand)
         {
+            if (card == null)
+                continue;
+
             handNames += card.cardName + ", ";
         }
 
-        Debug.Log("Hand (" + hand.Count + "/" + handLimit + "): " + handNames +
-                   " | Draw Pile: " + drawPile.Count +
-                   " | Discard Pile: " + discardPile.Count);
+        Debug.Log(
+            $"Hand ({hand.Count}/{handLimit}): " +
+            $"{handNames} | " +
+            $"Draw Pile: {drawPile.Count} | " +
+            $"Discard Pile: {discardPile.Count}"
+        );
     }
 }
