@@ -9024,11 +9024,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d871183dbad80674b8d91896a71cce55, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DeckManager
-  masterDeck:
-  - {fileID: 11400000, guid: 4031faa70b2f2904c9ad8e5c50c8f94d, type: 2}
-  - {fileID: 11400000, guid: 6f36f47b96bfe584dbcd19c48aa133c1, type: 2}
-  - {fileID: 11400000, guid: 3dca787be0f7a674c8877e6304ca406b, type: 2}
-  - {fileID: 11400000, guid: f51aaf3fbc4e0ce4ca9eb11b7bd7ef55, type: 2}
+  masterDeck: []
   useEquippedDeck: 1
   handLimit: 4
   drawPile:
@@ -9493,7 +9489,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1879841806
 RectTransform:
   m_ObjectHideFlags: 0
@@ -9940,7 +9936,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CardSkillVFX
   player: {fileID: 3181238564660939870}
   enemySpawner: {fileID: 1627267079}
-  cardEffectManager: {fileID: 0}
+  cardEffectManager: {fileID: 206061691}
 --- !u!4 &1973355015
 Transform:
   m_ObjectHideFlags: 0

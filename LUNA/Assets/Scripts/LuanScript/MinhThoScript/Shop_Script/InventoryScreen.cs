@@ -37,6 +37,8 @@ public class InventoryScreen : MonoBehaviour
     private CardElement currentElement = CardElement.None;
     private CardData selectedCard;
 
+    private bool started;
+
     // =====================================
     // INITIALIZATION
     // =====================================
@@ -69,18 +71,53 @@ public class InventoryScreen : MonoBehaviour
 
     private void Start()
     {
-        RefreshEquipUI();
+        started = true;
+
+        ResolveReferences();
+
+        RefreshInventory();
     }
 
     private void OnEnable()
     {
+        // Chờ các Manager khởi tạo hoàn tất.
+        if (!started)
+            return;
+
+        ResolveReferences();
+
         RefreshInventory();
     }
 
     private void OnDestroy()
     {
         if (equipButton != null)
-            equipButton.onClick.RemoveListener(ToggleEquipCard);
+        {
+            equipButton.onClick.RemoveListener(
+                ToggleEquipCard
+            );
+        }
+    }
+
+    // =====================================
+    // RESOLVE REFERENCES
+    // =====================================
+
+    private void ResolveReferences()
+    {
+        // Ưu tiên Inventory được giữ trong DontDestroyOnLoad.
+        if (CardInventory.Instance != null)
+        {
+            cardInventory = CardInventory.Instance;
+            return;
+        }
+
+        // Tìm lại Inventory nếu mất Reference.
+        if (cardInventory == null)
+        {
+            cardInventory =
+                FindFirstObjectByType<CardInventory>();
+        }
     }
 
     // =====================================
@@ -89,12 +126,26 @@ public class InventoryScreen : MonoBehaviour
 
     public void RefreshInventory()
     {
-        if (cardInventory == null ||
-            cardPrefab == null ||
-            content == null)
+        if (!started)
+            return;
+
+        ResolveReferences();
+
+        if (cardInventory == null)
         {
             Debug.LogWarning(
-                "InventoryScreen: Chưa gán đủ Inspector."
+                "InventoryScreen: Không tìm thấy CardInventory!",
+                this
+            );
+
+            return;
+        }
+
+        if (cardPrefab == null || content == null)
+        {
+            Debug.LogWarning(
+                "InventoryScreen: Thiếu CardPrefab hoặc Content!",
+                this
             );
 
             return;
@@ -139,10 +190,14 @@ public class InventoryScreen : MonoBehaviour
             );
 
             if (firstCard == null)
+            {
                 firstCard = entry.card;
+            }
 
             if (entry.card == selectedCard)
+            {
                 selectedVisible = true;
+            }
         }
 
         // Cập nhật sức chứa Inventory.
@@ -154,9 +209,13 @@ public class InventoryScreen : MonoBehaviour
 
         // Giữ Card đang chọn nếu còn tồn tại.
         if (selectedVisible)
+        {
             SelectCard(selectedCard);
+        }
         else
+        {
             SelectCard(firstCard);
+        }
     }
 
     // =====================================
@@ -165,10 +224,14 @@ public class InventoryScreen : MonoBehaviour
 
     public void SelectCard(CardData card)
     {
+        ResolveReferences();
+
         selectedCard = card;
 
         if (detailPanel != null)
+        {
             detailPanel.SetActive(card != null);
+        }
 
         RefreshEquipUI();
 
@@ -176,19 +239,29 @@ public class InventoryScreen : MonoBehaviour
             return;
 
         if (artworkImage != null)
+        {
             artworkImage.sprite = card.artwork;
+        }
 
         if (cardNameText != null)
+        {
             cardNameText.text = card.cardName;
+        }
 
         if (elementText != null)
+        {
             elementText.text = card.element.ToString();
+        }
 
         if (tierText != null)
+        {
             tierText.text = card.tier.ToString();
+        }
 
         if (descriptionText != null)
+        {
             descriptionText.text = card.description;
+        }
 
         if (statsText != null)
         {
@@ -212,6 +285,8 @@ public class InventoryScreen : MonoBehaviour
 
     public void ToggleEquipCard()
     {
+        ResolveReferences();
+
         if (selectedCard == null)
         {
             Debug.LogWarning("Chưa chọn Card!");
@@ -237,9 +312,19 @@ public class InventoryScreen : MonoBehaviour
         }
         else
         {
+            // Kiểm tra Inventory.
+            if (cardInventory == null)
+            {
+                Debug.LogWarning(
+                    "Không tìm thấy CardInventory!"
+                );
+
+                return;
+            }
+
             // Kiểm tra quyền sở hữu Card.
-            if (cardInventory == null ||
-                cardInventory.GetCardQuantity(selectedCard) <= 0)
+            if (cardInventory.GetCardQuantity(
+                selectedCard) <= 0)
             {
                 Debug.LogWarning(
                     "Bạn không sở hữu Card này!"
@@ -272,6 +357,8 @@ public class InventoryScreen : MonoBehaviour
 
     private void RefreshEquipUI()
     {
+        ResolveReferences();
+
         EquippedDeckManager deck =
             EquippedDeckManager.Instance;
 
@@ -287,7 +374,8 @@ public class InventoryScreen : MonoBehaviour
         bool ownsCard =
             cardInventory != null &&
             selectedCard != null &&
-            cardInventory.GetCardQuantity(selectedCard) > 0;
+            cardInventory.GetCardQuantity(
+                selectedCard) > 0;
 
         // Hiển thị số lượng Card đã trang bị.
         if (equippedCountText != null)
@@ -333,7 +421,8 @@ public class InventoryScreen : MonoBehaviour
         if (deck == null || cardInventory == null)
             return;
 
-        // GetEquippedCards trả về một danh sách bản sao.
+        // Kiểm tra những Card đã trang bị
+        // có còn trong Inventory hay không.
         foreach (CardData card in deck.GetEquippedCards())
         {
             if (card != null &&
@@ -384,4 +473,4 @@ public class InventoryScreen : MonoBehaviour
             Destroy(child);
         }
     }
-}   
+}

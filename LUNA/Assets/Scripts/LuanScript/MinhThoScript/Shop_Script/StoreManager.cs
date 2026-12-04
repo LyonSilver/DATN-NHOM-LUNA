@@ -16,16 +16,43 @@ public class StoreManager : MonoBehaviour
     [SerializeField] private CurrencyManager currencyManager;
     [SerializeField] private CardInventory cardInventory;
 
+    // =====================================
+    // INITIALIZATION
+    // =====================================
+
+    private void Start()
+    {
+        ResolveReferences();
+    }
+
+    // =====================================
+    // RESOLVE REFERENCES
+    // =====================================
+
+    private void ResolveReferences()
+    {
+        currencyManager = CurrencyManager.Instance;
+        cardInventory = CardInventory.Instance;
+    }
+
+    // =====================================
+    // BUY CARD
+    // =====================================
+
     public PurchaseResult BuyCard(CardData card)
     {
-        if (card == null)
-        {
-            return PurchaseResult.InvalidCard;
-        }
+        ResolveReferences();
 
-        if (currencyManager == null || cardInventory == null)
+        if (card == null)
+            return PurchaseResult.InvalidCard;
+
+        if (currencyManager == null ||
+            cardInventory == null)
         {
-            Debug.LogError("StoreManager: Chưa gán Currency Manager hoặc Card Inventory trong Inspector.");
+            Debug.LogError(
+                "StoreManager: Không tìm thấy Manager!"
+            );
+
             return PurchaseResult.InvalidCard;
         }
 
@@ -38,7 +65,8 @@ public class StoreManager : MonoBehaviour
         {
             case PurchaseType.Money:
 
-                if (!currencyManager.HasEnoughMoney(card.moneyCost))
+                if (!currencyManager.HasEnoughMoney(
+                    card.moneyCost))
                 {
                     return PurchaseResult.NotEnoughMoney;
                 }
@@ -48,7 +76,8 @@ public class StoreManager : MonoBehaviour
 
             case PurchaseType.Gem:
 
-                if (!currencyManager.HasEnoughGem(card.gemCost))
+                if (!currencyManager.HasEnoughGem(
+                    card.gemCost))
                 {
                     return PurchaseResult.NotEnoughGem;
                 }
@@ -58,8 +87,13 @@ public class StoreManager : MonoBehaviour
 
             case PurchaseType.MoneyAndGem:
 
-                bool enoughMoney = currencyManager.HasEnoughMoney(card.moneyCost);
-                bool enoughGem = currencyManager.HasEnoughGem(card.gemCost);
+                bool enoughMoney =
+                    currencyManager.HasEnoughMoney(
+                        card.moneyCost);
+
+                bool enoughGem =
+                    currencyManager.HasEnoughGem(
+                        card.gemCost);
 
                 if (!enoughMoney && !enoughGem)
                 {

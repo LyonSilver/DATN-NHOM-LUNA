@@ -2,13 +2,46 @@ using UnityEngine;
 
 public class CurrencyManager : MonoBehaviour
 {
+    public static CurrencyManager Instance
+    {
+        get;
+        private set;
+    }
+
     [Header("Player Currency (Coins = money)")]
     [SerializeField] private int money = 1000;
     [SerializeField] private int gem = 100;
 
-    [Header("Giá trị mặc định khi Reset (để test)")]
+    [Header("Giá trị mặc định khi Reset")]
     [SerializeField] private int defaultMoney = 1000;
     [SerializeField] private int defaultGem = 100;
+
+    // =====================================
+    // SINGLETON
+    // =====================================
+
+    private void Awake()
+    {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(this);
+            return;
+        }
+
+        Instance = this;
+    }
+
+    private void OnDestroy()
+    {
+        if (Instance == this)
+        {
+            Instance = null;
+        }
+    }
+
+    // =====================================
+    // GET CURRENCY
+    // =====================================
 
     public int GetMoney()
     {
@@ -20,6 +53,10 @@ public class CurrencyManager : MonoBehaviour
         return gem;
     }
 
+    // =====================================
+    // CHECK CURRENCY
+    // =====================================
+
     public bool HasEnoughMoney(int amount)
     {
         return money >= amount;
@@ -30,12 +67,14 @@ public class CurrencyManager : MonoBehaviour
         return gem >= amount;
     }
 
+    // =====================================
+    // SPEND CURRENCY
+    // =====================================
+
     public void SpendMoney(int amount)
     {
         if (amount <= 0)
-        {
             return;
-        }
 
         if (money >= amount)
         {
@@ -46,15 +85,17 @@ public class CurrencyManager : MonoBehaviour
     public void SpendGem(int amount)
     {
         if (amount <= 0)
-        {
             return;
-        }
 
         if (gem >= amount)
         {
             gem -= amount;
         }
     }
+
+    // =====================================
+    // ADD CURRENCY
+    // =====================================
 
     public void AddMoney(int amount)
     {
@@ -72,6 +113,10 @@ public class CurrencyManager : MonoBehaviour
         }
     }
 
+    // =====================================
+    // RESET CURRENCY
+    // =====================================
+
     public void ResetToDefault()
     {
         money = defaultMoney;
@@ -82,6 +127,10 @@ public class CurrencyManager : MonoBehaviour
     private void TestReset()
     {
         ResetToDefault();
-        Debug.Log("CurrencyManager: Coins " + money + " | Gems " + gem);
+
+        Debug.Log(
+            "CurrencyManager: Coins " + money +
+            " | Gems " + gem
+        );
     }
 }

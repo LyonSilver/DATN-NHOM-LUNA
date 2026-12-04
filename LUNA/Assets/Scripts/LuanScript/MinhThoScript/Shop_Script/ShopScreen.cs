@@ -63,16 +63,34 @@ public class ShopScreen : MonoBehaviour
 
     private void Start()
     {
-        Bind(metalButton, () => SelectElement(CardElement.Metal));
-        Bind(woodButton, () => SelectElement(CardElement.Wood));
-        Bind(waterButton, () => SelectElement(CardElement.Water));
-        Bind(fireButton, () => SelectElement(CardElement.Fire));
-        Bind(earthButton, () => SelectElement(CardElement.Earth));
+        ResolveReferences();
 
-        Bind(allTierButton, () => SelectTier(CardTier.None));
-        Bind(normalButton, () => SelectTier(CardTier.Normal));
-        Bind(highButton, () => SelectTier(CardTier.High));
-        Bind(extremeButton, () => SelectTier(CardTier.Extreme));
+        Bind(metalButton,
+            () => SelectElement(CardElement.Metal));
+
+        Bind(woodButton,
+            () => SelectElement(CardElement.Wood));
+
+        Bind(waterButton,
+            () => SelectElement(CardElement.Water));
+
+        Bind(fireButton,
+            () => SelectElement(CardElement.Fire));
+
+        Bind(earthButton,
+            () => SelectElement(CardElement.Earth));
+
+        Bind(allTierButton,
+            () => SelectTier(CardTier.None));
+
+        Bind(normalButton,
+            () => SelectTier(CardTier.Normal));
+
+        Bind(highButton,
+            () => SelectTier(CardTier.High));
+
+        Bind(extremeButton,
+            () => SelectTier(CardTier.Extreme));
 
         currentElement = startElement == CardElement.None
             ? CardElement.Metal
@@ -86,10 +104,24 @@ public class ShopScreen : MonoBehaviour
         Rebuild();
     }
 
+    private void ResolveReferences()
+    {
+        currencyManager = CurrencyManager.Instance;
+        cardInventory = CardInventory.Instance;
+
+        if (storeManager == null)
+        {
+            storeManager =
+                FindFirstObjectByType<StoreManager>();
+        }
+    }
+
     private void OnEnable()
     {
         if (!started)
             return;
+
+        ResolveReferences();
 
         UpdateCurrency();
         RefreshItems();
@@ -101,7 +133,7 @@ public class ShopScreen : MonoBehaviour
             Debug.LogError("ShopScreen: Chưa gán CurrencyManager.", this);
 
         if (storeManager == null)
-Debug.LogError("ShopScreen: Chưa gán StoreManager.", this);
+            Debug.LogError("ShopScreen: Chưa gán StoreManager.", this);
 
         if (cardInventory == null)
             Debug.LogError("ShopScreen: Chưa gán CardInventory.", this);
@@ -204,7 +236,7 @@ Debug.LogError("ShopScreen: Chưa gán StoreManager.", this);
             if (currentTier != CardTier.None &&
                 card.tier != currentTier)
                 continue;
-list.Add(card);
+            list.Add(card);
         }
 
         list.Sort(CompareCards);
@@ -284,6 +316,8 @@ list.Add(card);
 
     public void UpdateCurrency()
     {
+        ResolveReferences();
+
         if (currencyManager == null)
             return;
 
@@ -291,10 +325,16 @@ list.Add(card);
         int currentGem = currencyManager.GetGem();
 
         if (coinValueText != null)
-            coinValueText.text = currentCoin.ToString("N0");
+        {
+            coinValueText.text =
+                currentCoin.ToString("N0");
+        }
 
         if (gemValueText != null)
-            gemValueText.text = currentGem.ToString("N0");
+        {
+            gemValueText.text =
+                currentGem.ToString("N0");
+        }
     }
 
     // =====================================================
@@ -303,26 +343,33 @@ list.Add(card);
 
     public void OnBuyRequested(CardData card)
     {
+        ResolveReferences();
+
         if (card == null)
         {
-            Debug.LogWarning("ShopScreen: Card không hợp lệ.");
+            Debug.LogWarning(
+                "ShopScreen: Card không hợp lệ."
+            );
+
             return;
         }
 
         if (storeManager == null)
         {
-            Debug.LogError("ShopScreen: Chưa gán StoreManager.");
+            Debug.LogError(
+                "ShopScreen: Không tìm thấy StoreManager."
+            );
+
             return;
         }
 
-        PurchaseResult result = storeManager.BuyCard(card);
+        PurchaseResult result =
+            storeManager.BuyCard(card);
 
         if (result == PurchaseResult.Success)
         {
-Debug.Log(
-                "MUA THÀNH CÔNG: " + card.cardName +
-                " | -" + card.moneyCost + " Coins" +
-                " | -" + card.gemCost + " Gems"
+            Debug.Log(
+                "MUA THÀNH CÔNG: " + card.cardName
             );
         }
         else
@@ -333,10 +380,7 @@ Debug.Log(
             );
         }
 
-        // Đọc lại số dư thực tế từ CurrencyManager.
         UpdateCurrency();
-
-        // Cập nhật giới hạn sở hữu của các Card đang hiển thị.
         RefreshItems();
     }
 }
