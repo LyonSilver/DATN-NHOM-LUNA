@@ -6335,7 +6335,7 @@ Transform:
   m_GameObject: {fileID: 1268568568}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.03, z: -10}
+  m_LocalPosition: {x: 0, y: 0, z: -10}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -8203,8 +8203,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpawner
   enemyPrefabs:
-  - {fileID: 2267064081877492935, guid: fecb1c5bd23d636459b945301faf1b85, type: 3}
   - {fileID: 2672572222564078080, guid: 4f799e21ae489a0478c36f5aa2f12ff4, type: 3}
+  - {fileID: 2267064081877492935, guid: fecb1c5bd23d636459b945301faf1b85, type: 3}
   spawnPoint: {fileID: 1805816409}
   cardEffectManager: {fileID: 206061691}
   spawnOnStart: 0
@@ -8988,7 +8988,7 @@ MonoBehaviour:
   cardManager: {fileID: 1156692241}
   playerCardCinematic: {fileID: 631719111}
   battleStats: {fileID: 826054986}
-  testStage: {fileID: 11400000, guid: e660e0f08f1b6064fa0b8f25bf767bee, type: 2}
+  testStage: {fileID: 11400000, guid: 896e21d74b742244e9561696d9f250f1, type: 2}
   spawnDelay: 2
   roundText: {fileID: 1514021087}
   battleHUD: {fileID: 1634544374}
@@ -9078,7 +9078,7 @@ Transform:
   m_GameObject: {fileID: 1805816408}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 5.43, y: -1.74, z: 0}
+  m_LocalPosition: {x: 5.43, y: -3.51, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -10794,7 +10794,7 @@ Transform:
   m_GameObject: {fileID: 2127675098}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 5.43, y: -1.74, z: 0}
+  m_LocalPosition: {x: 5.43, y: -1.64, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -10944,6 +10944,6 @@ SceneRoots:
   - {fileID: 1986513407}
   - {fileID: 1627267080}
   - {fileID: 3181238564660939870}
-  - {fileID: 1302262610}
   - {fileID: 1447691766}
   - {fileID: 2012335558}
+  - {fileID: 1302262610}

@@ -1,4 +1,3 @@
-
 using UnityEngine;
 
 public class EnemySpawner : MonoBehaviour
@@ -25,6 +24,10 @@ public class EnemySpawner : MonoBehaviour
         }
     }
 
+    // =====================================
+    // SPAWN ENEMY
+    // =====================================
+
     public void SpawnEnemy(int enemyIndex)
     {
         if (enemyIndex < 0 ||
@@ -48,16 +51,19 @@ public class EnemySpawner : MonoBehaviour
             DespawnCurrentEnemy();
         }
 
-        // Spawn Enemy mới tại vị trí cũ.
+        // Spawn Enemy mới.
         currentEnemy = Instantiate(
             enemyPrefabs[enemyIndex],
             spawnPoint.position,
             spawnPoint.rotation
         );
 
+        // Căn chỉnh vị trí Enemy theo PointSpawn.
+        AlignEnemySpawnPoint();
+
         // Lấy EnemyHealth của Enemy mới.
         EnemyHealth health =
-    currentEnemy.GetComponentInChildren<EnemyHealth>(true);
+            currentEnemy.GetComponentInChildren<EnemyHealth>(true);
 
         if (health == null)
         {
@@ -72,7 +78,7 @@ public class EnemySpawner : MonoBehaviour
         }
 
         EnemyAttack attack =
-    currentEnemy.GetComponentInChildren<EnemyAttack>(true);
+            currentEnemy.GetComponentInChildren<EnemyAttack>(true);
 
         if (attack != null)
         {
@@ -94,6 +100,50 @@ public class EnemySpawner : MonoBehaviour
         );
     }
 
+    // =====================================
+    // ALIGN ENEMY SPAWN POINT
+    // =====================================
+
+    private void AlignEnemySpawnPoint()
+    {
+        if (currentEnemy == null || spawnPoint == null)
+            return;
+
+        Transform enemyPointSpawn = null;
+
+        // Tìm PointSpawn trong toàn bộ Enemy Prefab.
+        Transform[] children =
+            currentEnemy.GetComponentsInChildren<Transform>(true);
+
+        foreach (Transform child in children)
+        {
+            if (child.name == "PointSpawn")
+            {
+                enemyPointSpawn = child;
+                break;
+            }
+        }
+
+        // Không có PointSpawn thì giữ vị trí Spawn cũ.
+        if (enemyPointSpawn == null)
+            return;
+
+        // Tính khoảng cách cần bù.
+        Vector3 offset =
+            spawnPoint.position - enemyPointSpawn.position;
+
+        // Di chuyển Enemy để hai điểm trùng nhau.
+        currentEnemy.transform.position += offset;
+
+        Debug.Log(
+            $"{currentEnemy.name}: Đã căn chỉnh PointSpawn!"
+        );
+    }
+
+    // =====================================
+    // DESPAWN ENEMY
+    // =====================================
+
     public void DespawnCurrentEnemy()
     {
         // Ngắt liên kết với Enemy cũ.
@@ -111,6 +161,10 @@ public class EnemySpawner : MonoBehaviour
 
         Debug.Log("EnemySpawner: Đã xóa Enemy cũ!");
     }
+
+    // =====================================
+    // GET CURRENT ENEMY
+    // =====================================
 
     public EnemyAttack GetCurrentEnemyAttack()
     {
