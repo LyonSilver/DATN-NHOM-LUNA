@@ -31,13 +31,13 @@ public class LostMemoriesManager : MonoBehaviour
     [SerializeField] private Sprite flipButtonSprite;
 
     [Header("GAME RULES")]
-    [SerializeField] private int startingTurns = 6;
-    [SerializeField] private int pairsToWin = 3;
+    private const int startingTurns = 1200;
+    private const int pairsToWin = 3;
     [SerializeField] private int rewardCoins = 600;
 
     [Header("TRAP SETTINGS")]
-    [SerializeField] private int loseTurnTrapCount = 2;
-    [SerializeField] private int bombTrapCount = 2;
+    private const int loseTurnTrapCount = 2;
+    private const int bombTrapCount = 2;
 
     [Header("TIMING")]
     [SerializeField] private float revealDuration = 0.8f;
@@ -155,19 +155,7 @@ public class LostMemoriesManager : MonoBehaviour
             }
         }
 
-        if (loseTurnTrapCount + bombTrapCount != 4)
-        {
-            Debug.LogError(
-                "There must be exactly 4 trap cards."
-            );
-            return false;
-        }
 
-        if (startingTurns <= 0 || pairsToWin <= 0)
-        {
-            Debug.LogError("Game rules must be greater than zero.");
-            return false;
-        }
 
         return true;
     }
@@ -314,11 +302,35 @@ public class LostMemoriesManager : MonoBehaviour
         }
     }
 
+    // Independent, unbiased random index (no Unity global seed).
+    private static int SecureRandomIndex(int exclusiveMax)
+    {
+        if (exclusiveMax <= 0)
+            throw new System.ArgumentOutOfRangeException(nameof(exclusiveMax));
+
+        uint bound = (uint)exclusiveMax;
+        uint threshold = unchecked(0u - bound) % bound;
+        byte[] bytes = new byte[4];
+
+        using (var rng = System.Security.Cryptography.RandomNumberGenerator.Create())
+        {
+            uint value;
+            do
+            {
+                rng.GetBytes(bytes);
+                value = System.BitConverter.ToUInt32(bytes, 0);
+            }
+            while (value < threshold);
+
+            return (int)(value % bound);
+        }
+    }
+
     private void ShuffleDeck(List<CardSetup> deck)
     {
         for (int i = deck.Count - 1; i > 0; i--)
         {
-            int randomIndex = Random.Range(0, i + 1);
+            int randomIndex = SecureRandomIndex(i + 1);
 
             CardSetup temp = deck[i];
             deck[i] = deck[randomIndex];
@@ -455,7 +467,7 @@ public class LostMemoriesManager : MonoBehaviour
             first.HideCard();
             second.HideCard();
 
-            ShuffleUnmatchedCards();
+
         }
 
         selectedCards.Clear();
@@ -475,6 +487,9 @@ public class LostMemoriesManager : MonoBehaviour
             EndGame(false);
             yield break;
         }
+
+        // Every surviving turn reshuffles all unfinished cards.
+        ShuffleUnmatchedCards();
 
         isResolving = false;
 
@@ -570,9 +585,8 @@ public class LostMemoriesManager : MonoBehaviour
         first.HideCard();
         second.HideCard();
 
-        // Shuffle all unfinished cards,
-        // including the pair destroyed by the bomb.
-        ShuffleUnmatchedCards();
+        // Unfinished cards are reshuffled by ResolveTurn.
+
     }
 
     // ==========================================
@@ -628,7 +642,7 @@ public class LostMemoriesManager : MonoBehaviour
         if (validPairIds.Count == 0)
             return false;
 
-        int randomIndex = Random.Range(0, validPairIds.Count);
+        int randomIndex = SecureRandomIndex(validPairIds.Count);
 
         int selectedPairId = validPairIds[randomIndex];
 
