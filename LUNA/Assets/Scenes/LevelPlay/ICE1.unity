@@ -8843,7 +8843,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d871183dbad80674b8d91896a71cce55, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DeckManager
-  masterDeck: []
+  masterDeck:
+  - {fileID: 11400000, guid: 4031faa70b2f2904c9ad8e5c50c8f94d, type: 2}
+  - {fileID: 11400000, guid: 3696ef5a485a0dd4796e5670f6b468e3, type: 2}
   useEquippedDeck: 1
   handLimit: 4
   drawPile:
