@@ -17,6 +17,7 @@ public class DeckManager : MonoBehaviour
     public List<CardData> drawPile = new List<CardData>();
     public List<CardData> hand = new List<CardData>();
     public List<CardData> discardPile = new List<CardData>();
+    public List<CardData> exhaustedCards = new List<CardData>();
 
     public event System.Action OnHandChanged;
 
@@ -29,6 +30,7 @@ public class DeckManager : MonoBehaviour
         drawPile.Clear();
         hand.Clear();
         discardPile.Clear();
+        exhaustedCards.Clear();
 
         // Giới hạn tối đa 4 Card trên tay.
         handLimit = 4;
@@ -108,7 +110,7 @@ public class DeckManager : MonoBehaviour
                 if (card == null)
                     continue;
 
-                if (validCards.Contains(card))
+                if (validCards.Contains(card) || !card.IsOfficialCard)
                     continue;
 
                 validCards.Add(card);
@@ -133,7 +135,8 @@ public class DeckManager : MonoBehaviour
                 $"({validCards.Count}/10 Card)"
             );
 
-            return validCards;
+            if (validCards.Count > 0)
+                return validCards;
         }
 
         // Dùng Master Deck khi test trực tiếp Battle.
@@ -141,9 +144,29 @@ public class DeckManager : MonoBehaviour
             "DeckManager: Sử dụng Master Deck mặc định."
         );
 
-        return masterDeck != null
-            ? new List<CardData>(masterDeck)
+        List<CardData> officialMaster = masterDeck != null
+            ? masterDeck.FindAll(card => card != null && card.IsOfficialCard)
             : new List<CardData>();
+
+        if (officialMaster.Count > 0)
+            return officialMaster;
+
+        CardDatabase officialDatabase =
+            Resources.Load<CardDatabase>("OfficialCardDatabase");
+
+        if (officialDatabase != null)
+        {
+            List<CardData> starter = officialDatabase.GetStoreCards()
+                .FindAll(card => card != null && card.element != CardElement.Metal);
+
+            if (starter.Count > 0)
+            {
+                Debug.LogWarning("DeckManager: Dùng bộ bài chính thức dự phòng vì Deck trang bị đang rỗng.");
+                return starter;
+            }
+        }
+
+        return new List<CardData>();
     }
 
     // =====================================
@@ -244,7 +267,15 @@ public class DeckManager : MonoBehaviour
         if (card == null)
             return;
 
-        discardPile.Add(card);
+        if (card.IsOneTimeBattleCard)
+        {
+            if (!exhaustedCards.Contains(card))
+                exhaustedCards.Add(card);
+            return;
+        }
+
+        if (!discardPile.Contains(card))
+            discardPile.Add(card);
     }
 
     // =====================================
@@ -256,7 +287,12 @@ public class DeckManager : MonoBehaviour
         if (discardPile.Count == 0)
             return;
 
-        drawPile.AddRange(discardPile);
+        for (int i = 0; i < discardPile.Count; i++)
+        {
+            CardData card = discardPile[i];
+            if (card != null && !card.IsOneTimeBattleCard && !exhaustedCards.Contains(card))
+                drawPile.Add(card);
+        }
 
         discardPile.Clear();
 

@@ -3,6 +3,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
+using UnityEngine.Serialization;
 
 public class ShopScreen : MonoBehaviour
 {
@@ -26,11 +27,12 @@ public class ShopScreen : MonoBehaviour
     public Button fireButton;
     public Button earthButton;
 
-    [Header("Nút lọc mức độ")]
-    public Button allTierButton;
-    public Button normalButton;
-    public Button highButton;
-    public Button extremeButton;
+    [Header("Nút lọc cấp độ")]
+    [FormerlySerializedAs("allTierButton")] public Button allLevelButton;
+    [FormerlySerializedAs("normalButton")] public Button level1Button;
+    [FormerlySerializedAs("highButton")] public Button level2Button;
+    [FormerlySerializedAs("extremeButton")] public Button level3Button;
+    public Button level4Button;
 
     [Header("Tiền tệ - Header UI")]
     [SerializeField] private TMP_Text coinValueText;
@@ -54,7 +56,7 @@ public class ShopScreen : MonoBehaviour
     };
 
     private CardElement currentElement;
-    private CardTier currentTier = CardTier.None;
+    private int currentLevel;
     private bool started;
 
     // =====================================================
@@ -80,17 +82,20 @@ public class ShopScreen : MonoBehaviour
         Bind(earthButton,
             () => SelectElement(CardElement.Earth));
 
-        Bind(allTierButton,
-            () => SelectTier(CardTier.None));
+        Bind(allLevelButton,
+            () => SelectLevel(0));
 
-        Bind(normalButton,
-            () => SelectTier(CardTier.Normal));
+        Bind(level1Button,
+            () => SelectLevel(1));
 
-        Bind(highButton,
-            () => SelectTier(CardTier.High));
+        Bind(level2Button,
+            () => SelectLevel(2));
 
-        Bind(extremeButton,
-            () => SelectTier(CardTier.Extreme));
+        Bind(level3Button,
+            () => SelectLevel(3));
+
+        Bind(level4Button,
+            () => SelectLevel(4));
 
         currentElement = startElement == CardElement.None
             ? CardElement.Metal
@@ -169,12 +174,14 @@ public class ShopScreen : MonoBehaviour
         Rebuild();
     }
 
-    public void SelectTier(CardTier tier)
+    public void SelectLevel(int level)
     {
-        if (tier == currentTier)
+        level = Mathf.Clamp(level, 0, 4);
+
+        if (level == currentLevel)
             return;
 
-        currentTier = tier;
+        currentLevel = level;
 
         RefreshButtonColors();
         Rebuild();
@@ -188,10 +195,11 @@ public class ShopScreen : MonoBehaviour
         SetButtonColor(fireButton, currentElement == CardElement.Fire);
         SetButtonColor(earthButton, currentElement == CardElement.Earth);
 
-        SetButtonColor(allTierButton, currentTier == CardTier.None);
-        SetButtonColor(normalButton, currentTier == CardTier.Normal);
-        SetButtonColor(highButton, currentTier == CardTier.High);
-        SetButtonColor(extremeButton, currentTier == CardTier.Extreme);
+        SetButtonColor(allLevelButton, currentLevel == 0);
+        SetButtonColor(level1Button, currentLevel == 1);
+        SetButtonColor(level2Button, currentLevel == 2);
+        SetButtonColor(level3Button, currentLevel == 3);
+        SetButtonColor(level4Button, currentLevel == 4);
     }
 
     private void SetButtonColor(Button button, bool selected)
@@ -227,14 +235,14 @@ public class ShopScreen : MonoBehaviour
 
         foreach (CardData card in cardDatabase.GetStoreCards())
         {
-            if (card == null || card.tier == CardTier.None)
+            if (card == null || !card.IsOfficialCard)
                 continue;
 
             if (card.element != currentElement)
                 continue;
 
-            if (currentTier != CardTier.None &&
-                card.tier != currentTier)
+            if (currentLevel > 0 &&
+                card.level != currentLevel)
                 continue;
             list.Add(card);
         }
@@ -255,8 +263,8 @@ public class ShopScreen : MonoBehaviour
         Debug.Log(
             "ShopScreen: Hệ " +
             ElementRules.GetNameVN(currentElement) +
-            " | Tier " +
-            (currentTier == CardTier.None ? "All" : currentTier.ToString()) +
+            " | Level " +
+            (currentLevel == 0 ? "All" : currentLevel.ToString()) +
             " | " + list.Count + " Cards."
         );
     }
@@ -274,7 +282,7 @@ public class ShopScreen : MonoBehaviour
 
     private int CompareCards(CardData a, CardData b)
     {
-        int byTier = ((int)a.tier).CompareTo((int)b.tier);
+        int byTier = a.level.CompareTo(b.level);
 
         if (byTier != 0)
             return byTier;

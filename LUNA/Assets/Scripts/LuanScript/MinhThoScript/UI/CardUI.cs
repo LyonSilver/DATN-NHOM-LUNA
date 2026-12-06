@@ -56,7 +56,7 @@ public class CardUI : MonoBehaviour
 
     // Phương hệ và mức độ đang HIỂN THỊ (mặc định lấy từ CardData, nút TEST có thể đổi tạm)
     private CardElement shownElement;
-    private CardTier shownTier;
+    private int shownLevel = 1;
 
     private void Awake()
     {
@@ -129,7 +129,7 @@ public class CardUI : MonoBehaviour
 
         cardData = data;
         shownElement = data.element;
-        shownTier = data.tier;
+        shownLevel = data.level;
 
         if (costText != null) costText.text = data.cost.ToString();
         if (cardNameText != null) cardNameText.text = data.cardName;
@@ -166,9 +166,9 @@ public class CardUI : MonoBehaviour
         // Thẻ Tier = None, hoặc ô thư viện còn trống: dùng artwork riêng trong CardData.
         Sprite art = cardData.artwork;
 
-        if (shownTier != CardTier.None && visualLibrary != null)
+        if (visualLibrary != null)
         {
-            Sprite libraryArt = visualLibrary.GetArt(cardData.cardType, shownElement, shownTier);
+            Sprite libraryArt = visualLibrary.GetArt(cardData.cardType, shownElement, shownLevel);
             if (libraryArt != null) art = libraryArt;
         }
 
@@ -309,15 +309,14 @@ public class CardUI : MonoBehaviour
         Debug.Log("CardUI TEST: Phương hệ hiển thị = " + ElementRules.GetNameVN(shownElement));
     }
 
-    [ContextMenu("TEST - Mức độ kế tiếp")]
-    private void TestNextTier()
+    [ContextMenu("TEST - Cấp độ kế tiếp")]
+    private void TestNextLevel()
     {
         if (cardData == null) return;
 
-        int count = System.Enum.GetValues(typeof(CardTier)).Length;
-        shownTier = (CardTier)(((int)shownTier + 1) % count);
+        shownLevel = shownLevel >= 4 ? 1 : shownLevel + 1;
         RefreshVisuals();
 
-        Debug.Log("CardUI TEST: Mức độ hiển thị = " + shownTier);
+        Debug.Log("CardUI TEST: Cấp độ hiển thị = " + shownLevel);
     }
 }

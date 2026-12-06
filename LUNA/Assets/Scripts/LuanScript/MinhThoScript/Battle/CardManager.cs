@@ -357,6 +357,7 @@ public class CardManager : MonoBehaviour
         ResetSelection();
 
         deckManager.PlayCard(card);
+        deckManager.DiscardCard(card);
 
         // =====================================
         // 7. ADD RAGE

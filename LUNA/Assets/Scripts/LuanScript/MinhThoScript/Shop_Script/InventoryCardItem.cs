@@ -35,7 +35,7 @@ public class InventoryCardItem : MonoBehaviour
             cardTypeIcon.sprite = card.typeIcon;
 
         if (tierLabel != null)
-            tierLabel.text = card.tier.ToString();
+            tierLabel.text = "LV " + card.level;
 
         if (cardName != null)
             cardName.text = card.cardName;

@@ -1,0 +1,303 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+
+public static class OfficialCardGenerator
+{
+    private const string AutoRunSessionKey = "ChaosCard.GameCompletion.OfficialCards.Generated";
+    private const string GeneratedPath = "Assets/ScriptableObjects/Generated";
+    private const string LegacyPath = "Assets/ScriptableObjects/LegacyGenerated";
+    private const string ResourcesPath = "Assets/Resources";
+    private const string DatabasePath = ResourcesPath + "/OfficialCardDatabase.asset";
+    private const string WeightsPath = ResourcesPath + "/CardLevelWeights.asset";
+
+    [InitializeOnLoadMethod]
+    private static void ScheduleAutoRun()
+    {
+        if (Application.isBatchMode || SessionState.GetBool(AutoRunSessionKey, false))
+            return;
+
+        SessionState.SetBool(AutoRunSessionKey, true);
+        EditorApplication.delayCall += TryAutoRun;
+    }
+
+    private static void TryAutoRun()
+    {
+        if (EditorApplication.isCompiling || EditorApplication.isUpdating)
+        {
+            EditorApplication.delayCall += TryAutoRun;
+            return;
+        }
+
+        RunBatch();
+    }
+
+    private sealed class Definition
+    {
+        public string id;
+        public string name;
+        public CardElement element;
+        public int level;
+        public CardType type;
+        public CardEffectType effect;
+        public CardTargetType target;
+        public int damage;
+        public int hits = 1;
+        public int shield;
+        public float healPercent;
+        public int healthReduction;
+        public StatusEffectType status;
+        public int duration;
+        public int statusPower;
+        public float chance = 100f;
+        public string description;
+    }
+
+    [MenuItem("Chaos Card/Game Completion/Generate Official 20 Cards")]
+    public static void RunBatch()
+    {
+        EnsureFolder("Assets/ScriptableObjects");
+        EnsureFolder(GeneratedPath);
+        EnsureFolder(LegacyPath);
+        EnsureFolder(ResourcesPath);
+
+        List<CardData> legacySources = LoadAllCards();
+        ArchiveLegacyGeneratedCards();
+
+        foreach (Definition definition in GetDefinitions())
+            CreateOrUpdateCard(definition, legacySources);
+
+        AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh();
+
+        CardDatabase officialDatabase = AssetDatabase.LoadAssetAtPath<CardDatabase>(DatabasePath);
+        if (officialDatabase == null)
+        {
+            officialDatabase = ScriptableObject.CreateInstance<CardDatabase>();
+            AssetDatabase.CreateAsset(officialDatabase, DatabasePath);
+        }
+        officialDatabase.FillOfficialCardsFromProject();
+
+        foreach (string guid in AssetDatabase.FindAssets("t:CardDatabase"))
+        {
+            CardDatabase database = AssetDatabase.LoadAssetAtPath<CardDatabase>(AssetDatabase.GUIDToAssetPath(guid));
+            if (database != null)
+                database.FillOfficialCardsFromProject();
+        }
+
+        if (AssetDatabase.LoadAssetAtPath<CardLevelWeights>(WeightsPath) == null)
+        {
+            CardLevelWeights weights = ScriptableObject.CreateInstance<CardLevelWeights>();
+            AssetDatabase.CreateAsset(weights, WeightsPath);
+        }
+
+        AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh();
+
+        ValidateGeneratedCards();
+        Debug.Log("[GAME COMPLETION] Generated and validated the official 20-card catalog.");
+    }
+
+    private static List<CardData> LoadAllCards()
+    {
+        List<CardData> cards = new List<CardData>();
+        foreach (string guid in AssetDatabase.FindAssets("t:CardData"))
+        {
+            CardData card = AssetDatabase.LoadAssetAtPath<CardData>(AssetDatabase.GUIDToAssetPath(guid));
+            if (card != null)
+                cards.Add(card);
+        }
+        return cards;
+    }
+
+    private static void ArchiveLegacyGeneratedCards()
+    {
+        foreach (string guid in AssetDatabase.FindAssets("t:CardData", new[] { GeneratedPath }))
+        {
+            string sourcePath = AssetDatabase.GUIDToAssetPath(guid);
+            CardData card = AssetDatabase.LoadAssetAtPath<CardData>(sourcePath);
+            if (card != null && card.IsOfficialCard)
+                continue;
+
+            string destination = AssetDatabase.GenerateUniqueAssetPath(
+                LegacyPath + "/" + Path.GetFileName(sourcePath));
+            string error = AssetDatabase.MoveAsset(sourcePath, destination);
+            if (!string.IsNullOrEmpty(error))
+                throw new InvalidOperationException($"Cannot archive {sourcePath}: {error}");
+        }
+    }
+
+    private static void CreateOrUpdateCard(Definition definition, List<CardData> legacySources)
+    {
+        string path = GeneratedPath + "/CardData_" + definition.id + ".asset";
+        CardData card = AssetDatabase.LoadAssetAtPath<CardData>(path);
+        bool created = card == null;
+        if (created)
+        {
+            card = ScriptableObject.CreateInstance<CardData>();
+            AssetDatabase.CreateAsset(card, path);
+        }
+
+        CardData visualSource = FindVisualSource(definition, legacySources);
+        if (created && visualSource != null)
+        {
+            card.artwork = visualSource.artwork;
+            card.cardSprite = visualSource.cardSprite;
+            card.typeIcon = visualSource.typeIcon;
+            card.vfxPrefab = visualSource.vfxPrefab;
+            card.vfxOffset = visualSource.vfxOffset;
+            card.vfxScale = visualSource.vfxScale;
+            card.vfxLifetime = visualSource.vfxLifetime;
+        }
+
+        card.cardID = definition.id;
+        card.cardName = definition.name;
+        card.element = definition.element;
+        card.level = definition.level;
+        card.cardType = definition.type;
+        card.rarity = LevelToRarity(definition.level);
+        card.cost = definition.level;
+        card.effectType = definition.effect;
+        card.targetType = definition.target;
+        card.baseDamage = definition.damage;
+        card.hitCount = definition.hits;
+        card.extraValue = definition.hits;
+        card.shieldValue = definition.shield;
+        card.healValue = 0;
+        card.healPercentage = definition.healPercent;
+        card.healthReduction = definition.healthReduction;
+        card.statusEffect = definition.status;
+        card.statusDuration = definition.duration;
+        card.statusDamagePerTurn = definition.statusPower;
+        card.effectChance = definition.chance;
+        card.description = definition.description;
+        card.oneTimeUse = definition.element == CardElement.Metal;
+        ApplyEconomy(card);
+        EditorUtility.SetDirty(card);
+    }
+
+    private static CardData FindVisualSource(Definition definition, List<CardData> cards)
+    {
+        CardData best = null;
+        int bestScore = int.MinValue;
+        foreach (CardData candidate in cards)
+        {
+            if (candidate == null || candidate.IsOfficialCard)
+                continue;
+
+            int score = 0;
+            if (candidate.element == definition.element) score += 10;
+            if (candidate.level == Mathf.Min(definition.level, 3)) score += 5;
+            if (candidate.cardType == definition.type) score += 3;
+            if (candidate.artwork != null) score += 1;
+            if (score > bestScore)
+            {
+                best = candidate;
+                bestScore = score;
+            }
+        }
+        return best;
+    }
+
+    private static void ApplyEconomy(CardData card)
+    {
+        int[] coins = { 0, 200, 500, 900, 1500 };
+        int[] gems = { 0, 0, 5, 15, 40 };
+        card.moneyCost = coins[card.level];
+        card.gemCost = card.element == CardElement.Metal ? 80 : gems[card.level];
+        card.purchaseType = card.gemCost > 0 ? PurchaseType.MoneyAndGem : PurchaseType.Money;
+        card.quantityLimit = card.level == 1 ? Quantity.Max5 :
+            card.level == 2 ? Quantity.Max4 :
+            card.level == 3 ? Quantity.Max3 : Quantity.Max1;
+    }
+
+    private static CardRarity LevelToRarity(int level)
+    {
+        switch (level)
+        {
+            case 1: return CardRarity.Common;
+            case 2: return CardRarity.Rare;
+            case 3: return CardRarity.Epic;
+            default: return CardRarity.Legendary;
+        }
+    }
+
+    private static Definition[] GetDefinitions()
+    {
+        return new[]
+        {
+            D("fire_flame_slash", "Flame Slash", CardElement.Fire, 1, CardType.Attack, CardEffectType.Damage, CardTargetType.SingleEnemy, 12, "Lao tới và chém lửa, gây 12 sát thương."),
+            D("fire_fireball", "Fireball", CardElement.Fire, 2, CardType.Attack, CardEffectType.ProjectileDamage, CardTargetType.SingleEnemy, 18, "Phóng cầu lửa, gây 18 sát thương khi trúng."),
+            D("fire_burning_magic", "Burning Magic", CardElement.Fire, 3, CardType.Effect, CardEffectType.ApplyStatus, CardTargetType.SingleEnemy, 20, "Gây 20 sát thương và Burn 4 sát thương trong 3 lượt.", status: StatusEffectType.Burn, duration: 3, statusPower: 4),
+            D("fire_duo_slash", "Duo Slash", CardElement.Fire, 4, CardType.Attack, CardEffectType.DoubleHit, CardTargetType.SingleEnemy, 16, "Hai nhát chém liên tiếp, mỗi hit gây 16 sát thương.", hits: 2),
+
+            D("water_stun_cleanse", "Stun Cleanse", CardElement.Water, 1, CardType.Support, CardEffectType.Cleanse, CardTargetType.Self, 0, "Giải Stun và cho phép sử dụng trong lúc đang bị choáng.", status: StatusEffectType.Stun),
+            D("water_time_stop", "Time Stop", CardElement.Water, 2, CardType.Effect, CardEffectType.TimeStop, CardTargetType.SingleEnemy, 0, "Enemy mất 1 lượt hành động.", status: StatusEffectType.TimeStop, duration: 1),
+            D("water_purification", "Purification", CardElement.Water, 3, CardType.Support, CardEffectType.Cleanse, CardTargetType.Self, 0, "Loại bỏ Burn và Poison khỏi Player."),
+            D("water_immunity", "Immunity", CardElement.Water, 4, CardType.Defense, CardEffectType.Immunity, CardTargetType.Self, 0, "Miễn nhiễm hiệu ứng bất lợi trong 2 lượt.", status: StatusEffectType.Immunity, duration: 2),
+
+            D("wood_minor_heal", "Minor Heal", CardElement.Wood, 1, CardType.Heal, CardEffectType.Heal, CardTargetType.Self, 0, "Hồi 10% Max HP.", healPercent: 0.10f),
+            D("wood_greater_heal", "Greater Heal", CardElement.Wood, 2, CardType.Heal, CardEffectType.Heal, CardTargetType.Self, 0, "Hồi 20% Max HP.", healPercent: 0.20f),
+            D("wood_regeneration", "Regeneration", CardElement.Wood, 3, CardType.Heal, CardEffectType.Regeneration, CardTargetType.Self, 0, "Hồi 8% Max HP mỗi lượt trong 3 lượt.", healPercent: 0.08f, status: StatusEffectType.Regeneration, duration: 3),
+            D("wood_immortality", "Immortality", CardElement.Wood, 4, CardType.Defense, CardEffectType.Immortality, CardTargetType.Self, 0, "Không thể giảm dưới 1 HP trong 1 lượt.", status: StatusEffectType.Immortality, duration: 1),
+
+            D("earth_binding", "Earth Binding", CardElement.Earth, 1, CardType.Effect, CardEffectType.EarthBinding, CardTargetType.SingleEnemy, 0, "Kéo và Root Enemy cận chiến trong 1 lượt.", status: StatusEffectType.Root, duration: 1),
+            D("earth_curse", "Earth Curse", CardElement.Earth, 2, CardType.Effect, CardEffectType.HealthReduction, CardTargetType.SingleEnemy, 0, "Giảm trực tiếp 18 HP; không bỏ qua giới hạn cân bằng Boss.", healthReduction: 18),
+            D("earth_rock_throw", "Rock Throw", CardElement.Earth, 3, CardType.Attack, CardEffectType.ProjectileDamage, CardTargetType.SingleEnemy, 26, "Ném đá, gây 26 sát thương khi trúng."),
+            D("earth_stone_shield", "Stone Shield", CardElement.Earth, 4, CardType.Defense, CardEffectType.Shield, CardTargetType.Self, 0, "Tạo 35 Shield hấp thụ sát thương.", shield: 35),
+
+            D("metal_summon_nala", "Summon Nala", CardElement.Metal, 4, CardType.Chaos, CardEffectType.SummonNala, CardTargetType.SingleEnemy, 12, "Nala bắn mưa tên 3 hit rồi rời trận.", hits: 3),
+            D("metal_summon_mephiles", "Summon Mephiles", CardElement.Metal, 4, CardType.Defense, CardEffectType.SummonMephiles, CardTargetType.Self, 0, "Mephiles chặn một đòn tấn công vật lý."),
+            D("metal_summon_lisa", "Summon Lisa", CardElement.Metal, 4, CardType.Support, CardEffectType.SummonLisa, CardTargetType.Self, 0, "Lisa hồi sinh Player với 35% Max HP trước Defeat.", healPercent: 0.35f, status: StatusEffectType.Revive),
+            D("metal_summon_kuriana", "Summon Kuriana", CardElement.Metal, 4, CardType.Effect, CardEffectType.SummonKuriana, CardTargetType.SingleEnemy, 0, "Khóa Skill của Enemy trong 2 lượt; Enemy vẫn đánh thường.", status: StatusEffectType.SkillLock, duration: 2)
+        };
+    }
+
+    private static Definition D(
+        string id, string name, CardElement element, int level, CardType type,
+        CardEffectType effect, CardTargetType target, int damage, string description,
+        int hits = 1, int shield = 0, float healPercent = 0f, int healthReduction = 0,
+        StatusEffectType status = StatusEffectType.None, int duration = 0,
+        int statusPower = 0, float chance = 100f)
+    {
+        return new Definition
+        {
+            id = id, name = name, element = element, level = level, type = type,
+            effect = effect, target = target, damage = damage, description = description,
+            hits = hits, shield = shield, healPercent = healPercent,
+            healthReduction = healthReduction, status = status, duration = duration,
+            statusPower = statusPower, chance = chance
+        };
+    }
+
+    private static void ValidateGeneratedCards()
+    {
+        string[] guids = AssetDatabase.FindAssets("t:CardData", new[] { GeneratedPath });
+        if (guids.Length != OfficialCardCatalog.CardCount)
+            throw new InvalidOperationException($"Generated folder has {guids.Length} cards; expected 20.");
+
+        HashSet<string> ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string guid in guids)
+        {
+            CardData card = AssetDatabase.LoadAssetAtPath<CardData>(AssetDatabase.GUIDToAssetPath(guid));
+            if (card == null || !card.IsOfficialCard || !ids.Add(card.cardID))
+                throw new InvalidOperationException("Official card catalog validation failed.");
+        }
+    }
+
+    private static void EnsureFolder(string path)
+    {
+        if (AssetDatabase.IsValidFolder(path))
+            return;
+
+        string parent = Path.GetDirectoryName(path)?.Replace('\\', '/');
+        string name = Path.GetFileName(path);
+        if (!string.IsNullOrEmpty(parent) && !AssetDatabase.IsValidFolder(parent))
+            EnsureFolder(parent);
+        AssetDatabase.CreateFolder(parent, name);
+    }
+}
+#endif

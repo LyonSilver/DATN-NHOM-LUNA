@@ -255,7 +255,7 @@ public class InventoryScreen : MonoBehaviour
 
         if (tierText != null)
         {
-            tierText.text = card.tier.ToString();
+            tierText.text = "LEVEL " + card.level;
         }
 
         if (descriptionText != null)

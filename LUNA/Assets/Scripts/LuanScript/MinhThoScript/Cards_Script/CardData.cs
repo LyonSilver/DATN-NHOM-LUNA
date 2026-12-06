@@ -1,32 +1,98 @@
-
 using UnityEngine;
 using UnityEngine.Serialization;
+using System;
+using System.Collections.Generic;
 
-// Chỉ thêm giá trị mới ở cuối mỗi enum.
-// Không thay đổi thứ tự để tránh lỗi dữ liệu Asset.
+public static class OfficialCardCatalog
+{
+    public const int CardCount = 20;
 
+    public static readonly string[] CardIds =
+    {
+        "fire_flame_slash", "fire_fireball", "fire_burning_magic", "fire_duo_slash",
+        "water_stun_cleanse", "water_time_stop", "water_purification", "water_immunity",
+        "wood_minor_heal", "wood_greater_heal", "wood_regeneration", "wood_immortality",
+        "earth_binding", "earth_curse", "earth_rock_throw", "earth_stone_shield",
+        "metal_summon_nala", "metal_summon_mephiles", "metal_summon_lisa", "metal_summon_kuriana"
+    };
+
+    private static readonly HashSet<string> IdSet =
+        new HashSet<string>(CardIds, StringComparer.OrdinalIgnoreCase);
+
+    public static bool Contains(string cardId)
+    {
+        return !string.IsNullOrWhiteSpace(cardId) && IdSet.Contains(cardId);
+    }
+}
+
+// Append-only enums preserve serialized values from the original project.
 public enum CardEffectType
 {
-    Damage,       // 0
-    Shield,       // 1
-    Heal,         // 2
-    Poison,       // 3
-    FocusTiming,  // 4 - Giữ để tương thích dữ liệu cũ
-    DoubleHit,    // 5
-    ChaosDraw,    // 6
-    ApplyStatus,  // 7
-    DrawCard,     // 8
-    Cleanse       // 9
+    Damage = 0,
+    Shield = 1,
+    Heal = 2,
+    Poison = 3,
+    FocusTiming = 4,
+    DoubleHit = 5,
+    ChaosDraw = 6,
+    ApplyStatus = 7,
+    DrawCard = 8,
+    Cleanse = 9,
+    LegacyChaos = 10,
+    TimeStop = 11,
+    Regeneration = 12,
+    Immortality = 13,
+    EarthBinding = 14,
+    HealthReduction = 15,
+    SummonNala = 16,
+    SummonMephiles = 17,
+    SummonLisa = 18,
+    SummonKuriana = 19,
+    Immunity = 20,
+    ProjectileDamage = 21
 }
 
 public enum StatusEffectType
 {
-    None,
-    Poison,
-    Break,
-    Burn,
-    Weak,
-    Stun
+    None = 0,
+    Poison = 1,
+    Break = 2,
+    Burn = 3,
+    Weak = 4,
+    Stun = 5,
+    Freeze = 6,
+    Root = 7,
+    SkillLock = 8,
+    TimeStop = 9,
+    Immunity = 10,
+    Regeneration = 11,
+    Immortality = 12,
+    Revive = 13,
+    Shield = 14
+}
+
+public enum StatusStackRule
+{
+    RefreshDuration,
+    AddDuration,
+    ReplaceIfStronger,
+    StackIntensity
+}
+
+public enum CardTargetType
+{
+    Self,
+    SingleEnemy,
+    AllEnemies,
+    Ally,
+    Battlefield
+}
+
+public enum ImmunityScope
+{
+    NegativeStatuses,
+    Damage,
+    AllHostileEffects
 }
 
 public enum CardRarity
@@ -54,16 +120,9 @@ public enum PurchaseType
     MoneyAndGem
 }
 
-[CreateAssetMenu(
-    fileName = "CardData_New",
-    menuName = "Chaos Card/Card Data"
-)]
+[CreateAssetMenu(fileName = "CardData_New", menuName = "Chaos Card/Card Data")]
 public class CardData : ScriptableObject
 {
-    // =====================================
-    // VFX ENUM
-    // =====================================
-
     public enum VFXTarget
     {
         Player,
@@ -76,10 +135,6 @@ public class CardData : ScriptableObject
         UntilShieldBroken
     }
 
-    // =====================================
-    // BASIC INFORMATION
-    // =====================================
-
     [Header("Thông tin cơ bản")]
     public string cardID;
     public string cardName;
@@ -87,173 +142,111 @@ public class CardData : ScriptableObject
     public CardRarity rarity;
     public int cost;
 
-    // =====================================
-    // ELEMENT & TIER
-    // =====================================
-
-    [Header("Phương hệ & Mức độ (Ngũ hành)")]
+    [Header("Ngũ hành & cấp độ")]
     [Tooltip("None = thẻ không thuộc hệ nào.")]
     public CardElement element = CardElement.None;
 
-    [Tooltip("Normal = 1, High = 2, Extreme = 3 Energy. None = tự nhập Cost.")]
-    public CardTier tier = CardTier.None;
-
-    // =====================================
-    // DISPLAY
-    // =====================================
+    [FormerlySerializedAs("tier")]
+    [Range(1, 4)]
+    [Tooltip("Cấp độ thẻ từ 1 đến 4.")]
+    public int level = 1;
 
     [Header("Hiển thị")]
-    [TextArea(2, 4)]
+    [TextArea(2, 5)]
     public string description;
-
     public Sprite artwork;
     public Sprite typeIcon;
 
-    // =====================================
-    // CARD EFFECT
-    // =====================================
-
     [Header("Hiệu ứng chính")]
     public CardEffectType effectType;
-    public int baseDamage;
-    public int shieldValue;
-    public int healValue;
+    public CardTargetType targetType = CardTargetType.SingleEnemy;
+    [Min(0)] public int baseDamage;
+    [Min(1)] public int hitCount = 1;
+    [Min(0)] public int shieldValue;
+    [Min(0)] public int healValue;
+    [Range(0f, 1f)] public float healPercentage;
+    [Min(0)] public int healthReduction;
 
-    [Header("Trạng thái áp lên đối tượng (Nếu có)")]
+    [Header("Trạng thái")]
     public StatusEffectType statusEffect;
-    public int statusDuration;
+    [Min(0)] public int statusDuration;
+    [Min(0)] public int statusDamagePerTurn;
+    [Range(0f, 100f)] public float effectChance = 100f;
+    public StatusStackRule stackRule = StatusStackRule.RefreshDuration;
+    public ImmunityScope immunityScope = ImmunityScope.NegativeStatuses;
+    public Sprite statusIcon;
 
-    [Header("Giá trị thực")]
+    [Header("Tương thích dữ liệu cũ")]
     public int baseValue;
-
-    [Header("Giá trị phụ")]
-    [Tooltip("ChaosDraw/DrawCard: Số card rút thêm. DoubleHit: Số lần đánh.")]
+    [Tooltip("ChaosDraw/DrawCard: số bài rút. Dữ liệu DoubleHit cũ: số hit.")]
     public int extraValue;
 
-    // =====================================
-    // SKILL VFX
-    // =====================================
+    [Header("Animation / Projectile / Audio")]
+    public AnimationClip animationClip;
+    public string animationTrigger;
+    public GameObject projectilePrefab;
+    public AudioClip audioClip;
+    public Vector3 spawnOffset;
+
+    [Header("Luật sử dụng")]
+    [Tooltip("Thẻ bị loại khỏi trận sau khi dùng, không vào discard/draw pile.")]
+    public bool oneTimeUse;
 
     [Header("Skill VFX")]
-
-    [Tooltip("Prefab hiệu ứng khi sử dụng thẻ.")]
     public GameObject vfxPrefab;
-
-    [Tooltip("Đối tượng xuất hiện hiệu ứng.")]
     public VFXTarget vfxTarget = VFXTarget.Enemy;
-
-    [Tooltip("Timed: Hủy theo thời gian. UntilShieldBroken: Hủy khi Shield bằng 0.")]
-    public VFXDurationType vfxDurationType =
-        VFXDurationType.Timed;
-
-    [Tooltip("Vị trí hiệu ứng so với mục tiêu.")]
+    public VFXDurationType vfxDurationType = VFXDurationType.Timed;
     public Vector3 vfxOffset = new Vector3(0f, 1f, 0f);
-
-    // =====================================
-    // VFX SCALE - MỚI
-    // =====================================
-
-    [Tooltip("Kích thước hiệu ứng VFX theo trục X, Y, Z.")]
     public Vector3 vfxScale = Vector3.one;
-
-    [Tooltip("Thời gian tồn tại. Chỉ sử dụng với chế độ Timed.")]
-    [Min(0.1f)]
-    public float vfxLifetime = 1.5f;
-
-    // =====================================
-    // VFX REPEAT
-    // =====================================
-
-    [Header("VFX Repeat")]
-
-    [Tooltip("Số lần xuất hiện hiệu ứng. Chỉ sử dụng với Timed.")]
-    [Min(1)]
-    public int vfxRepeatCount = 1;
-
-    [Tooltip("Khoảng cách thời gian giữa các lần xuất hiện.")]
-    [Min(0f)]
-    public float vfxRepeatDelay = 0.2f;
-
-    // =====================================
-    // PURCHASE
-    // =====================================
+    [Min(0.1f)] public float vfxLifetime = 1.5f;
+    [Min(1)] public int vfxRepeatCount = 1;
+    [Min(0f)] public float vfxRepeatDelay = 0.2f;
 
     [Header("Purchase")]
     public PurchaseType purchaseType;
-    public int moneyCost;
-    public int gemCost;
-
-    // =====================================
-    // INVENTORY
-    // =====================================
+    [Min(0)] public int moneyCost;
+    [Min(0)] public int gemCost;
 
     [Header("Inventory - Giới hạn sở hữu")]
-    [Tooltip("Số bản tối đa người chơi được sở hữu. NotSet = không mua được.")]
     [FormerlySerializedAs("maxQuantity")]
     public Quantity quantityLimit = Quantity.Max3;
-
     public int maxQuantity => (int)quantityLimit;
-
-    // =====================================
-    // VISUAL
-    // =====================================
 
     [Header("Visual")]
     public Sprite cardSprite;
 
-    // =====================================
-    // VALIDATE
-    // =====================================
+    public bool IsOfficialCard => OfficialCardCatalog.Contains(cardID);
+    public bool IsOneTimeBattleCard => oneTimeUse || element == CardElement.Metal;
+    public int EffectiveHitCount => Mathf.Max(1, hitCount > 1 ? hitCount : extraValue);
 
     private void OnValidate()
     {
-        if (tier != CardTier.None)
-        {
-            cost = (int)tier;
-        }
-
+        level = Mathf.Clamp(level, 1, 4);
+        cost = Mathf.Clamp(cost <= 0 ? level : cost, 0, 99);
+        hitCount = Mathf.Max(1, hitCount);
+        statusDuration = Mathf.Max(0, statusDuration);
+        statusDamagePerTurn = Mathf.Max(0, statusDamagePerTurn);
+        effectChance = Mathf.Clamp(effectChance, 0f, 100f);
+        healPercentage = Mathf.Clamp01(healPercentage);
         vfxLifetime = Mathf.Max(0.1f, vfxLifetime);
         vfxRepeatCount = Mathf.Max(1, vfxRepeatCount);
         vfxRepeatDelay = Mathf.Max(0f, vfxRepeatDelay);
 
-        // VFX Shield luôn xuất hiện trên Player.
-        if (vfxDurationType ==
-            VFXDurationType.UntilShieldBroken)
+        if (element == CardElement.Metal)
         {
-            vfxTarget = VFXTarget.Player;
+            level = 4;
+            oneTimeUse = true;
         }
+
+        if (vfxDurationType == VFXDurationType.UntilShieldBroken)
+            vfxTarget = VFXTarget.Player;
     }
 
-    // =====================================
-    // DEBUG ELEMENT
-    // =====================================
-
-    [ContextMenu("TEST - Log Element Info")]
-    private void TestLogElementInfo()
+    [ContextMenu("TEST - Log Card Info")]
+    private void TestLogCardInfo()
     {
-        Debug.Log(
-            cardName +
-            " | Type: " + cardType +
-            " | Hệ: " + ElementRules.GetNameVN(element) +
-            " | Tier: " + tier +
-            " | Cost: " + cost +
-            " | Giới hạn sở hữu: " + maxQuantity +
-            " | Màu: #" +
-            ColorUtility.ToHtmlStringRGB(
-                ElementRules.GetColor(element)
-            )
-        );
-
-        foreach (CardElement target in ElementRules.AllElements)
-        {
-            ElementRelation relation =
-                ElementRules.GetRelation(element, target);
-
-            Debug.Log(
-                "Đánh Enemy hệ " +
-                ElementRules.GetNameVN(target) +
-                " -> " + relation
-            );
-        }
+        Debug.Log($"{cardName} | ID: {cardID} | {element} L{level} | {effectType} | " +
+                  $"Damage {baseDamage} x{EffectiveHitCount} | Status {statusEffect} ({statusDuration}) | " +
+                  $"One-time: {IsOneTimeBattleCard}", this);
     }
 }
