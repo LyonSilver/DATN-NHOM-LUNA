@@ -1089,6 +1089,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5ebfac62ac09fdf4e9f4d738544281a4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerStatusController
+  statusVisual: {fileID: 0}
   poisonDamage: 0
   poisonTurns: 0
   burnDamage: 0
@@ -3104,7 +3105,7 @@ MonoBehaviour:
   playerStatusController: {fileID: 206061692}
   attackAnimationDuration: 1
   skillAnimationDuration: 1
-  playerTarget: {fileID: 1986513407}
+  playerTarget: {fileID: 3181238564660939870}
   dashOnNormalAttack: 1
   dashOnSkill: 1
   skipTurnDelay: 0.5
