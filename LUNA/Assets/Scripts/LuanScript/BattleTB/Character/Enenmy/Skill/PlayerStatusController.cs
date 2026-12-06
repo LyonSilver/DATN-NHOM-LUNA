@@ -24,6 +24,52 @@ public class PlayerStatusController : MonoBehaviour
 
     private bool showingSkippedStun;
     private bool showingSkippedFreeze;
+    private int immunityTurns, regenerationTurns, immortalityTurns, physicalBlocks;
+    private float regenerationPercent, revivePercent;
+    public int ImmunityTurns => immunityTurns;
+    public int RegenerationTurns => regenerationTurns;
+    public int ImmortalityTurns => immortalityTurns;
+    public int PhysicalBlocks => physicalBlocks;
+    public bool HasRevive => revivePercent > 0f;
+
+    public void ApplyImmunity(int turns) => immunityTurns = Mathf.Max(immunityTurns, turns);
+    public void ApplyImmortality(int turns) => immortalityTurns = Mathf.Max(immortalityTurns, turns);
+    public void ApplyPhysicalBlock(int count) => physicalBlocks = Mathf.Max(physicalBlocks, count);
+    public void ApplyRevive(float percent) => revivePercent = Mathf.Max(revivePercent, percent);
+
+    public void ApplyRegeneration(float percent, int turns)
+    {
+        regenerationPercent = Mathf.Max(regenerationPercent, percent);
+        regenerationTurns = Mathf.Max(regenerationTurns, turns);
+    }
+
+    public bool TryBlockPhysicalHit()
+    {
+        if (physicalBlocks <= 0) return false;
+        physicalBlocks--;
+        return true;
+    }
+
+    public bool TryPreventFatalDamage(out int hp)
+    {
+        hp = 1;
+        if (immortalityTurns > 0) return true;
+        if (revivePercent <= 0f) return false;
+        hp = Mathf.CeilToInt(cardEffectManager.GetMaxPlayerHP() * revivePercent);
+        revivePercent = 0f;
+        return true;
+    }
+
+    public void FinishEnemyAction()
+    {
+        if (immunityTurns > 0) immunityTurns--;
+        if (immortalityTurns > 0) immortalityTurns--;
+        if (regenerationTurns > 0 && !IsPlayerDefeated)
+        {
+            cardEffectManager.HealPlayerPercent(regenerationPercent);
+            if (--regenerationTurns == 0) regenerationPercent = 0f;
+        }
+    }
 
     // =========================================
     // PROPERTIES
@@ -78,6 +124,7 @@ public class PlayerStatusController : MonoBehaviour
 
     public void ApplyPoison(int damage, int duration)
     {
+        if (immunityTurns > 0) return;
         if (damage <= 0 ||
             duration <= 0 ||
             IsPlayerDefeated)
@@ -103,6 +150,7 @@ public class PlayerStatusController : MonoBehaviour
 
     public void ApplyBurn(int damage, int duration)
     {
+        if (immunityTurns > 0) return;
         if (damage <= 0 ||
             duration <= 0 ||
             IsPlayerDefeated)
@@ -128,6 +176,7 @@ public class PlayerStatusController : MonoBehaviour
 
     public void ApplyStun(int duration)
     {
+        if (immunityTurns > 0) return;
         if (duration <= 0 || IsPlayerDefeated)
             return;
 
@@ -147,6 +196,7 @@ public class PlayerStatusController : MonoBehaviour
 
     public void ApplyFreeze(int duration)
     {
+        if (immunityTurns > 0) return;
         if (duration <= 0 || IsPlayerDefeated)
             return;
 

@@ -2,6 +2,7 @@
 using System;
 using System.Collections;
 using UnityEngine;
+using TMPro;
 
 public class CardEffectManager : MonoBehaviour
 {
@@ -61,6 +62,9 @@ public class CardEffectManager : MonoBehaviour
     [Header("Player Animation")]
     [SerializeField] private PlayerAnimationController playerAnimation;
     [SerializeField] private float deathAnimationDuration = 1f;
+    [SerializeField, Min(0f)] private float popupHeight = 1.75f;
+    [SerializeField, Min(0.1f)] private float popupDuration = 0.7f;
+    [SerializeField] private bool showCombatPopups = true;
 
     [Header("Skill VFX")]
     [SerializeField] private CardSkillVFX cardSkillVFX;
@@ -94,11 +98,15 @@ public class CardEffectManager : MonoBehaviour
     private int enemyBreakTurns;
     private int enemyTimeStopTurns;
     private int enemyRootTurns;
+    private Transform boundEnemy;
+    private Vector3 boundEnemyOrigin;
     private int enemySkillLockTurns;
 
     private int focusBonus;
     private int pendingDrawCards;
     private bool isResolvingCardEffect;
+    private int playerStatusSignature = -1;
+    private int enemyStatusSignature = -1;
 
     // =====================================
     // EVENTS / PROPERTIES
@@ -150,6 +158,7 @@ public class CardEffectManager : MonoBehaviour
 
     public void SetCurrentEnemy(EnemyHealth enemy)
     {
+        RestoreBoundEnemy();
         UnsubscribeEnemy();
 
         currentEnemyHealth = enemy;
@@ -221,6 +230,29 @@ public class CardEffectManager : MonoBehaviour
             );
         }
 
+        if (enemy.DeathHitMultiplier > 0f)
+        {
+            StartCoroutine(ResolveDeathHit(enemy));
+            return;
+        }
+
+        ReportEnemyDefeat();
+    }
+
+    private IEnumerator ResolveDeathHit(EnemyHealth enemy)
+    {
+        var attack = enemy.transform.root.GetComponentInChildren<EnemyAttack>(true);
+        int damage = Mathf.RoundToInt((attack != null ? attack.GetDamage() : 10) * enemy.DeathHitMultiplier);
+        yield return new WaitForSeconds(Mathf.Min(0.35f, enemy.DeathAnimationDuration));
+        if (enemy != currentEnemyHealth || playerDefeated)
+            yield break;
+        ApplyIncomingHit(damage, false);
+        if (!playerDefeated)
+            ReportEnemyDefeat();
+    }
+
+    private void ReportEnemyDefeat()
+    {
         // RoundManager tự ghi Kill Count.
         if (roundManager != null)
             roundManager.EnemyDefeated();
@@ -471,7 +503,8 @@ public class CardEffectManager : MonoBehaviour
 
     public void AdvanceEnemyControlDurations()
     {
-        if (enemyRootTurns > 0) enemyRootTurns--;
+        if (enemyRootTurns > 0 && --enemyRootTurns == 0)
+            RestoreBoundEnemy();
         if (enemySkillLockTurns > 0) enemySkillLockTurns--;
     }
 
@@ -521,7 +554,7 @@ public class CardEffectManager : MonoBehaviour
         if (attack == null)
             attack = currentEnemyHealth.GetComponentInChildren<EnemyAttack>(true);
 
-        if (attack != null && attack.IsRanged)
+        if (attack == null || attack.IsRanged)
         {
             Debug.Log("Earth Binding không tác dụng lên Enemy đánh xa.", attack);
             return;
@@ -530,13 +563,44 @@ public class CardEffectManager : MonoBehaviour
         enemyRootTurns = Mathf.Max(enemyRootTurns, Mathf.Max(1, card.statusDuration));
     }
 
+    public IEnumerator PullBoundEnemy(Transform player)
+    {
+        if (!IsEnemyRooted || !CanDamageEnemy() || player == null || boundEnemy != null)
+            yield break;
+
+        Transform enemy = currentEnemyHealth.transform.root;
+        boundEnemy = enemy;
+        boundEnemyOrigin = enemy.position;
+        Vector3 start = boundEnemyOrigin;
+        Vector3 destination = start;
+        float distance = start.x - player.position.x;
+        destination.x = player.position.x + Mathf.Sign(distance) * Mathf.Min(Mathf.Abs(distance), 1.7f);
+        const float duration = 0.25f;
+        for (float elapsed = 0f; elapsed < duration; elapsed += Time.deltaTime)
+        {
+            if (boundEnemy != enemy || enemy == null || !CanDamageEnemy()) yield break;
+            enemy.position = Vector3.Lerp(start, destination, Mathf.SmoothStep(0f, 1f, elapsed / duration));
+            yield return null;
+        }
+        if (boundEnemy == enemy && enemy != null) enemy.position = destination;
+    }
+
+    private void RestoreBoundEnemy()
+    {
+        if (boundEnemy != null) boundEnemy.position = boundEnemyOrigin;
+        boundEnemy = null;
+    }
+
     private void ApplyHealthReduction(CardData card)
     {
         if (!CanDamageEnemy())
             return;
 
-        int bossSafeCap = Mathf.Max(1, Mathf.CeilToInt(currentEnemyHealth.MaxHP * 0.2f));
-        DamageEnemyHP(Mathf.Min(Mathf.Max(0, card.healthReduction), bossSafeCap));
+        int amount = Mathf.Max(0, card.healthReduction);
+        StageData stage = roundManager != null ? roundManager.ActiveStage : null;
+        if (stage != null && stage.isBossStage && roundManager.CurrentRound == stage.RoundCount)
+            amount = Mathf.Min(amount, Mathf.Max(1, Mathf.CeilToInt(currentEnemyHealth.MaxHP * 0.2f)));
+        DamageEnemyHP(amount);
     }
 
     // =====================================
@@ -619,7 +683,10 @@ public class CardEffectManager : MonoBehaviour
         if (amount <= 0 || playerDefeated)
             return;
 
-        playerHP = Mathf.Min(maxPlayerHP, playerHP + amount);
+        int healed = Mathf.Min(amount, maxPlayerHP - playerHP);
+        playerHP += healed;
+        if (healed > 0)
+            ShowCombatPopup(playerAnimation, $"+{healed}", new Color32(117, 255, 160, 255));
 
         UpdateUI();
     }
@@ -734,6 +801,8 @@ public class CardEffectManager : MonoBehaviour
 
         if (hpDamage > 0)
             DamageEnemyHP(hpDamage);
+        else if (blocked > 0)
+            ShowCombatPopup(currentEnemyHealth, $"BLOCK {blocked}", new Color32(135, 217, 255, 255));
 
         UpdateUI();
     }
@@ -756,6 +825,7 @@ public class CardEffectManager : MonoBehaviour
             battleStats.AddDamageDealt(actualDamage);
         }
 
+        ShowCombatPopup(currentEnemyHealth, $"-{actualDamage}", new Color32(255, 155, 100, 255));
         currentEnemyHealth.TakeDamage(damage);
 
         UpdateUI();
@@ -767,6 +837,11 @@ public class CardEffectManager : MonoBehaviour
 
     public void TakeDamage(int damage)
     {
+        TakeAttackDamage(damage, true);
+    }
+
+    public void TakeAttackDamage(int damage, bool physical, bool critical = false)
+    {
         if (damage <= 0 ||
             playerDefeated ||
             enemyDefeated)
@@ -774,8 +849,18 @@ public class CardEffectManager : MonoBehaviour
             return;
         }
 
-        if (playerStatusController != null && playerStatusController.TryBlockPhysicalHit())
+        ApplyIncomingHit(damage, physical, critical);
+    }
+
+    private void ApplyIncomingHit(int damage, bool physical, bool critical = false)
+    {
+        if (damage <= 0 || playerDefeated)
             return;
+        if (physical && playerStatusController != null && playerStatusController.TryBlockPhysicalHit())
+        {
+            ShowCombatPopup(playerAnimation, "GUARDED", new Color32(135, 217, 255, 255));
+            return;
+        }
 
         // =================================
         // SHIELD ABSORB DAMAGE
@@ -809,8 +894,10 @@ public class CardEffectManager : MonoBehaviour
 
         if (remainingDamage > 0)
         {
-            DamagePlayerHP(remainingDamage);
+            DamagePlayerHP(remainingDamage, critical);
         }
+        else if (blocked > 0)
+            ShowCombatPopup(playerAnimation, $"BLOCK {blocked}", new Color32(135, 217, 255, 255));
     }
 
     // Poison / Burn bỏ qua Shield.
@@ -820,7 +907,7 @@ public class CardEffectManager : MonoBehaviour
     }
 
     // Dùng chung cho Enemy Attack và Status.
-    private void DamagePlayerHP(int damage)
+    private void DamagePlayerHP(int damage, bool critical = false)
     {
         if (damage <= 0 || playerDefeated)
             return;
@@ -838,6 +925,9 @@ public class CardEffectManager : MonoBehaviour
             nextHP = Mathf.Clamp(protectedHP, 1, maxPlayerHP);
         }
 
+        string hitText = critical ? $"CRIT -{actualDamage}" : $"-{actualDamage}";
+        ShowCombatPopup(playerAnimation, hitText,
+            critical ? new Color32(255, 214, 105, 255) : new Color32(255, 130, 150, 255));
         playerHP = nextHP;
 
         // Ghi Damage Received.
@@ -855,6 +945,38 @@ public class CardEffectManager : MonoBehaviour
         else if (actualDamage > 0)
         {
             playerAnimation?.PlayHurt();
+        }
+    }
+
+    private void ShowCombatPopup(Component target, string message, Color color)
+    {
+        if (!showCombatPopups || target == null || !isActiveAndEnabled) return;
+        var visual = new GameObject("Combat Popup");
+        visual.transform.SetParent(transform, false);
+        Vector3 origin = target.transform.position + Vector3.up * popupHeight;
+        visual.transform.position = origin;
+        var label = visual.AddComponent<TextMeshPro>();
+        label.text = message;
+        label.fontSize = 5f;
+        label.fontStyle = FontStyles.Bold;
+        label.alignment = TextAlignmentOptions.Center;
+        label.rectTransform.sizeDelta = new Vector2(5f, 1f);
+        label.color = color;
+        label.renderer.sortingOrder = 150;
+        Destroy(visual, Mathf.Max(0.1f, popupDuration));
+        StartCoroutine(AnimateCombatPopup(label, origin, color));
+    }
+
+    private IEnumerator AnimateCombatPopup(TextMeshPro label, Vector3 origin, Color color)
+    {
+        float duration = Mathf.Max(0.1f, popupDuration);
+        for (float elapsed = 0f; elapsed < duration && label != null; elapsed += Time.deltaTime)
+        {
+            float progress = elapsed / duration;
+            label.transform.position = origin + Vector3.up * (0.75f * progress);
+            color.a = 1f - Mathf.InverseLerp(0.35f, 1f, progress);
+            label.color = color;
+            yield return null;
         }
     }
 
@@ -912,9 +1034,10 @@ public class CardEffectManager : MonoBehaviour
     {
         if (playerHPBar != null)
         {
-            playerHPBar.SetHP(
+            playerHPBar.SetVitals(
                 playerHP,
-                maxPlayerHP
+                maxPlayerHP,
+                playerShield
             );
         }
 
@@ -922,16 +1045,72 @@ public class CardEffectManager : MonoBehaviour
         {
             if (currentEnemyHealth != null)
             {
-                enemyHPBar.SetHP(
+                enemyHPBar.SetVitals(
                     currentEnemyHealth.CurrentHP,
-                    currentEnemyHealth.MaxHP
+                    currentEnemyHealth.MaxHP,
+                    enemyShield
                 );
             }
             else
             {
-                enemyHPBar.SetHP(0, 1);
+                enemyHPBar.SetVitals(0, 1, 0);
             }
         }
+    }
+
+    private void LateUpdate()
+    {
+        if (playerHPBar != null && playerStatusController != null)
+        {
+            var status = playerStatusController;
+            var hash = new System.HashCode();
+            hash.Add(status.PoisonTurns);
+            hash.Add(status.BurnTurns);
+            hash.Add(status.StunTurns);
+            hash.Add(status.FreezeTurns);
+            hash.Add(status.ImmunityTurns);
+            hash.Add(status.RegenerationTurns);
+            hash.Add(status.ImmortalityTurns);
+            hash.Add(status.HasRevive);
+            hash.Add(status.PhysicalBlocks);
+            int signature = hash.ToHashCode();
+            if (signature != playerStatusSignature)
+            {
+                playerStatusSignature = signature;
+                var text = new System.Text.StringBuilder();
+                AppendStatus(text, "Poison", status.PoisonTurns, "#9BEF7D");
+                AppendStatus(text, "Burn", status.BurnTurns, "#FFAA72");
+                AppendStatus(text, "Stun", status.StunTurns, "#FFDB7E");
+                AppendStatus(text, "Freeze", status.FreezeTurns, "#A4DFFF");
+                AppendStatus(text, "Immune", status.ImmunityTurns, "#A4DFFF");
+                AppendStatus(text, "Regen", status.RegenerationTurns, "#9BEF7D");
+                AppendStatus(text, "Immortal", status.ImmortalityTurns, "#FFDB7E");
+                AppendStatus(text, "Guard", status.PhysicalBlocks, "#A4DFFF");
+                if (status.HasRevive) AppendStatus(text, "Revive", 1, "#FFDB7E");
+                playerHPBar.SetStatusReadout(text.ToString());
+            }
+        }
+
+        if (enemyHPBar == null) return;
+        int enemySignature = System.HashCode.Combine(enemyPoisonTurns, enemyBurnTurns, enemyRootTurns,
+            enemyTimeStopTurns, enemySkillLockTurns);
+        if (enemySignature == enemyStatusSignature) return;
+        enemyStatusSignature = enemySignature;
+        var enemyText = new System.Text.StringBuilder();
+        AppendStatus(enemyText, "Poison", enemyPoisonTurns, "#9BEF7D");
+        AppendStatus(enemyText, "Burn", enemyBurnTurns, "#FFAA72");
+        AppendStatus(enemyText, "Root", enemyRootTurns, "#FFDB7E");
+        AppendStatus(enemyText, "Stopped", enemyTimeStopTurns, "#A4DFFF");
+        AppendStatus(enemyText, "Skill Lock", enemySkillLockTurns, "#FFDB7E");
+        enemyHPBar.SetStatusReadout(enemyText.ToString());
+    }
+
+    private static void AppendStatus(System.Text.StringBuilder line, string name, int turns, string color)
+    {
+        if (turns <= 0) return;
+        if (line.Length > 0) line.Append("  ");
+        line.Append("<color=").Append(color).Append('>').Append(name).Append(' ')
+            .Append(turns).Append("</color>");
     }
 
     // =====================================
@@ -964,6 +1143,7 @@ public class CardEffectManager : MonoBehaviour
     {
         StopAllCoroutines();
         isResolvingCardEffect = false;
+        RestoreBoundEnemy();
         UnsubscribeEnemy();
     }
 }

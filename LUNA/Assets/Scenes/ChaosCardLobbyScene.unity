@@ -502,7 +502,6 @@ GameObject:
   - component: {fileID: 123724660}
   - component: {fileID: 123724659}
   - component: {fileID: 123724658}
-  - component: {fileID: 123724661}
   - component: {fileID: 123724663}
   - component: {fileID: 123724662}
   m_Layer: 0
@@ -613,22 +612,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 123724656}
   m_CullTransparentMesh: 1
---- !u!114 &123724661
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 123724656}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 424bc8528ce61dc43a8bd95676d207a7, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::UIButtonLock
-  startLocked: 1
-  lockSprite: {fileID: 21300000, guid: 632da29ae134d8948a0e5d93e2479cb2, type: 3}
-  lockIconSize: {x: 100, y: 100}
-  lockIconPosition: {x: 0, y: 0}
 --- !u!114 &123724662
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1088,7 +1071,6 @@ GameObject:
   - component: {fileID: 159454916}
   - component: {fileID: 159454915}
   - component: {fileID: 159454914}
-  - component: {fileID: 159454917}
   - component: {fileID: 159454919}
   - component: {fileID: 159454918}
   m_Layer: 0
@@ -1199,22 +1181,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 159454912}
   m_CullTransparentMesh: 1
---- !u!114 &159454917
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 159454912}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 424bc8528ce61dc43a8bd95676d207a7, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::UIButtonLock
-  startLocked: 1
-  lockSprite: {fileID: 21300000, guid: 632da29ae134d8948a0e5d93e2479cb2, type: 3}
-  lockIconSize: {x: 100, y: 100}
-  lockIconPosition: {x: 0, y: 0}
 --- !u!114 &159454918
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1338,7 +1304,6 @@ GameObject:
   - component: {fileID: 494584984}
   - component: {fileID: 494584983}
   - component: {fileID: 494584982}
-  - component: {fileID: 494584985}
   - component: {fileID: 494584987}
   - component: {fileID: 494584986}
   m_Layer: 0
@@ -1449,22 +1414,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 494584980}
   m_CullTransparentMesh: 1
---- !u!114 &494584985
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 494584980}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 424bc8528ce61dc43a8bd95676d207a7, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::UIButtonLock
-  startLocked: 1
-  lockSprite: {fileID: 21300000, guid: 632da29ae134d8948a0e5d93e2479cb2, type: 3}
-  lockIconSize: {x: 100, y: 100}
-  lockIconPosition: {x: 0, y: 0}
 --- !u!114 &494584986
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1665,7 +1614,6 @@ GameObject:
   - component: {fileID: 541534224}
   - component: {fileID: 541534223}
   - component: {fileID: 541534222}
-  - component: {fileID: 541534225}
   - component: {fileID: 541534227}
   - component: {fileID: 541534226}
   m_Layer: 0
@@ -1776,22 +1724,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 541534220}
   m_CullTransparentMesh: 1
---- !u!114 &541534225
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 541534220}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 424bc8528ce61dc43a8bd95676d207a7, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::UIButtonLock
-  startLocked: 1
-  lockSprite: {fileID: 21300000, guid: 632da29ae134d8948a0e5d93e2479cb2, type: 3}
-  lockIconSize: {x: 100, y: 100}
-  lockIconPosition: {x: 0, y: 0}
 --- !u!114 &541534226
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4564,7 +4496,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &1767559238
 RectTransform:
   m_ObjectHideFlags: 0
@@ -4780,7 +4712,6 @@ GameObject:
   - component: {fileID: 1919051935}
   - component: {fileID: 1919051934}
   - component: {fileID: 1919051933}
-  - component: {fileID: 1919051936}
   - component: {fileID: 1919051938}
   - component: {fileID: 1919051937}
   m_Layer: 0
@@ -4891,22 +4822,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1919051931}
   m_CullTransparentMesh: 1
---- !u!114 &1919051936
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1919051931}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 424bc8528ce61dc43a8bd95676d207a7, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::UIButtonLock
-  startLocked: 1
-  lockSprite: {fileID: 21300000, guid: 632da29ae134d8948a0e5d93e2479cb2, type: 3}
-  lockIconSize: {x: 100, y: 100}
-  lockIconPosition: {x: 0, y: 0}
 --- !u!114 &1919051937
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5030,7 +4945,6 @@ GameObject:
   - component: {fileID: 1952131031}
   - component: {fileID: 1952131030}
   - component: {fileID: 1952131029}
-  - component: {fileID: 1952131032}
   - component: {fileID: 1952131034}
   - component: {fileID: 1952131033}
   m_Layer: 0
@@ -5141,22 +5055,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1952131027}
   m_CullTransparentMesh: 1
---- !u!114 &1952131032
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1952131027}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 424bc8528ce61dc43a8bd95676d207a7, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::UIButtonLock
-  startLocked: 1
-  lockSprite: {fileID: 21300000, guid: 632da29ae134d8948a0e5d93e2479cb2, type: 3}
-  lockIconSize: {x: 100, y: 100}
-  lockIconPosition: {x: 0, y: 0}
 --- !u!114 &1952131033
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5396,7 +5294,6 @@ GameObject:
   - component: {fileID: 2034666549}
   - component: {fileID: 2034666548}
   - component: {fileID: 2034666547}
-  - component: {fileID: 2034666550}
   - component: {fileID: 2034666552}
   - component: {fileID: 2034666551}
   m_Layer: 0
@@ -5507,22 +5404,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2034666545}
   m_CullTransparentMesh: 1
---- !u!114 &2034666550
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2034666545}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 424bc8528ce61dc43a8bd95676d207a7, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::UIButtonLock
-  startLocked: 1
-  lockSprite: {fileID: 21300000, guid: 632da29ae134d8948a0e5d93e2479cb2, type: 3}
-  lockIconSize: {x: 100, y: 100}
-  lockIconPosition: {x: 0, y: 0}
 --- !u!114 &2034666551
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5814,6 +5695,38 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 132364105}
     m_Modifications:
+    - target: {fileID: 739286705384529164, guid: 88ce2f07f3fcc534180c51ef7a2e72e8, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4284263897
+      objectReference: {fileID: 0}
+    - target: {fileID: 739286705384529164, guid: 88ce2f07f3fcc534180c51ef7a2e72e8, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
+      objectReference: {fileID: 0}
+    - target: {fileID: 1171403784323850300, guid: 88ce2f07f3fcc534180c51ef7a2e72e8, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4284263897
+      objectReference: {fileID: 0}
+    - target: {fileID: 1171403784323850300, guid: 88ce2f07f3fcc534180c51ef7a2e72e8, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
+      objectReference: {fileID: 0}
+    - target: {fileID: 2417360031178492167, guid: 88ce2f07f3fcc534180c51ef7a2e72e8, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4284263897
+      objectReference: {fileID: 0}
+    - target: {fileID: 2417360031178492167, guid: 88ce2f07f3fcc534180c51ef7a2e72e8, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
+      objectReference: {fileID: 0}
+    - target: {fileID: 2611694856293828164, guid: 88ce2f07f3fcc534180c51ef7a2e72e8, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4284263897
+      objectReference: {fileID: 0}
+    - target: {fileID: 2611694856293828164, guid: 88ce2f07f3fcc534180c51ef7a2e72e8, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
+      objectReference: {fileID: 0}
     - target: {fileID: 2697766390076060817, guid: 88ce2f07f3fcc534180c51ef7a2e72e8, type: 3}
       propertyPath: m_fontColor32.rgba
       value: 4284263897
@@ -5827,6 +5740,14 @@ PrefabInstance:
       value: 4284263897
       objectReference: {fileID: 0}
     - target: {fileID: 3305408187897343076, guid: 88ce2f07f3fcc534180c51ef7a2e72e8, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
+      objectReference: {fileID: 0}
+    - target: {fileID: 4137607187831307138, guid: 88ce2f07f3fcc534180c51ef7a2e72e8, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4284263897
+      objectReference: {fileID: 0}
+    - target: {fileID: 4137607187831307138, guid: 88ce2f07f3fcc534180c51ef7a2e72e8, type: 3}
       propertyPath: m_TextStyleHashCode
       value: -1183493901
       objectReference: {fileID: 0}
@@ -5841,6 +5762,10 @@ PrefabInstance:
     - target: {fileID: 6172782083547579626, guid: 88ce2f07f3fcc534180c51ef7a2e72e8, type: 3}
       propertyPath: m_IsActive
       value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6262320516042715725, guid: 88ce2f07f3fcc534180c51ef7a2e72e8, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
       objectReference: {fileID: 0}
     - target: {fileID: 7580718423670111264, guid: 88ce2f07f3fcc534180c51ef7a2e72e8, type: 3}
       propertyPath: m_Pivot.x
@@ -5925,6 +5850,22 @@ PrefabInstance:
     - target: {fileID: 7877334038004093266, guid: 88ce2f07f3fcc534180c51ef7a2e72e8, type: 3}
       propertyPath: m_Name
       value: ChaosMiniProfile
+      objectReference: {fileID: 0}
+    - target: {fileID: 8537500852648444122, guid: 88ce2f07f3fcc534180c51ef7a2e72e8, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4284263897
+      objectReference: {fileID: 0}
+    - target: {fileID: 8537500852648444122, guid: 88ce2f07f3fcc534180c51ef7a2e72e8, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
+      objectReference: {fileID: 0}
+    - target: {fileID: 8554886996780901184, guid: 88ce2f07f3fcc534180c51ef7a2e72e8, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4284263897
+      objectReference: {fileID: 0}
+    - target: {fileID: 8554886996780901184, guid: 88ce2f07f3fcc534180c51ef7a2e72e8, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

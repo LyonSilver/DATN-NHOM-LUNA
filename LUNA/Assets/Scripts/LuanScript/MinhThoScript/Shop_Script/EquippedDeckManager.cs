@@ -10,6 +10,7 @@ public class EquippedDeckManager : MonoBehaviour
     }
 
     public const int MaxEquippedCards = 10;
+    private List<CardData> starterDeck;
 
     [Header("Equipped Cards")]
     [SerializeField]
@@ -31,6 +32,9 @@ public class EquippedDeckManager : MonoBehaviour
         }
 
         Instance = this;
+        starterDeck = new List<CardData>(equippedCards);
+        _SaveSystem.ProfileChanged += RestoreDeck;
+        RestoreDeck();
 
         DontDestroyOnLoad(gameObject);
     }
@@ -57,6 +61,7 @@ public class EquippedDeckManager : MonoBehaviour
         }
 
         equippedCards.Add(card);
+        SaveDeck();
 
         Debug.Log(
             $"EQUIP: {card.cardName} | " +
@@ -77,6 +82,8 @@ public class EquippedDeckManager : MonoBehaviour
 
         if (!equippedCards.Remove(card))
             return false;
+
+        SaveDeck();
 
         Debug.Log(
             $"UNEQUIP: {card.cardName} | " +
@@ -105,9 +112,43 @@ public class EquippedDeckManager : MonoBehaviour
         return new List<CardData>(equippedCards);
     }
 
+    private void RestoreDeck()
+    {
+        _SaveData save = _SaveSystem.Load();
+        equippedCards = new List<CardData>(starterDeck);
+        if (!save.hasEquippedDeck || save.equippedCardIds == null)
+            return;
+
+        CardDatabase database = Resources.Load<CardDatabase>("OfficialCardDatabase");
+        if (database == null)
+            return;
+
+        equippedCards.Clear();
+        foreach (string id in save.equippedCardIds)
+        {
+            CardData card = database.GetById(id);
+            if (card != null && !equippedCards.Contains(card))
+                equippedCards.Add(card);
+            if (equippedCards.Count >= MaxEquippedCards) break;
+        }
+    }
+
+    private void SaveDeck()
+    {
+        _SaveData save = _SaveSystem.Load();
+        save.hasEquippedDeck = true;
+        save.equippedCardIds = equippedCards
+            .FindAll(card => card != null && card.IsOfficialCard)
+            .ConvertAll(card => card.cardID);
+        _SaveSystem.Save();
+    }
+
     private void OnDestroy()
     {
         if (Instance == this)
+        {
+            _SaveSystem.ProfileChanged -= RestoreDeck;
             Instance = null;
+        }
     }
 }

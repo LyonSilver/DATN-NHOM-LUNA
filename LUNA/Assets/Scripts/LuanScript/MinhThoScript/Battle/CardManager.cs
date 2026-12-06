@@ -121,6 +121,10 @@ public class CardManager : MonoBehaviour
         }
 
         CardData card = cardUI.cardData;
+        PlayerStatusController statuses = cardEffectManager.GetComponent<PlayerStatusController>();
+        if (statuses != null && (statuses.HasFreeze ||
+            (statuses.HasStun && card.cardID != "water_stun_cleanse")))
+            return;
 
         Debug.Log(
             "[CARD MANAGER] Card được chọn: " +

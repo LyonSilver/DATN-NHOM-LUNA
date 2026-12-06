@@ -53,15 +53,6 @@ public class EnemyIntentManager : MonoBehaviour
         // Random chỉ một lần trước Player Turn.
         bool isAttack = enemy.RandomAction();
 
-        if (!isAttack && enemy.SelectedSkill == null)
-        {
-            Debug.LogError(
-                "EnemyIntentManager: Enemy chọn Skill " +
-                "nhưng không tìm thấy Skill!"
-            );
-            return false;
-        }
-
         preparedEnemy = enemy;
         preparedIsAttack = isAttack;
         hasPreparedIntent = true;
@@ -80,12 +71,12 @@ public class EnemyIntentManager : MonoBehaviour
         {
             EnemySkillBase skill = enemy.SelectedSkill;
 
-            icon = skill.IntentIcon != null
+            icon = skill != null && skill.IntentIcon != null
                 ? skill.IntentIcon
                 : defaultSkillIcon;
 
             Debug.Log(
-                $"Enemy Intent: {skill.GetType().Name}"
+                $"Enemy Intent: {(skill != null ? skill.GetType().Name : "Special Attack")}"
             );
         }
 

@@ -55,7 +55,18 @@ public class ChaosCard25DCharacterSelection : MonoBehaviour
     {
         if (heroArtwork) artworkBaseScale = heroArtwork.rectTransform.localScale;
         BuildHeroList();
-        if (heroes.Count > 0) SelectHero(Mathf.Clamp(selectedIndex, 0, heroes.Count - 1));
+        if (heroes != null && heroes.Count > 0)
+        {
+            _SaveData save = _SaveSystem.Load();
+            int savedIndex = string.IsNullOrEmpty(save.selectedHeroName)
+                ? LocalPlayerAccount.ActiveId == null
+                    ? PlayerPrefs.GetInt("ChaosCard.SelectedHeroIndex", selectedIndex)
+                    : selectedIndex
+                : heroes.FindIndex(hero => hero != null &&
+                    string.Equals(hero.heroName, save.selectedHeroName, StringComparison.Ordinal));
+            if (savedIndex < 0) savedIndex = save.selectedHeroIndex >= 0 ? save.selectedHeroIndex : selectedIndex;
+            SelectHero(Mathf.Clamp(savedIndex, 0, heroes.Count - 1));
+        }
         if (confirmButton) confirmButton.onClick.AddListener(ConfirmHero);
         if (backButton) backButton.onClick.AddListener(GoBack);
         if (previousButton) previousButton.onClick.AddListener(SelectPrevious);
@@ -73,7 +84,7 @@ public class ChaosCard25DCharacterSelection : MonoBehaviour
 
     public void BuildHeroList()
     {
-        if (!heroListRoot || !heroButtonPrefab) return;
+        if (!heroListRoot || !heroButtonPrefab || heroes == null) return;
         for (int i = heroListRoot.childCount - 1; i >= 0; i--)
             Destroy(heroListRoot.GetChild(i).gameObject);
         spawnedButtons.Clear();
@@ -120,8 +131,17 @@ public class ChaosCard25DCharacterSelection : MonoBehaviour
         RefreshButtonStates();
     }
 
-    public void SelectPrevious() => SelectHero((selectedIndex - 1 + heroes.Count) % Mathf.Max(1, heroes.Count));
-    public void SelectNext() => SelectHero((selectedIndex + 1) % Mathf.Max(1, heroes.Count));
+    public void SelectPrevious()
+    {
+        if (heroes != null && heroes.Count > 0)
+            SelectHero((selectedIndex - 1 + heroes.Count) % heroes.Count);
+    }
+
+    public void SelectNext()
+    {
+        if (heroes != null && heroes.Count > 0)
+            SelectHero((selectedIndex + 1) % heroes.Count);
+    }
 
     public void ConfirmHero()
     {
@@ -131,9 +151,16 @@ public class ChaosCard25DCharacterSelection : MonoBehaviour
             return;
         }
         var hero = heroes[Mathf.Clamp(selectedIndex, 0, heroes.Count - 1)];
-        PlayerPrefs.SetInt("ChaosCard.SelectedHeroIndex", selectedIndex);
-        PlayerPrefs.SetString("ChaosCard.SelectedHeroName", hero.heroName);
-        PlayerPrefs.Save();
+        if (LocalPlayerAccount.ActiveId == null)
+        {
+            PlayerPrefs.SetInt("ChaosCard.SelectedHeroIndex", selectedIndex);
+            PlayerPrefs.SetString("ChaosCard.SelectedHeroName", hero.heroName);
+            PlayerPrefs.Save();
+        }
+        _SaveData save = _SaveSystem.Load();
+        save.selectedHeroIndex = selectedIndex;
+        save.selectedHeroName = hero.heroName;
+        _SaveSystem.Save();
         SetText(statusText, $"SELECTED  •  {hero.heroName.ToUpperInvariant()}");
         onHeroConfirmed?.Invoke(selectedIndex, hero.heroName);
 

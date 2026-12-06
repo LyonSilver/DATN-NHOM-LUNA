@@ -1,5 +1,6 @@
 
 using UnityEngine;
+using System.Collections;
 
 public class EnemyAttack : EnemyAttackBase
 {
@@ -10,8 +11,39 @@ public class EnemyAttack : EnemyAttackBase
     [SerializeField] private float skillChance = 50f;
 
     private EnemySkillBase selectedSkill;
+    private EnemyHealth phaseHealth;
+    private bool secondPhase;
+    private bool phaseBurnRolled;
+    [SerializeField] private bool ranged;
+    [SerializeField, Min(0)] private int alternateDamage;
+    [SerializeField, Min(1)] private int alternateHits = 1;
+    [SerializeField, Min(0f)] private float alternateHitDelay = 0.35f;
+    [SerializeField, Min(0f)] private float alternateHitInterval = 0.15f;
+    [SerializeField] private bool alternateDash = true;
+    [SerializeField, Range(0f, 100f)] private float freezeChance;
+    public bool IsRanged => ranged;
+    public bool AlternateDash => alternateDash;
+    public bool IsUsingAlternateSkill { get; private set; }
 
     public EnemySkillBase SelectedSkill => selectedSkill;
+
+    public void EnableSecondPhase(EnemyHealth health)
+    {
+        if (health == null || phaseHealth == health) return;
+        if (phaseHealth != null) phaseHealth.OnHealthChanged -= CheckSecondPhase;
+        phaseHealth = health;
+        phaseHealth.OnHealthChanged += CheckSecondPhase;
+        CheckSecondPhase(health);
+    }
+
+    private void CheckSecondPhase(EnemyHealth health)
+    {
+        if (secondPhase || health.IsDead || (long)health.CurrentHP * 2 > health.MaxHP)
+            return;
+        secondPhase = true;
+        foreach (SpriteRenderer sprite in health.GetComponentsInChildren<SpriteRenderer>(true))
+            sprite.color *= new Color(1f, 0.64f, 0.45f, 1f);
+    }
 
     // =========================================
     // RANDOM ACTION
@@ -24,7 +56,7 @@ public class EnemyAttack : EnemyAttackBase
         // Nếu Enemy không có Skill thì đánh thường.
         if (skills == null || skills.Length == 0)
         {
-            return true;
+            return alternateDamage <= 0 || Random.value * 100f >= skillChance;
         }
 
         float randomValue = Random.Range(0f, 100f);
@@ -65,6 +97,13 @@ public class EnemyAttack : EnemyAttackBase
         return false;
     }
 
+    public override void AttackWithoutTiming()
+    {
+        if (IsAttacking) return;
+        phaseBurnRolled = false;
+        base.AttackWithoutTiming();
+    }
+
     // =========================================
     // USE SELECTED SKILL
     // =========================================
@@ -73,6 +112,11 @@ public class EnemyAttack : EnemyAttackBase
     {
         if (selectedSkill == null)
         {
+            if (alternateDamage > 0 && !IsUsingAlternateSkill)
+            {
+                StartCoroutine(AlternateSkill());
+                return;
+            }
             Debug.LogWarning(
                 "EnemyAttack: Chưa chọn Skill!"
             );
@@ -89,5 +133,55 @@ public class EnemyAttack : EnemyAttackBase
             cardEffectManager,
             animator
         );
+    }
+
+    private IEnumerator AlternateSkill()
+    {
+        IsUsingAlternateSkill = true;
+        phaseBurnRolled = false;
+        PlayAttackAnimation();
+        yield return new WaitForSeconds(alternateHitDelay);
+        for (int hit = 0; hit < Mathf.Max(1, alternateHits); hit++)
+        {
+            if (cardEffectManager == null || cardEffectManager.IsEnemyDefeated || cardEffectManager.IsPlayerDefeated)
+                break;
+            DealDamage(alternateDamage);
+            if (hit == 0) TryApplyFreeze();
+            if (hit + 1 < alternateHits)
+                yield return new WaitForSeconds(alternateHitInterval);
+        }
+        IsUsingAlternateSkill = false;
+    }
+
+    protected override void OnNormalAttackFirstHit() => TryApplyFreeze();
+
+    protected override void DealDamage(int finalDamage)
+    {
+        if (phaseHealth != null && Random.value < 0.3f)
+            finalDamage = Mathf.RoundToInt(finalDamage * 1.25f);
+        base.DealDamage(finalDamage);
+        if (!secondPhase || phaseBurnRolled || cardEffectManager == null || cardEffectManager.IsPlayerDefeated)
+            return;
+        phaseBurnRolled = true;
+        if (Random.value < 0.4f)
+            cardEffectManager.GetComponent<PlayerStatusController>()?.ApplyBurn(4, 3);
+    }
+
+    private void TryApplyFreeze()
+    {
+        if (cardEffectManager != null && !cardEffectManager.IsPlayerDefeated &&
+            freezeChance > 0 && (freezeChance >= 100f || Random.value * 100f < freezeChance))
+            cardEffectManager.GetComponent<PlayerStatusController>()?.ApplyFreeze(1);
+    }
+
+    protected override void OnDisable()
+    {
+        base.OnDisable();
+        IsUsingAlternateSkill = false;
+    }
+
+    private void OnDestroy()
+    {
+        if (phaseHealth != null) phaseHealth.OnHealthChanged -= CheckSecondPhase;
     }
 }

@@ -9,6 +9,9 @@ public class DeckManager : MonoBehaviour
 
     [Header("Equipped Deck Settings")]
     [SerializeField] private bool useEquippedDeck = true;
+    [SerializeField] private CardLevelWeights levelWeights;
+    [SerializeField, Range(0f, 1f)] private float metalDrawChance = 0.2f;
+    private int battleStageOrder = 3;
 
     [Header("Cấu hình Hand")]
     public int handLimit = 4;
@@ -37,6 +40,14 @@ public class DeckManager : MonoBehaviour
 
         // Lấy nguồn Card để sử dụng trong trận.
         List<CardData> battleDeck = GetBattleDeck();
+        if (levelWeights == null)
+            levelWeights = Resources.Load<CardLevelWeights>("CardLevelWeights");
+        RoundManager roundManager = FindFirstObjectByType<RoundManager>();
+        StageData stage = roundManager != null ? roundManager.ActiveStage : GameSession.CurrentStage;
+        battleStageOrder = stage != null ? stage.order : 3;
+        int levelCap = levelWeights != null
+            ? levelWeights.GetMaximumLevelForStage(battleStageOrder)
+            : Mathf.Clamp(battleStageOrder + 1, 2, 4);
 
         // Đưa Card vào Draw Pile.
         for (int i = 0; i < battleDeck.Count; i++)
@@ -53,7 +64,8 @@ public class DeckManager : MonoBehaviour
                 continue;
             }
 
-            drawPile.Add(card);
+            if (card.level <= levelCap && !drawPile.Contains(card))
+                drawPile.Add(card);
         }
 
         // Xáo bài ngẫu nhiên.
@@ -67,9 +79,9 @@ public class DeckManager : MonoBehaviour
 
         for (int i = 0; i < drawCount; i++)
         {
-            CardData card = drawPile[0];
+            CardData card = PickNextCard();
 
-            drawPile.RemoveAt(0);
+            drawPile.Remove(card);
 
             hand.Add(card);
         }
@@ -221,9 +233,9 @@ public class DeckManager : MonoBehaviour
             return;
         }
 
-        CardData drawnCard = drawPile[0];
+        CardData drawnCard = PickNextCard();
 
-        drawPile.RemoveAt(0);
+        drawPile.Remove(drawnCard);
 
         hand.Add(drawnCard);
 
@@ -233,6 +245,17 @@ public class DeckManager : MonoBehaviour
             $"DRAW CARD: {drawnCard.cardName} | " +
             $"Hand: {hand.Count}/{handLimit}"
         );
+    }
+
+    private CardData PickNextCard()
+    {
+        List<CardData> metal = drawPile.FindAll(card => card.element == CardElement.Metal);
+        List<CardData> regular = drawPile.FindAll(card => card.element != CardElement.Metal);
+        if (metal.Count > 0 && (regular.Count == 0 || Random.value < metalDrawChance))
+            return metal[Random.Range(0, metal.Count)];
+
+        CardData weighted = levelWeights != null ? levelWeights.PickWeighted(regular, battleStageOrder) : null;
+        return weighted != null ? weighted : regular[0];
     }
 
     // =====================================

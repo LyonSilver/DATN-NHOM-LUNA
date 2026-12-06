@@ -16,6 +16,7 @@ public class CardInventoryEntry
 
 public class CardInventory : MonoBehaviour
 {
+    private List<CardInventoryEntry> starterCards;
     public static CardInventory Instance
     {
         get;
@@ -40,12 +41,58 @@ public class CardInventory : MonoBehaviour
         }
 
         Instance = this;
+        starterCards = cards.FindAll(entry => entry != null)
+            .ConvertAll(entry => new CardInventoryEntry(entry.card, entry.quantity));
+        _SaveSystem.ProfileChanged += RestoreInventory;
+        RestoreInventory();
+    }
+
+    private void RestoreInventory()
+    {
+        _SaveData save = _SaveSystem.Load();
+        cards = starterCards.ConvertAll(entry => new CardInventoryEntry(entry.card, entry.quantity));
+        if (!save.hasCardInventory || save.cardInventory == null)
+            return;
+
+        CardDatabase database = Resources.Load<CardDatabase>("OfficialCardDatabase");
+        if (database == null)
+            return;
+
+        cards.Clear();
+        foreach (SavedCardStack stack in save.cardInventory)
+        {
+            if (stack == null || stack.quantity <= 0) continue;
+            CardData card = database.GetById(stack.cardId);
+            if (card == null || GetCardQuantity(card) > 0) continue;
+            int quantity = Mathf.Min(stack.quantity, card.maxQuantity);
+            if (quantity > 0) cards.Add(new CardInventoryEntry(card, quantity));
+        }
+    }
+
+    private void SaveInventory(bool persist)
+    {
+        _SaveData save = _SaveSystem.Load();
+        save.hasCardInventory = true;
+        if (save.cardInventory == null) save.cardInventory = new List<SavedCardStack>();
+        foreach (CardInventoryEntry entry in cards)
+        {
+            if (entry?.card == null || !entry.card.IsOfficialCard) continue;
+            SavedCardStack stack = save.cardInventory.Find(item => item != null && item.cardId == entry.card.cardID);
+            if (stack == null)
+            {
+                stack = new SavedCardStack { cardId = entry.card.cardID };
+                save.cardInventory.Add(stack);
+            }
+            stack.quantity = entry.quantity;
+        }
+        if (persist) _SaveSystem.Save();
     }
 
     private void OnDestroy()
     {
         if (Instance == this)
         {
+            _SaveSystem.ProfileChanged -= RestoreInventory;
             Instance = null;
         }
     }
@@ -95,7 +142,7 @@ public class CardInventory : MonoBehaviour
     // ADD CARD
     // =====================================
 
-    public bool AddCard(CardData card)
+    public bool AddCard(CardData card, bool persist = true)
     {
         if (card == null)
         {
@@ -121,6 +168,7 @@ public class CardInventory : MonoBehaviour
             if (cards[i].card == card)
             {
                 cards[i].quantity++;
+                SaveInventory(persist);
 
                 Debug.Log(
                     "CardInventory: Đã thêm " +
@@ -134,6 +182,7 @@ public class CardInventory : MonoBehaviour
         }
 
         cards.Add(new CardInventoryEntry(card, 1));
+        SaveInventory(persist);
 
         Debug.Log(
             "CardInventory: Đã thêm Card mới: " +

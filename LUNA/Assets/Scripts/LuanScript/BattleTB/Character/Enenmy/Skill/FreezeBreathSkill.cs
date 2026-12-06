@@ -79,7 +79,7 @@ public class FreezeBreathSkill : EnemySkillBase
         // Gây sát thương.
         if (damage > 0)
         {
-            effectManager.TakeDamage(damage);
+            effectManager.TakeAttackDamage(damage, false);
         }
 
         // Áp dụng hiệu ứng đóng băng.

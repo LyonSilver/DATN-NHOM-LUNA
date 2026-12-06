@@ -116,6 +116,8 @@
         private bool uiHiddenThisCard;
 
         private Coroutine cinematicCoroutine;
+        private GameObject activeProjectile;
+        [SerializeField, Min(0.01f)] private float projectileTravelTime = 0.35f;
 
         public bool IsPlaying { get; private set; }
 
@@ -297,7 +299,11 @@
             }
 
             // 3. Thực thi Card.
-            if (IsAttackCard(card))
+            if (card.effectType == CardEffectType.ProjectileDamage)
+            {
+                yield return ExecuteProjectileCard(card);
+            }
+            else if (IsAttackCard(card))
             {
                 yield return ExecuteAttackCard(card);
             }
@@ -325,6 +331,47 @@
                 "PlayerCardCinematic: Hoàn tất " + card.cardName,
                 this
             );
+        }
+
+        private IEnumerator ExecuteProjectileCard(CardData card)
+        {
+            EnemyHealth target = GetEnemy();
+            if (target == null || target.IsDead)
+                yield break;
+
+            Vector3 start = player.position + card.spawnOffset + Vector3.up;
+            if (!string.IsNullOrEmpty(card.animationTrigger))
+                SetTriggerIfExists(card.animationTrigger);
+            else
+                PlayAttackAnimation();
+
+            GameObject visual = card.projectilePrefab != null
+                ? Instantiate(card.projectilePrefab, start, Quaternion.identity)
+                : null;
+            if (visual == null && card.artwork != null)
+            {
+                visual = new GameObject(card.cardName + " Projectile");
+                visual.transform.position = start;
+                var renderer = visual.AddComponent<SpriteRenderer>();
+                renderer.sprite = card.artwork;
+                renderer.sortingOrder = 50;
+                float size = Mathf.Max(card.artwork.bounds.size.x, card.artwork.bounds.size.y);
+                visual.transform.localScale = Vector3.one * (0.6f / Mathf.Max(0.01f, size));
+            }
+            activeProjectile = visual;
+            float duration = Mathf.Max(0.01f, projectileTravelTime);
+            for (float elapsed = 0f; elapsed < duration && target != null && !target.IsDead; elapsed += Time.deltaTime)
+            {
+                if (visual != null)
+                    visual.transform.position = Vector3.Lerp(start, target.transform.position + Vector3.up, elapsed / duration);
+                yield return null;
+            }
+
+            if (visual != null) Destroy(visual);
+            activeProjectile = null;
+            if (target != null && target == GetEnemy() && !target.IsDead)
+                cardEffectManager.ExecuteCardEffect(card);
+            yield return new WaitForSeconds(Mathf.Max(0f, attackDuration - duration));
         }
 
         // =====================================
@@ -421,6 +468,9 @@
                 Mathf.Max(0f, attackDuration)
             );
 
+            while (cardEffectManager.IsResolvingCardEffect)
+                yield return null;
+
             // =====================================
             // 5. RETURN TO ORIGINAL POSITION
             // =====================================
@@ -469,9 +519,15 @@
             // Thực thi hiệu ứng đúng một lần.
             cardEffectManager.ExecuteCardEffect(card);
 
+            if (card.effectType == CardEffectType.EarthBinding)
+                yield return cardEffectManager.PullBoundEnemy(player);
+
             yield return new WaitForSeconds(
                 Mathf.Max(0f, buffDuration)
             );
+
+            while (cardEffectManager.IsResolvingCardEffect)
+                yield return null;
         }
 
         // =====================================
@@ -742,6 +798,11 @@
 
         private void OnDisable()
         {
+            if (activeProjectile != null)
+                Destroy(activeProjectile);
+            activeProjectile = null;
+            if (cinematicCoroutine != null)
+                StopCoroutine(cinematicCoroutine);
             if (!IsPlaying)
                 return;
 

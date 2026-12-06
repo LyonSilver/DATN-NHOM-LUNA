@@ -1,6 +1,7 @@
 
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 public class EnemyHPBar : MonoBehaviour
 {
@@ -10,6 +11,15 @@ public class EnemyHPBar : MonoBehaviour
 
     [Header("UI")]
     [SerializeField] private Image hpImage;
+    [SerializeField] private TMP_Text healthReadout;
+    private int shield;
+    private TMP_Text statusReadout;
+
+    public void SetStatusReadout(string value)
+    {
+        if (hpImage != null)
+            BattleHealthReadout.UpdateStatus(hpImage, ref statusReadout, value, 48f);
+    }
 
     [Header("HP Sprites")]
     [SerializeField] private Sprite fullHP;
@@ -35,12 +45,19 @@ public class EnemyHPBar : MonoBehaviour
         SetHP(hp);
     }
 
+    public void SetVitals(int hp, int max, int shieldValue)
+    {
+        shield = Mathf.Max(0, shieldValue);
+        SetHP(hp, max);
+    }
+
     private void UpdateHPBar()
     {
         if (hpImage == null)
             return;
 
         float hpPercent = (float)currentHP / maxHP;
+        BattleHealthReadout.Update(hpImage, ref healthReadout, currentHP, maxHP, shield);
 
         if (hpPercent > 0.8f)
         {
@@ -54,7 +71,7 @@ public class EnemyHPBar : MonoBehaviour
         {
             hpImage.sprite = midHP;
         }
-        else if (hpPercent > 0.1f)
+        else if (currentHP > 0)
         {
             hpImage.sprite = lowHP;
         }

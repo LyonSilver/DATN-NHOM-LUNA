@@ -30,6 +30,7 @@ public class ResultRewardUI : MonoBehaviour
     [SerializeField] private TMP_Text expRewardText;
     [SerializeField] private TMP_Text goldRewardText;
     [SerializeField] private TMP_Text cardRewardText;
+    [SerializeField] private TMP_Text gemRewardText;
 
     [Header("Buttons")]
     [SerializeField] private GameObject nextButton;
@@ -92,7 +93,7 @@ public class ResultRewardUI : MonoBehaviour
         // Chưa có công thức Score của BattleResultData.
         if (scoreText != null)
         {
-            scoreText.text = "- / 600";
+            scoreText.text = $"{roundManager.BattleScore} / 600";
         }
 
         // =====================================
@@ -101,7 +102,7 @@ public class ResultRewardUI : MonoBehaviour
 
         // Tạm thời thắng = 2 sao, thua = 0 sao.
         // Sau này thay bằng kết quả chấm sao thật.
-        int stars = isVictory ? 2 : 0;
+        int stars = isVictory ? roundManager.EarnedStars : 0;
 
         UpdateStars(stars);
 
@@ -129,6 +130,14 @@ public class ResultRewardUI : MonoBehaviour
         {
             goldRewardText.text =
                 "x" + (isVictory ? goldCollected : 0);
+            if (gemRewardText == null && isVictory && roundManager.EarnedGems > 0)
+                goldRewardText.text += $"  +{roundManager.EarnedGems} Gem";
+        }
+
+        if (gemRewardText != null)
+        {
+            gemRewardText.gameObject.SetActive(isVictory && roundManager.EarnedGems > 0);
+            gemRewardText.text = $"x{roundManager.EarnedGems}";
         }
 
         if (cardRewardText != null)

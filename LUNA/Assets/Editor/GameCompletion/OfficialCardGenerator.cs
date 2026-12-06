@@ -3,37 +3,18 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 
 public static class OfficialCardGenerator
 {
-    private const string AutoRunSessionKey = "ChaosCard.GameCompletion.OfficialCards.Generated";
     private const string GeneratedPath = "Assets/ScriptableObjects/Generated";
     private const string LegacyPath = "Assets/ScriptableObjects/LegacyGenerated";
     private const string ResourcesPath = "Assets/Resources";
     private const string DatabasePath = ResourcesPath + "/OfficialCardDatabase.asset";
     private const string WeightsPath = ResourcesPath + "/CardLevelWeights.asset";
-
-    [InitializeOnLoadMethod]
-    private static void ScheduleAutoRun()
-    {
-        if (Application.isBatchMode || SessionState.GetBool(AutoRunSessionKey, false))
-            return;
-
-        SessionState.SetBool(AutoRunSessionKey, true);
-        EditorApplication.delayCall += TryAutoRun;
-    }
-
-    private static void TryAutoRun()
-    {
-        if (EditorApplication.isCompiling || EditorApplication.isUpdating)
-        {
-            EditorApplication.delayCall += TryAutoRun;
-            return;
-        }
-
-        RunBatch();
-    }
 
     private sealed class Definition
     {
@@ -175,6 +156,11 @@ public static class OfficialCardGenerator
         card.effectChance = definition.chance;
         card.description = definition.description;
         card.oneTimeUse = definition.element == CardElement.Metal;
+        if (definition.effect == CardEffectType.Shield)
+        {
+            card.vfxTarget = CardData.VFXTarget.Player;
+            card.vfxDurationType = CardData.VFXDurationType.UntilShieldBroken;
+        }
         ApplyEconomy(card);
         EditorUtility.SetDirty(card);
     }
@@ -298,6 +284,129 @@ public static class OfficialCardGenerator
         if (!string.IsNullOrEmpty(parent) && !AssetDatabase.IsValidFolder(parent))
             EnsureFolder(parent);
         AssetDatabase.CreateFolder(parent, name);
+    }
+}
+public sealed class LunaBuildValidation : IPreprocessBuildWithReport
+{
+    public int callbackOrder => 0;
+
+    [MenuItem("Chaos Card/Game Completion/Test Local Account Saves")]
+    public static void TestLocalAccountSaves()
+    {
+        LocalPlayerAccount.RunIsolatedEditorSmokeTest();
+        Debug.Log("[LUNA] Local account smoke test passed: registration, duplicate and password rejection, sign-out, isolated saves and credential hashing.");
+    }
+
+    public void OnPreprocessBuild(BuildReport report)
+    {
+        List<string> errors = CollectErrors();
+        if (errors.Count > 0)
+            throw new BuildFailedException("LUNA configuration:\n" + string.Join("\n", errors));
+    }
+
+    [MenuItem("Chaos Card/Game Completion/Validate Playable Build")]
+    public static void ValidateFromMenu()
+    {
+        List<string> errors = CollectErrors();
+        if (errors.Count == 0)
+            Debug.Log("[LUNA] Build scene paths, stages and official card catalog passed validation.");
+        else
+            Debug.LogError("[LUNA] Configuration issues:\n" + string.Join("\n", errors));
+    }
+
+    private static List<string> CollectErrors()
+    {
+        var errors = new List<string>();
+        var scenes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (EditorBuildSettingsScene entry in EditorBuildSettings.scenes)
+        {
+            if (!entry.enabled) continue;
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(entry.path) == null)
+            {
+                errors.Add($"Missing enabled scene: {entry.path}");
+                continue;
+            }
+            string name = Path.GetFileNameWithoutExtension(entry.path);
+            if (scenes.ContainsKey(name))
+                errors.Add($"Duplicate enabled scene name: {name}");
+            else
+                scenes.Add(name, entry.path);
+        }
+        if (!scenes.ContainsKey("MENU_GAME")) errors.Add("MENU_GAME is not enabled.");
+
+        var stageIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var pools = new Dictionary<string, GameObject[]>(StringComparer.OrdinalIgnoreCase);
+        foreach (string guid in AssetDatabase.FindAssets("t:StageData", new[] { "Assets/ScriptableObjects/Stages" }))
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            StageData stage = AssetDatabase.LoadAssetAtPath<StageData>(path);
+            if (stage == null) continue;
+            if (string.IsNullOrWhiteSpace(stage.stageId) || !stageIds.Add(stage.stageId))
+                errors.Add($"{path}: blank or duplicate stage ID.");
+            if (string.IsNullOrWhiteSpace(stage.sceneToLoad) || !scenes.TryGetValue(stage.sceneToLoad, out string scenePath))
+            {
+                errors.Add($"{path}: scene '{stage.sceneToLoad}' is missing or disabled.");
+                continue;
+            }
+            if (!pools.TryGetValue(scenePath, out GameObject[] pool))
+            {
+                pool = ReadEnemyPool(scenePath, errors);
+                pools.Add(scenePath, pool);
+            }
+            if (stage.RoundCount == 0)
+                errors.Add($"{path}: no rounds configured.");
+            for (int round = 1; round <= stage.RoundCount; round++)
+            {
+                int index = stage.GetEnemyIndex(round);
+                if (index < 0 || index >= pool.Length || pool[index] == null)
+                    errors.Add($"{path}: round {round} has invalid enemy index {index}.");
+                else if (pool[index].GetComponentInChildren<EnemyHealth>(true) == null ||
+                         pool[index].GetComponentInChildren<EnemyAttack>(true) == null)
+                    errors.Add($"{path}: round {round} enemy '{pool[index].name}' lacks battle components.");
+            }
+        }
+        if (stageIds.Count == 0) errors.Add("No StageData assets found.");
+
+        CardDatabase database = AssetDatabase.LoadAssetAtPath<CardDatabase>("Assets/Resources/OfficialCardDatabase.asset");
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (database != null)
+        {
+            foreach (CardData card in database.GetStoreCards())
+            {
+                if (card == null || !card.IsOfficialCard || !seen.Add(card.cardID))
+                    errors.Add("Official database contains a missing, unofficial or duplicate card.");
+                else if (card.level < 1 || card.level > 4 || (card.element == CardElement.Metal && card.level != 4))
+                    errors.Add($"Invalid level for {card.cardID}.");
+            }
+        }
+        if (seen.Count != OfficialCardCatalog.CardCount)
+            errors.Add($"Official card database has {seen.Count}/{OfficialCardCatalog.CardCount} unique IDs.");
+        return errors;
+    }
+
+    private static GameObject[] ReadEnemyPool(string path, List<string> errors)
+    {
+        var scene = EditorSceneManager.OpenPreviewScene(path);
+        try
+        {
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                EnemySpawner spawner = root.GetComponentInChildren<EnemySpawner>(true);
+                if (spawner == null) continue;
+                SerializedProperty property = new SerializedObject(spawner).FindProperty("enemyPrefabs");
+                if (property == null || !property.isArray) break;
+                var pool = new GameObject[property.arraySize];
+                for (int i = 0; i < pool.Length; i++)
+                    pool[i] = property.GetArrayElementAtIndex(i).objectReferenceValue as GameObject;
+                return pool;
+            }
+            errors.Add($"{path}: EnemySpawner or enemy prefab list is missing.");
+            return Array.Empty<GameObject>();
+        }
+        finally
+        {
+            EditorSceneManager.ClosePreviewScene(scene);
+        }
     }
 }
 #endif

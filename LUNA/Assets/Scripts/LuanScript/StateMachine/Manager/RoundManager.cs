@@ -45,6 +45,9 @@ public class RoundManager : MonoBehaviour
 
     private int currentCoin;
     private int currentExp;
+    public int EarnedGems { get; private set; }
+    public int EarnedStars { get; private set; }
+    public int BattleScore { get; private set; }
 
     // =====================================
     // BATTLE STATES
@@ -64,7 +67,8 @@ public class RoundManager : MonoBehaviour
     public int CurrentRound => currentRound;
     public bool BattleFinished => battleFinished;
 
-    public StageData ActiveStage => activeStage;
+    public StageData ActiveStage => activeStage != null ? activeStage :
+        GameSession.CurrentStage != null ? GameSession.CurrentStage : testStage;
     public Difficulty ActiveDifficulty => activeDifficulty;
 
     // =====================================
@@ -84,6 +88,9 @@ public class RoundManager : MonoBehaviour
 
         currentCoin = 0;
         currentExp = 0;
+        EarnedGems = 0;
+        EarnedStars = 0;
+        BattleScore = 0;
 
         // Lấy Stage từ SelectMap.
         // Nếu chạy trực tiếp MapBT thì dùng Test Stage.
@@ -182,6 +189,9 @@ public class RoundManager : MonoBehaviour
             );
             return false;
         }
+
+        if (round == maxRound && activeStage.finalEnemyHasSecondPhase)
+            attack.EnableSecondPhase(health);
 
         Debug.Log(
             $"ROUND {round}/{maxRound} | " +
@@ -383,6 +393,9 @@ public class RoundManager : MonoBehaviour
 
         battleFinished = true;
         playerWon = false;
+        _SaveData save = _SaveSystem.Load();
+        save.battlesPlayed = AddReward(save.battlesPlayed, 1);
+        _SaveSystem.Save();
 
         ClearEnemyIntent();
 
@@ -460,8 +473,17 @@ public class RoundManager : MonoBehaviour
         _SaveData save = _SaveSystem.Load();
 
         // Cộng Coin và EXP.
-        save.coin += Mathf.Max(0, currentCoin);
-        save.exp += Mathf.Max(0, currentExp);
+        save.battlesPlayed = AddReward(save.battlesPlayed, 1);
+        save.battlesWon = AddReward(save.battlesWon, 1);
+        save.coin = AddReward(save.coin, currentCoin);
+        save.exp = AddReward(save.exp, currentExp);
+        if (!save.Get(activeStage.stageId).cleared)
+        {
+            EarnedGems = Mathf.Max(0, activeStage.firstClearGem);
+            if (activeStage.isBossStage)
+                EarnedGems = AddReward(EarnedGems, EarnedGems);
+            save.gem = AddReward(save.gem, EarnedGems);
+        }
 
         // Xử lý lên Level theo hệ thống hiện tại.
         save.playerLevel = Mathf.Max(
@@ -473,34 +495,38 @@ public class RoundManager : MonoBehaviour
 
         while (safety < 1000)
         {
-            int requiredExp = 50 * save.playerLevel;
+            long requiredExp = 50L * save.playerLevel;
 
             if (save.exp < requiredExp)
                 break;
 
-            save.exp -= requiredExp;
+            save.exp -= (int)requiredExp;
             save.playerLevel++;
 
             safety++;
         }
 
-        // Tạm thời Victory = 2 sao.
-        // Score thật sẽ xử lý sau.
-        int stars = 2;
-        int score = 0;
+        int damageTaken = battleStats != null ? battleStats.DamageReceived : 50;
+        BattleScore = Mathf.Clamp(600 - Mathf.Clamp(damageTaken, 0, 200) * 3, 0, 600);
+        EarnedStars = BattleScore >= 450 ? 3 : BattleScore >= 250 ? 2 : 1;
 
         // ReportStageResult đã gọi Save()
         // bên trong _SaveSystem.
         _SaveSystem.ReportStageResult(
             activeStage.stageId,
-            stars,
-            score
+            EarnedStars,
+            BattleScore
         );
 
         Debug.Log(
             $"SAVED STAGE: {activeStage.stageId} | " +
             $"Coin +{currentCoin} | EXP +{currentExp}"
         );
+    }
+
+    private static int AddReward(int balance, int amount)
+    {
+        return (int)System.Math.Min(int.MaxValue, (long)Mathf.Max(0, balance) + Mathf.Max(0, amount));
     }
 
     // =====================================

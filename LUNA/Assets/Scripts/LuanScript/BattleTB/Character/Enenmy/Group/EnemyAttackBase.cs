@@ -17,6 +17,9 @@ public abstract class EnemyAttackBase : MonoBehaviour
 
     [Min(0f)]
     [SerializeField] private float hitInterval = 0.5f;
+    [SerializeField, Range(0f, 100f)] private float poisonChance;
+    [SerializeField, Min(1)] private int poisonDamage = 3;
+    [SerializeField, Min(1)] private int poisonDuration = 2;
 
     [Header("Animation")]
     [SerializeField] protected Animator animator;
@@ -142,6 +145,12 @@ public abstract class EnemyAttackBase : MonoBehaviour
 
             // Gây sát thương cho từng Hit.
             DealDamage(damage);
+            if (i == 0 && CanAttack()) OnNormalAttackFirstHit();
+            if (i == 0 && CanAttack() &&
+                (poisonChance >= 100f || UnityEngine.Random.value * 100f < poisonChance))
+            {
+                cardEffectManager.GetComponent<PlayerStatusController>()?.ApplyPoison(poisonDamage, poisonDuration);
+            }
 
             Debug.Log(
                 $"[{gameObject.name}] Normal Attack | " +
@@ -168,6 +177,8 @@ public abstract class EnemyAttackBase : MonoBehaviour
     // =====================================
     // CHECK CAN ATTACK
     // =====================================
+
+    protected virtual void OnNormalAttackFirstHit() { }
 
     private bool CanAttack()
     {
@@ -222,7 +233,8 @@ public abstract class EnemyAttackBase : MonoBehaviour
         if (finalDamage <= 0)
             return;
 
-        cardEffectManager.TakeDamage(finalDamage);
+        bool physical = !(this is EnemyAttack attack && attack.IsRanged);
+        cardEffectManager.TakeAttackDamage(finalDamage, physical);
 
         OnDamageCalculated?.Invoke(finalDamage);
     }

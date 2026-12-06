@@ -18,6 +18,8 @@ public class EnemyHealth : MonoBehaviour
     [Header("Death Animation")]
     [SerializeField] private AnimationClip deathAnimationClip;
     [SerializeField] private float defaultDeathDuration = 1f;
+    [SerializeField, Range(0f, 1f)] private float deathHitMultiplier;
+    public float DeathHitMultiplier => deathHitMultiplier;
 
     private bool deathTriggered = false;
 

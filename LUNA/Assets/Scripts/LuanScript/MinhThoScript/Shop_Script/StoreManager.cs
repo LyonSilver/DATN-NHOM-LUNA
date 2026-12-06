@@ -43,7 +43,7 @@ public class StoreManager : MonoBehaviour
     {
         ResolveReferences();
 
-        if (card == null)
+        if (card == null || !card.IsOfficialCard)
             return PurchaseResult.InvalidCard;
 
         if (currencyManager == null ||
@@ -71,7 +71,6 @@ public class StoreManager : MonoBehaviour
                     return PurchaseResult.NotEnoughMoney;
                 }
 
-                currencyManager.SpendMoney(card.moneyCost);
                 break;
 
             case PurchaseType.Gem:
@@ -82,7 +81,6 @@ public class StoreManager : MonoBehaviour
                     return PurchaseResult.NotEnoughGem;
                 }
 
-                currencyManager.SpendGem(card.gemCost);
                 break;
 
             case PurchaseType.MoneyAndGem:
@@ -110,16 +108,22 @@ public class StoreManager : MonoBehaviour
                     return PurchaseResult.NotEnoughGem;
                 }
 
-                currencyManager.SpendMoney(card.moneyCost);
-                currencyManager.SpendGem(card.gemCost);
                 break;
+            default:
+                return PurchaseResult.InvalidCard;
         }
 
-        if (!cardInventory.AddCard(card))
+        if (!cardInventory.AddCard(card, persist: false))
         {
             return PurchaseResult.InventoryFull;
         }
 
+        _SaveData save = _SaveSystem.Load();
+        if (card.purchaseType != PurchaseType.Gem)
+            save.coin -= card.moneyCost;
+        if (card.purchaseType != PurchaseType.Money)
+            save.gem -= card.gemCost;
+        _SaveSystem.Save();
         return PurchaseResult.Success;
     }
 }

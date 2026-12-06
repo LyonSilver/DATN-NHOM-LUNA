@@ -11,11 +11,34 @@ public class StageProgress
 }
 
 [Serializable]
+public class SavedCardStack
+{
+    public string cardId;
+    public int quantity;
+}
+
+[Serializable]
 public class _SaveData
 {
+    public bool hasCardInventory;
+    public bool hasEquippedDeck;
+    public List<SavedCardStack> cardInventory = new List<SavedCardStack>();
+    public List<string> equippedCardIds = new List<string>();
     public int playerLevel = 1;
     public int exp = 0;
     public int coin = 0;
+    public int gem;
+    public bool hasWallet;
+    public string playerName;
+    public int avatarIndex;
+    public int avatarFrameIndex;
+    public int battlesPlayed;
+    public int battlesWon;
+    public int selectedHeroIndex = -1;
+    public string selectedHeroName;
+    public string equippedSkinId;
+    public List<string> ownedSkinIds = new List<string>();
+    public int gachaPulls;
     public string pendingReveal = "";
     public List<StageProgress> stages = new List<StageProgress>();
 

@@ -29,6 +29,19 @@ public class CurrencyManager : MonoBehaviour
         }
 
         Instance = this;
+        Wallet();
+    }
+
+    private _SaveData Wallet()
+    {
+        _SaveData save = _SaveSystem.Load();
+        if (!save.hasWallet)
+        {
+            save.coin = Mathf.Max(save.coin, money);
+            save.gem = (int)System.Math.Min(int.MaxValue, (long)Mathf.Max(0, save.gem) + Mathf.Max(0, gem));
+            save.hasWallet = true;
+        }
+        return save;
     }
 
     private void OnDestroy()
@@ -45,12 +58,12 @@ public class CurrencyManager : MonoBehaviour
 
     public int GetMoney()
     {
-        return money;
+        return Wallet().coin;
     }
 
     public int GetGem()
     {
-        return gem;
+        return Wallet().gem;
     }
 
     // =====================================
@@ -59,12 +72,12 @@ public class CurrencyManager : MonoBehaviour
 
     public bool HasEnoughMoney(int amount)
     {
-        return money >= amount;
+        return amount >= 0 && GetMoney() >= amount;
     }
 
     public bool HasEnoughGem(int amount)
     {
-        return gem >= amount;
+        return amount >= 0 && GetGem() >= amount;
     }
 
     // =====================================
@@ -76,9 +89,10 @@ public class CurrencyManager : MonoBehaviour
         if (amount <= 0)
             return;
 
-        if (money >= amount)
+        if (HasEnoughMoney(amount))
         {
-            money -= amount;
+            Wallet().coin -= amount;
+            _SaveSystem.Save();
         }
     }
 
@@ -87,9 +101,10 @@ public class CurrencyManager : MonoBehaviour
         if (amount <= 0)
             return;
 
-        if (gem >= amount)
+        if (HasEnoughGem(amount))
         {
-            gem -= amount;
+            Wallet().gem -= amount;
+            _SaveSystem.Save();
         }
     }
 
@@ -101,7 +116,9 @@ public class CurrencyManager : MonoBehaviour
     {
         if (amount > 0)
         {
-            money += amount;
+            _SaveData save = Wallet();
+            save.coin = (int)System.Math.Min(int.MaxValue, (long)save.coin + amount);
+            _SaveSystem.Save();
         }
     }
 
@@ -109,7 +126,9 @@ public class CurrencyManager : MonoBehaviour
     {
         if (amount > 0)
         {
-            gem += amount;
+            _SaveData save = Wallet();
+            save.gem = (int)System.Math.Min(int.MaxValue, (long)save.gem + amount);
+            _SaveSystem.Save();
         }
     }
 
@@ -119,8 +138,10 @@ public class CurrencyManager : MonoBehaviour
 
     public void ResetToDefault()
     {
-        money = defaultMoney;
-        gem = defaultGem;
+        _SaveData save = Wallet();
+        save.coin = Mathf.Max(0, defaultMoney);
+        save.gem = Mathf.Max(0, defaultGem);
+        _SaveSystem.Save();
     }
 
     [ContextMenu("TEST - Reset về giá trị mặc định")]
@@ -129,8 +150,8 @@ public class CurrencyManager : MonoBehaviour
         ResetToDefault();
 
         Debug.Log(
-            "CurrencyManager: Coins " + money +
-            " | Gems " + gem
+            "CurrencyManager: Coins " + GetMoney() +
+            " | Gems " + GetGem()
         );
     }
 }

@@ -33,6 +33,7 @@ public class EndButton : MonoBehaviour
     [SerializeField] private float skipTurnDelay = 0.5f;
 
     private EnemyAttack enemyAttack;
+    [SerializeField] private CardEffectManager cardEffects;
 
     private bool isResolvingTurn;
     private bool isSkippingTurn;
@@ -46,6 +47,8 @@ public class EndButton : MonoBehaviour
 
     private void Awake()
     {
+        if (cardEffects == null)
+            cardEffects = FindFirstObjectByType<CardEffectManager>();
         if (nalaUltimateController == null)
         {
             nalaUltimateController =
@@ -181,6 +184,8 @@ public class EndButton : MonoBehaviour
     {
         if (playerStatusController != null)
         {
+            if (playerStatusController.HasStun && !playerStatusController.HasFreeze)
+                playerStatusController.ConsumeSkippedTurn();
             playerStatusController.ProcessTurnEndEffects();
 
             if (playerStatusController.IsPlayerDefeated)
@@ -219,6 +224,20 @@ public class EndButton : MonoBehaviour
             CompletePlayerTurnTransition();
             return;
         }
+
+        cardEffects?.ProcessEnemyTurnStatuses();
+        if (!HasLivingEnemy())
+        {
+            isResolvingTurn = false;
+            return;
+        }
+        if (cardEffects != null && cardEffects.ConsumeEnemyTimeStop())
+        {
+            FinishTurn();
+            return;
+        }
+        if (cardEffects != null && cardEffects.IsEnemySkillLocked)
+            isAttack = true;
 
         StartCoroutine(
             ResolveEnemyAction(enemyAttack, isAttack)
@@ -306,8 +325,7 @@ public class EndButton : MonoBehaviour
         bool allowDash = isAttack
             ? dashOnNormalAttack
             : dashOnSkill &&
-              (currentSkill == null ||
-               currentSkill.DashToPlayer);
+              (currentSkill != null ? currentSkill.DashToPlayer : actingEnemy.AlternateDash);
 
         // Critical Strike bắt buộc lao tới Player.
         if (criticalStrike != null)
@@ -317,6 +335,8 @@ public class EndButton : MonoBehaviour
 
         bool useDash =
             allowDash &&
+            !actingEnemy.IsRanged &&
+            (cardEffects == null || !cardEffects.IsEnemyRooted) &&
             movement != null &&
             playerTarget != null;
 
@@ -393,6 +413,9 @@ public class EndButton : MonoBehaviour
         yield return new WaitForSeconds(
             Mathf.Max(0f, duration)
         );
+
+        while (CanAct(actingEnemy) && actingEnemy.IsUsingAlternateSkill)
+            yield return null;
 
         // =================================
         // WAIT FOR NORMAL ATTACK
@@ -486,8 +509,14 @@ public class EndButton : MonoBehaviour
             return;
         }
 
+        cardEffects?.AdvanceEnemyControlDurations();
+        playerStatusController?.FinishEnemyAction();
+
         // Kiểm tra Player bị Stun / Freeze.
         if (playerStatusController != null &&
+            (playerStatusController.HasFreeze ||
+             deckManager == null ||
+             !deckManager.hand.Exists(card => card != null && card.cardID == "water_stun_cleanse")) &&
             playerStatusController.ConsumeSkippedTurn())
         {
             StartCoroutine(SkipPlayerTurn());
@@ -516,7 +545,7 @@ public class EndButton : MonoBehaviour
         // Reset Deck.
         if (deckManager != null)
         {
-            deckManager.InitializeDeck();
+            deckManager.DrawCard();
         }
 
         // Bắt đầu lượt mới.

@@ -162,6 +162,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
   maxHP: 50
+  deathHitMultiplier: 0.5
   animator: {fileID: 5359259372945459726}
   hurtTrigger: Hurt
   deathTrigger: Death
@@ -180,6 +181,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyAttack
   damage: 10
+  poisonChance: 30
+  poisonDamage: 3
+  poisonDuration: 2
   animator: {fileID: 5359259372945459726}
   attackTrigger: Attack
   shieldTrigger: Shield

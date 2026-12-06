@@ -10,6 +10,7 @@ public class CriticalStrikeSkill : EnemySkillBase
 
     [Min(1f)]
     [SerializeField] private float criticalMultiplier = 2f;
+    [SerializeField, Range(0f, 100f)] private float criticalChance = 100f;
 
     [Header("Multi Hit Settings")]
 
@@ -88,13 +89,14 @@ public class CriticalStrikeSkill : EnemySkillBase
                 break;
             }
 
-            int damage = CriticalDamage;
+            bool critical = criticalChance >= 100f || Random.value * 100f < criticalChance;
+            int damage = critical ? CriticalDamage : baseDamage;
 
             // Gây sát thương chí mạng.
-            effectManager.TakeDamage(damage);
+            effectManager.TakeAttackDamage(damage, true, critical);
 
             // Phát VFX cho từng Hit.
-            SpawnCriticalVFX();
+            if (critical) SpawnCriticalVFX();
 
             Debug.Log(
                 $"[{gameObject.name}] CRITICAL! " +

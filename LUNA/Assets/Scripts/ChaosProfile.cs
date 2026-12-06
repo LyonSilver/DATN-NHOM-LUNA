@@ -1,32 +1,148 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using TMPro;
-namespace ChaosMiniProfile {
-public class ChaosProfile : MonoBehaviour {
- public Image avatar, frame, popupAvatar, popupFrame, expBar;
- public TMP_Text playerName, levelText, expText, details;
- public TMP_InputField nameInput;
- public GameObject popup, infoPage, avatarPage, framePage;
- public Sprite[] avatars, frames;
- public bool rotateFrame=true;
- public string uid="Local", title="New Player";
- public int level=1, exp=0, maxExp=100, matches=0, wins=0;
- public string saveKey="Chaos.Profile.Local";
- string nickname; int ai, fi;
- void Awake(){ nickname=PlayerPrefs.GetString(saveKey+".name","Player"); ai=PlayerPrefs.GetInt(saveKey+".avatar",0); fi=PlayerPrefs.GetInt(saveKey+".frame",0); Refresh(); popup.SetActive(false); }
- void Update(){ if(rotateFrame){ if(frame) frame.rectTransform.Rotate(0,0,18*Time.unscaledDeltaTime); if(popupFrame) popupFrame.rectTransform.Rotate(0,0,18*Time.unscaledDeltaTime); } }
- public void Toggle(){popup.SetActive(!popup.activeSelf); if(popup.activeSelf) ShowInfo();}
- public void Close(){popup.SetActive(false);}
- public void ShowInfo(){Page(infoPage); nameInput.SetTextWithoutNotify(nickname);}
- public void ShowAvatars(){Page(avatarPage);}
- public void ShowFrames(){Page(framePage);}
- void Page(GameObject p){infoPage.SetActive(p==infoPage); avatarPage.SetActive(p==avatarPage); framePage.SetActive(p==framePage);}
- public void Rename(){var n=nameInput.text.Trim(); if(n.Length==0)return; nickname=n; Save();}
- public void SelectAvatar(int i){if(i>=0 && i<avatars.Length){ai=i; Save();}}
- public void SelectFrame(int i){if(i>=0 && i<frames.Length){fi=i; Save();}}
- void Save(){PlayerPrefs.SetString(saveKey+".name",nickname); PlayerPrefs.SetInt(saveKey+".avatar",ai); PlayerPrefs.SetInt(saveKey+".frame",fi); PlayerPrefs.Save(); Refresh();}
- public void ApplyStats(string id,int lv,int xp,int cap,int played,int won,string rank){uid=id;level=Mathf.Max(1,lv);maxExp=Mathf.Max(1,cap);exp=Mathf.Clamp(xp,0,maxExp);matches=Mathf.Max(0,played);wins=Mathf.Clamp(won,0,matches);title=rank;Refresh();}
- public void Refresh(){playerName.text=nickname;levelText.text="Lv. "+level;expText.text=exp+" / "+maxExp+" EXP";expBar.fillAmount=Mathf.Clamp01((float)exp/Mathf.Max(1,maxExp));details.text=$"UID: {uid}\nDanh hieu: {title}\nTran dau: {matches}   |   Thang: {wins}\nTy le thang: {(matches>0?100f*wins/matches:0):0.0}%"; ApplySprite(avatar,popupAvatar,avatars,ai);ApplySprite(frame,popupFrame,frames,fi);}
- void ApplySprite(Image a,Image b,Sprite[] list,int i){if(list==null||list.Length==0)return; var s=list[Mathf.Clamp(i,0,list.Length-1)];a.sprite=s;b.sprite=s;}
-}
+
+namespace ChaosMiniProfile
+{
+    public class ChaosProfile : MonoBehaviour
+    {
+        public Image avatar, frame, popupAvatar, popupFrame, expBar;
+        public TMP_Text playerName, levelText, expText, details;
+        public TMP_InputField nameInput;
+        public GameObject popup, infoPage, avatarPage, framePage;
+        public Sprite[] avatars, frames;
+        public bool rotateFrame = true;
+        public string uid = "Local", title = "New Player";
+        public int level = 1, exp, maxExp = 50, matches, wins;
+        public string saveKey = "Chaos.Profile.Local";
+
+        private void Awake()
+        {
+            _SaveData save = _SaveSystem.Load();
+            if (string.IsNullOrWhiteSpace(save.playerName))
+            {
+                if (LocalPlayerAccount.ActiveId == null)
+                {
+                    save.playerName = PlayerPrefs.GetString(saveKey + ".name", "Player");
+                    save.avatarIndex = PlayerPrefs.GetInt(saveKey + ".avatar", 0);
+                    save.avatarFrameIndex = PlayerPrefs.GetInt(saveKey + ".frame", 0);
+                }
+                else
+                    save.playerName = LocalPlayerAccount.ActiveName ?? "Player";
+                _SaveSystem.Save();
+            }
+            if (nameInput != null) nameInput.characterLimit = 24;
+            Close();
+            Refresh();
+        }
+
+        private void OnEnable() => Refresh();
+
+        private void Update()
+        {
+            if (!rotateFrame) return;
+            float angle = 18f * Time.unscaledDeltaTime;
+            if (frame != null) frame.rectTransform.Rotate(0f, 0f, angle);
+            if (popupFrame != null && popupFrame.gameObject.activeInHierarchy)
+                popupFrame.rectTransform.Rotate(0f, 0f, angle);
+        }
+
+        public void Toggle()
+        {
+            if (popup == null) return;
+            popup.SetActive(!popup.activeSelf);
+            if (popup.activeSelf) ShowInfo();
+        }
+
+        public void Close()
+        {
+            if (popup != null) popup.SetActive(false);
+        }
+
+        public void ShowInfo()
+        {
+            ShowPage(infoPage);
+            Refresh();
+            if (nameInput != null) nameInput.SetTextWithoutNotify(_SaveSystem.Load().playerName ?? "Player");
+        }
+
+        public void ShowAvatars() => ShowPage(avatarPage);
+        public void ShowFrames() => ShowPage(framePage);
+
+        private void ShowPage(GameObject page)
+        {
+            if (infoPage != null) infoPage.SetActive(page == infoPage);
+            if (avatarPage != null) avatarPage.SetActive(page == avatarPage);
+            if (framePage != null) framePage.SetActive(page == framePage);
+        }
+
+        public void Rename()
+        {
+            string name = nameInput != null ? nameInput.text.Trim() : "";
+            if (name.Length == 0 || name.Length > 24) return;
+            _SaveSystem.Load().playerName = name;
+            SaveProfile();
+        }
+
+        public void SelectAvatar(int index)
+        {
+            if (avatars == null || index < 0 || index >= avatars.Length || avatars[index] == null) return;
+            _SaveSystem.Load().avatarIndex = index;
+            SaveProfile();
+        }
+
+        public void SelectFrame(int index)
+        {
+            if (frames == null || index < 0 || index >= frames.Length || frames[index] == null) return;
+            _SaveSystem.Load().avatarFrameIndex = index;
+            SaveProfile();
+        }
+
+        private void SaveProfile()
+        {
+            _SaveSystem.Save();
+            Refresh();
+        }
+
+        public void ApplyStats(string id, int lv, int xp, int cap, int played, int won, string rank)
+        {
+            uid = id;
+            title = rank;
+            Refresh();
+        }
+
+        public void Refresh()
+        {
+            _SaveData save = _SaveSystem.Load();
+            level = Mathf.Max(1, save.playerLevel);
+            maxExp = (int)System.Math.Min(int.MaxValue, 50L * level);
+            exp = Mathf.Clamp(save.exp, 0, maxExp);
+            matches = Mathf.Max(0, save.battlesPlayed);
+            wins = Mathf.Clamp(save.battlesWon, 0, matches);
+            if (playerName != null)
+            {
+                playerName.richText = false;
+                playerName.text = save.playerName ?? "Player";
+            }
+            if (levelText != null) levelText.text = $"Lv. {level}";
+            if (expText != null) expText.text = $"{exp:N0} / {maxExp:N0} EXP";
+            if (expBar != null) expBar.fillAmount = (float)exp / maxExp;
+            if (details != null)
+            {
+                int cleared = save.stages != null ? save.stages.FindAll(stage => stage != null && stage.cleared).Count : 0;
+                details.text = $"Trận đấu: {matches:N0}   |   Thắng: {wins:N0}\n" +
+                    $"Màn đã qua: {cleared:N0}\nCoin: {save.coin:N0}   |   Gem: {save.gem:N0}";
+            }
+            ApplySprite(avatar, popupAvatar, avatars, save.avatarIndex);
+            ApplySprite(frame, popupFrame, frames, save.avatarFrameIndex);
+        }
+
+        private static void ApplySprite(Image first, Image second, Sprite[] list, int index)
+        {
+            if (list == null || list.Length == 0) return;
+            Sprite sprite = list[Mathf.Clamp(index, 0, list.Length - 1)];
+            if (first != null) first.sprite = sprite;
+            if (second != null) second.sprite = sprite;
+        }
+    }
 }

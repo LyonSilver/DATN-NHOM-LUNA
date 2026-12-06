@@ -17,6 +17,7 @@ public class StageData : ScriptableObject
 
     [Header("Loại Stage")]
     public bool isBossStage;
+    public bool finalEnemyHasSecondPhase;
 
     [Header("Scene chiến đấu")]
     public string sceneToLoad = "MapBT";
@@ -32,6 +33,7 @@ public class StageData : ScriptableObject
     [Header("Phần thưởng cơ bản (Easy)")]
     [Min(0)] public int rewardCoin = 100;
     [Min(0)] public int rewardExp = 50;
+    [Min(0)] public int firstClearGem = 5;
 
     [Header("Mô tả")]
     [TextArea(2, 4)]
