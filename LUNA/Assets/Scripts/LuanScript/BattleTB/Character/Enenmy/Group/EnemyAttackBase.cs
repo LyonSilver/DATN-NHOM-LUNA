@@ -1,11 +1,22 @@
-
 using System;
+using System.Collections;
 using UnityEngine;
 
 public abstract class EnemyAttackBase : MonoBehaviour
 {
     [Header("Attack Settings")]
+    [Min(0)]
     [SerializeField] protected int damage = 10;
+
+    [Header("Multi Hit Settings")]
+    [Min(1)]
+    [SerializeField] private int hitCount = 1;
+
+    [Min(0f)]
+    [SerializeField] private float firstHitDelay = 0f;
+
+    [Min(0f)]
+    [SerializeField] private float hitInterval = 0.5f;
 
     [Header("Animation")]
     [SerializeField] protected Animator animator;
@@ -14,6 +25,14 @@ public abstract class EnemyAttackBase : MonoBehaviour
 
     [Header("Card Effect Manager")]
     [SerializeField] protected CardEffectManager cardEffectManager;
+
+    private bool isAttacking;
+
+    public bool IsAttacking => isAttacking;
+
+    public int HitCount => Mathf.Max(1, hitCount);
+
+    public int TotalDamage => damage * HitCount;
 
     public event Action<int> OnDamageCalculated;
 
@@ -24,7 +43,10 @@ public abstract class EnemyAttackBase : MonoBehaviour
     protected virtual void Awake()
     {
         if (animator == null)
-            animator = GetComponentInChildren<Animator>(true);
+        {
+            animator =
+                GetComponentInChildren<Animator>(true);
+        }
 
         if (animator == null)
         {
@@ -38,7 +60,8 @@ public abstract class EnemyAttackBase : MonoBehaviour
     // SET MANAGER
     // =====================================
 
-    public void SetCardEffectManager(CardEffectManager manager)
+    public void SetCardEffectManager(
+        CardEffectManager manager)
     {
         cardEffectManager = manager;
     }
@@ -54,6 +77,7 @@ public abstract class EnemyAttackBase : MonoBehaviour
             Debug.LogWarning(
                 $"{gameObject.name}: Chưa gán Animator!"
             );
+
             return;
         }
 
@@ -82,16 +106,82 @@ public abstract class EnemyAttackBase : MonoBehaviour
 
     public virtual void AttackWithoutTiming()
     {
-        // 1. Phát Animation Attack.
+        if (isAttacking || !CanAttack())
+            return;
+
+        // Phát Animation Attack một lần.
         PlayAttackAnimation();
 
-        // 2. Gây Damage.
-        DealDamage(damage);
+        // Bắt đầu gây sát thương theo từng Hit.
+        StartCoroutine(NormalAttackRoutine());
+    }
 
-        Debug.Log(
-            $"{gameObject.name} Normal Attack | " +
-            $"Damage: {damage}"
-        );
+    // =====================================
+    // MULTI HIT ROUTINE
+    // =====================================
+
+    private IEnumerator NormalAttackRoutine()
+    {
+        isAttacking = true;
+
+        // Chờ Animation tới đòn đánh đầu tiên.
+        if (firstHitDelay > 0f)
+        {
+            yield return new WaitForSeconds(
+                firstHitDelay
+            );
+        }
+
+        int totalHits = HitCount;
+
+        for (int i = 0; i < totalHits; i++)
+        {
+            // Dừng đánh nếu trận chiến kết thúc.
+            if (!CanAttack())
+                break;
+
+            // Gây sát thương cho từng Hit.
+            DealDamage(damage);
+
+            Debug.Log(
+                $"[{gameObject.name}] Normal Attack | " +
+                $"Hit: {i + 1}/{totalHits} | " +
+                $"Damage: {damage}"
+            );
+
+            // Dừng nếu Player hoặc Enemy đã chết.
+            if (!CanAttack())
+                break;
+
+            // Chờ tới đòn đánh tiếp theo.
+            if (i < totalHits - 1)
+            {
+                yield return new WaitForSeconds(
+                    Mathf.Max(0f, hitInterval)
+                );
+            }
+        }
+
+        isAttacking = false;
+    }
+
+    // =====================================
+    // CHECK CAN ATTACK
+    // =====================================
+
+    private bool CanAttack()
+    {
+        if (cardEffectManager == null)
+        {
+            Debug.LogWarning(
+                $"{gameObject.name}: Chưa gán CardEffectManager!"
+            );
+
+            return false;
+        }
+
+        return !cardEffectManager.IsPlayerDefeated &&
+               !cardEffectManager.IsEnemyDefeated;
     }
 
     // =====================================
@@ -104,10 +194,6 @@ public abstract class EnemyAttackBase : MonoBehaviour
             0,
             Mathf.RoundToInt(damage * multiplier)
         );
-
-        // Không gọi Animation ở đây vì
-        // Timing có thể đã được phát sau Animation
-        // bởi hệ thống Cinematic.
 
         DealDamage(finalDamage);
 
@@ -129,6 +215,7 @@ public abstract class EnemyAttackBase : MonoBehaviour
             Debug.LogWarning(
                 $"{gameObject.name}: Chưa gán CardEffectManager!"
             );
+
             return;
         }
 
@@ -147,5 +234,16 @@ public abstract class EnemyAttackBase : MonoBehaviour
     public int GetDamage()
     {
         return damage;
+    }
+
+    // =====================================
+    // RESET
+    // =====================================
+
+    protected virtual void OnDisable()
+    {
+        StopAllCoroutines();
+
+        isAttacking = false;
     }
 }

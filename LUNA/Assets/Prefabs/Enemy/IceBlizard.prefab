@@ -13,7 +13,6 @@ GameObject:
   - component: {fileID: 8964125675611529285}
   - component: {fileID: 2123134587077865969}
   - component: {fileID: 3635555624896643607}
-  - component: {fileID: 424059610340701708}
   m_Layer: 0
   m_Name: IceBlizard
   m_TagString: Untagged
@@ -154,21 +153,3 @@ MonoBehaviour:
   cardEffectManager: {fileID: 0}
   skills: []
   skillChance: 50
---- !u!114 &424059610340701708
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2853547406077014698}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f575aa2f6e5844949934ddcee787841f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::EnemyDashMovement
-  dashDuration: 0.25
-  returnDuration: 0.3
-  distanceMode: 1
-  stoppingDistance: 1.5
-  enemySprite: {fileID: 7612662092862882859}
-  showDebug: 1
