@@ -1,10 +1,12 @@
-
 using UnityEngine;
 
 [RequireComponent(typeof(CardEffectManager))]
 public class PlayerStatusController : MonoBehaviour
 {
     private CardEffectManager cardEffectManager;
+
+    [Header("Visual")]
+    [SerializeField] private PlayerStatusVisual statusVisual;
 
     [Header("Poison")]
     [SerializeField] private int poisonDamage;
@@ -20,13 +22,54 @@ public class PlayerStatusController : MonoBehaviour
     [Header("Freeze")]
     [SerializeField] private int freezeTurns;
 
+    private bool showingSkippedStun;
+    private bool showingSkippedFreeze;
+
+    // =========================================
+    // PROPERTIES
+    // =========================================
+
     public bool IsPlayerDefeated =>
         cardEffectManager != null &&
         cardEffectManager.IsPlayerDefeated;
 
+    public bool HasPoison => poisonTurns > 0;
+
+    public bool HasBurn => burnTurns > 0;
+
+    public bool HasStun => stunTurns > 0;
+
+    public bool HasFreeze => freezeTurns > 0;
+
+    public int PoisonTurns => poisonTurns;
+
+    public int BurnTurns => burnTurns;
+
+    public int StunTurns => stunTurns;
+
+    public int FreezeTurns => freezeTurns;
+
+    // =========================================
+    // INITIALIZATION
+    // =========================================
+
     private void Awake()
     {
-        cardEffectManager = GetComponent<CardEffectManager>();
+        cardEffectManager =
+            GetComponent<CardEffectManager>();
+    }
+
+    private void Start()
+    {
+        UpdateStatusVisual();
+    }
+
+    private void LateUpdate()
+    {
+        if (IsPlayerDefeated)
+        {
+            ClearAllStatuses();
+        }
     }
 
     // =========================================
@@ -35,14 +78,21 @@ public class PlayerStatusController : MonoBehaviour
 
     public void ApplyPoison(int damage, int duration)
     {
-        if (damage <= 0 || duration <= 0 || IsPlayerDefeated)
+        if (damage <= 0 ||
+            duration <= 0 ||
+            IsPlayerDefeated)
             return;
 
-        poisonDamage = Mathf.Max(poisonDamage, damage);
-        poisonTurns = Mathf.Max(poisonTurns, duration);
+        poisonDamage =
+            Mathf.Max(poisonDamage, damage);
+
+        poisonTurns =
+            Mathf.Max(poisonTurns, duration);
+
+        UpdateStatusVisual();
 
         Debug.Log(
-            $"Player bị Poison: {poisonDamage} Damage " +
+            $"[POISON] {poisonDamage} Damage " +
             $"trong {poisonTurns} lượt."
         );
     }
@@ -53,14 +103,21 @@ public class PlayerStatusController : MonoBehaviour
 
     public void ApplyBurn(int damage, int duration)
     {
-        if (damage <= 0 || duration <= 0 || IsPlayerDefeated)
+        if (damage <= 0 ||
+            duration <= 0 ||
+            IsPlayerDefeated)
             return;
 
-        burnDamage = Mathf.Max(burnDamage, damage);
-        burnTurns = Mathf.Max(burnTurns, duration);
+        burnDamage =
+            Mathf.Max(burnDamage, damage);
+
+        burnTurns =
+            Mathf.Max(burnTurns, duration);
+
+        UpdateStatusVisual();
 
         Debug.Log(
-            $"Player bị Burn: {burnDamage} Damage " +
+            $"[BURN] {burnDamage} Damage " +
             $"trong {burnTurns} lượt."
         );
     }
@@ -74,10 +131,13 @@ public class PlayerStatusController : MonoBehaviour
         if (duration <= 0 || IsPlayerDefeated)
             return;
 
-        stunTurns = Mathf.Max(stunTurns, duration);
+        stunTurns =
+            Mathf.Max(stunTurns, duration);
+
+        UpdateStatusVisual();
 
         Debug.Log(
-            $"Player bị Stun {stunTurns} lượt."
+            $"[STUN] Player bị choáng {stunTurns} lượt."
         );
     }
 
@@ -90,55 +150,101 @@ public class PlayerStatusController : MonoBehaviour
         if (duration <= 0 || IsPlayerDefeated)
             return;
 
-        freezeTurns = Mathf.Max(freezeTurns, duration);
+        freezeTurns =
+            Mathf.Max(freezeTurns, duration);
+
+        UpdateStatusVisual();
 
         Debug.Log(
-            $"Player bị Freeze {freezeTurns} lượt."
+            $"[FREEZE] Player bị đóng băng " +
+            $"{freezeTurns} lượt."
         );
     }
 
     // =========================================
-    // PROCESS DOT
+    // PROCESS TURN END DOT
     // =========================================
 
     public void ProcessTurnEndEffects()
     {
-        if (cardEffectManager == null || IsPlayerDefeated)
+        if (cardEffectManager == null ||
+            IsPlayerDefeated)
             return;
 
-        // Poison Damage
-        if (poisonTurns > 0)
-        {
-            poisonTurns--;
+        // Kết thúc hiển thị trạng thái mất lượt.
+        showingSkippedStun = false;
+        showingSkippedFreeze = false;
 
-            cardEffectManager.TakeStatusDamage(poisonDamage);
-
-            Debug.Log(
-                $"Poison Damage: {poisonDamage} | " +
-                $"Còn {poisonTurns} lượt."
-            );
-
-            if (poisonTurns == 0)
-                poisonDamage = 0;
-        }
+        ProcessPoison();
 
         if (IsPlayerDefeated)
+        {
+            ClearAllStatuses();
+            return;
+        }
+
+        ProcessBurn();
+
+        if (IsPlayerDefeated)
+        {
+            ClearAllStatuses();
+            return;
+        }
+
+        UpdateStatusVisual();
+    }
+
+    // =========================================
+    // PROCESS POISON DAMAGE
+    // =========================================
+
+    private void ProcessPoison()
+    {
+        if (poisonTurns <= 0)
             return;
 
-        // Burn Damage
-        if (burnTurns > 0)
+        cardEffectManager.TakeStatusDamage(
+            poisonDamage
+        );
+
+        poisonTurns--;
+
+        Debug.Log(
+            $"[POISON DAMAGE] {poisonDamage} HP | " +
+            $"Còn {poisonTurns} lượt."
+        );
+
+        if (poisonTurns <= 0)
         {
-            burnTurns--;
+            poisonTurns = 0;
+            poisonDamage = 0;
+        }
+    }
 
-            cardEffectManager.TakeStatusDamage(burnDamage);
+    // =========================================
+    // PROCESS BURN DAMAGE
+    // =========================================
 
-            Debug.Log(
-                $"Burn Damage: {burnDamage} | " +
-                $"Còn {burnTurns} lượt."
-            );
+    private void ProcessBurn()
+    {
+        if (burnTurns <= 0)
+            return;
 
-            if (burnTurns == 0)
-                burnDamage = 0;
+        cardEffectManager.TakeStatusDamage(
+            burnDamage
+        );
+
+        burnTurns--;
+
+        Debug.Log(
+            $"[BURN DAMAGE] {burnDamage} HP | " +
+            $"Còn {burnTurns} lượt."
+        );
+
+        if (burnTurns <= 0)
+        {
+            burnTurns = 0;
+            burnDamage = 0;
         }
     }
 
@@ -151,21 +257,116 @@ public class PlayerStatusController : MonoBehaviour
         if (IsPlayerDefeated)
             return false;
 
-        bool skipTurn = stunTurns > 0 || freezeTurns > 0;
+        bool hasStun = stunTurns > 0;
+        bool hasFreeze = freezeTurns > 0;
 
-        if (stunTurns > 0)
+        bool skipTurn = hasStun || hasFreeze;
+
+        // Giữ màu trong khoảng Player bị mất lượt.
+        showingSkippedStun = hasStun;
+        showingSkippedFreeze = hasFreeze;
+
+        if (hasStun)
             stunTurns--;
 
-        if (freezeTurns > 0)
+        if (hasFreeze)
             freezeTurns--;
 
         if (skipTurn)
         {
             Debug.Log(
-                "Player mất lượt vì Stun hoặc Freeze!"
+                "[STATUS] Player bị mất lượt!"
             );
         }
 
+        UpdateStatusVisual();
+
         return skipTurn;
+    }
+
+    // =========================================
+    // UPDATE STATUS VISUAL
+    // =========================================
+
+    public void UpdateStatusVisual()
+    {
+        if (statusVisual == null)
+            return;
+
+        statusVisual.SetStatuses(
+            HasPoison,
+            HasBurn,
+            HasStun || showingSkippedStun,
+            HasFreeze || showingSkippedFreeze
+        );
+    }
+
+    // =========================================
+    // REMOVE POISON
+    // =========================================
+
+    public void RemovePoison()
+    {
+        poisonDamage = 0;
+        poisonTurns = 0;
+
+        UpdateStatusVisual();
+    }
+
+    // =========================================
+    // REMOVE BURN
+    // =========================================
+
+    public void RemoveBurn()
+    {
+        burnDamage = 0;
+        burnTurns = 0;
+
+        UpdateStatusVisual();
+    }
+
+    // =========================================
+    // REMOVE STUN
+    // =========================================
+
+    public void RemoveStun()
+    {
+        stunTurns = 0;
+        showingSkippedStun = false;
+
+        UpdateStatusVisual();
+    }
+
+    // =========================================
+    // REMOVE FREEZE
+    // =========================================
+
+    public void RemoveFreeze()
+    {
+        freezeTurns = 0;
+        showingSkippedFreeze = false;
+
+        UpdateStatusVisual();
+    }
+
+    // =========================================
+    // CLEAR ALL STATUSES
+    // =========================================
+
+    public void ClearAllStatuses()
+    {
+        poisonDamage = 0;
+        poisonTurns = 0;
+
+        burnDamage = 0;
+        burnTurns = 0;
+
+        stunTurns = 0;
+        freezeTurns = 0;
+
+        showingSkippedStun = false;
+        showingSkippedFreeze = false;
+
+        UpdateStatusVisual();
     }
 }

@@ -1,0 +1,152 @@
+using System.Collections;
+using UnityEngine;
+
+public class CriticalStrikeSkill : EnemySkillBase
+{
+    [Header("Critical Strike Settings")]
+
+    [Min(1)]
+    [SerializeField] private int baseDamage = 10;
+
+    [Min(1f)]
+    [SerializeField] private float criticalMultiplier = 2f;
+
+    [Header("Multi Hit Settings")]
+
+    [Min(1)]
+    [SerializeField] private int hitCount = 2;
+
+    [Min(0f)]
+    [SerializeField] private float firstHitDelay = 0.3f;
+
+    [Min(0f)]
+    [SerializeField] private float hitInterval = 0.5f;
+
+    [Header("Critical VFX")]
+
+    [SerializeField] private GameObject criticalVFX;
+
+    [SerializeField] private Vector3 vfxOffset;
+
+    [Min(0f)]
+    [SerializeField] private float vfxDuration = 1.5f;
+
+    private bool isAttacking;
+
+    // =====================================
+    // PROPERTIES
+    // =====================================
+
+    public bool IsAttacking => isAttacking;
+
+    public int CriticalDamage =>
+        Mathf.RoundToInt(
+            baseDamage * criticalMultiplier
+        );
+
+    public int TotalDamage =>
+        CriticalDamage * hitCount;
+
+    // =====================================
+    // APPLY SKILL
+    // =====================================
+
+    protected override void ApplyEffect(
+        CardEffectManager effectManager)
+    {
+        if (effectManager == null ||
+            effectManager.IsPlayerDefeated ||
+            isAttacking)
+            return;
+
+        StartCoroutine(
+            CriticalStrikeRoutine(effectManager)
+        );
+    }
+
+    // =====================================
+    // MULTI HIT ROUTINE
+    // =====================================
+
+    private IEnumerator CriticalStrikeRoutine(
+        CardEffectManager effectManager)
+    {
+        isAttacking = true;
+
+        // Chờ Animation tới đòn đánh đầu tiên.
+        yield return new WaitForSeconds(
+            firstHitDelay
+        );
+
+        for (int i = 0; i < hitCount; i++)
+        {
+            // Dừng Skill nếu trận chiến kết thúc.
+            if (effectManager == null ||
+                effectManager.IsPlayerDefeated ||
+                effectManager.IsEnemyDefeated)
+            {
+                break;
+            }
+
+            int damage = CriticalDamage;
+
+            // Gây sát thương chí mạng.
+            effectManager.TakeDamage(damage);
+
+            // Phát VFX cho từng Hit.
+            SpawnCriticalVFX();
+
+            Debug.Log(
+                $"[{gameObject.name}] CRITICAL! " +
+                $"Hit {i + 1}/{hitCount} | " +
+                $"Damage: {damage}"
+            );
+
+            // Dừng nếu Player đã chết.
+            if (effectManager.IsPlayerDefeated)
+                break;
+
+            // Chờ đòn đánh tiếp theo.
+            if (i < hitCount - 1)
+            {
+                yield return new WaitForSeconds(
+                    hitInterval
+                );
+            }
+        }
+
+        isAttacking = false;
+    }
+
+    // =====================================
+    // SPAWN CRITICAL VFX
+    // =====================================
+
+    private void SpawnCriticalVFX()
+    {
+        if (criticalVFX == null)
+            return;
+
+        Vector3 spawnPosition =
+            transform.position + vfxOffset;
+
+        GameObject vfx = Instantiate(
+            criticalVFX,
+            spawnPosition,
+            criticalVFX.transform.rotation
+        );
+
+        Destroy(vfx, vfxDuration);
+    }
+
+    // =====================================
+    // RESET
+    // =====================================
+
+    private void OnDisable()
+    {
+        StopAllCoroutines();
+
+        isAttacking = false;
+    }
+}

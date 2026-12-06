@@ -1,10 +1,12 @@
-
 using UnityEngine;
 
 public class PoisonSkill : EnemySkillBase
 {
     [Header("Poison Settings")]
+    [Min(1)]
     [SerializeField] private int poisonDamage = 5;
+
+    [Min(1)]
     [SerializeField] private int poisonDuration = 3;
 
     protected override void ApplyEffect(
@@ -13,7 +15,8 @@ public class PoisonSkill : EnemySkillBase
         PlayerStatusController status =
             GetPlayerStatus(effectManager);
 
-        if (status == null)
+        if (status == null ||
+            status.IsPlayerDefeated)
             return;
 
         status.ApplyPoison(

@@ -125,7 +125,7 @@ SpriteRenderer:
   m_Size: {x: 2.11, y: 2.23}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
+  m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
 --- !u!95 &5359259372945459726
 Animator:
@@ -200,4 +200,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyDashMovement
   dashDuration: 0.25
   returnDuration: 0.3
+  distanceMode: 1
   stoppingDistance: 2.8
+  enemySprite: {fileID: 0}
+  showDebug: 1

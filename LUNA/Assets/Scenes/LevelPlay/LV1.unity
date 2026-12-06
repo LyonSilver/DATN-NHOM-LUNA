@@ -1070,6 +1070,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5ebfac62ac09fdf4e9f4d738544281a4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerStatusController
+  statusVisual: {fileID: 8536897296941340635}
   poisonDamage: 0
   poisonTurns: 0
   burnDamage: 0
@@ -10470,6 +10471,7 @@ GameObject:
   - component: {fileID: 7410041312809989448}
   - component: {fileID: 389744126580196893}
   - component: {fileID: 8536897296941340634}
+  - component: {fileID: 8536897296941340635}
   m_Layer: 0
   m_Name: MainCharacter
   m_TagString: Untagged
@@ -10493,6 +10495,29 @@ MonoBehaviour:
   attackTrigger: Attack
   hurtTrigger: Hurt
   deathTrigger: Death
+--- !u!114 &8536897296941340635
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8214131140360273027}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2af6d39603772c24ebdf2ca8976a41d7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerStatusVisual
+  playerSprites:
+  - {fileID: 7410041312809989448}
+  poisonColor: {r: 0.3, g: 1, b: 0.2, a: 1}
+  burnColor: {r: 1, g: 0.15, b: 0.1, a: 1}
+  stunColor: {r: 1, g: 0.85, b: 0.15, a: 1}
+  freezeColor: {r: 0.25, g: 0.8, b: 1, a: 1}
+  colorIntensity: 0.75
+  pulseEffect: 1
+  pulseSpeed: 3
+  minimumIntensity: 0.35
+  colorSwitchInterval: 0.8
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

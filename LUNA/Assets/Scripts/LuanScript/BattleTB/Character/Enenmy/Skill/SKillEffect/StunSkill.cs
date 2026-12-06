@@ -1,9 +1,9 @@
-
 using UnityEngine;
 
 public class StunSkill : EnemySkillBase
 {
     [Header("Stun Settings")]
+    [Min(1)]
     [SerializeField] private int stunDuration = 1;
 
     protected override void ApplyEffect(
@@ -12,7 +12,8 @@ public class StunSkill : EnemySkillBase
         PlayerStatusController status =
             GetPlayerStatus(effectManager);
 
-        if (status == null)
+        if (status == null ||
+            status.IsPlayerDefeated)
             return;
 
         status.ApplyStun(stunDuration);
