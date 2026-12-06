@@ -250,17 +250,30 @@ public class EndButton : MonoBehaviour
             currentSkill = actingEnemy.SelectedSkill;
         }
 
-        // Skeleton Skill.
+        // Skeleton.
         ArrowRainSkill arrowRain =
             currentSkill as ArrowRainSkill;
 
-        // GreenGoblem / Critical Skill.
+        // GreenGoblem.
         CriticalStrikeSkill criticalStrike =
             currentSkill as CriticalStrikeSkill;
+
+        // Medusa.
+        FreezeBreathSkill freezeBreath =
+            currentSkill as FreezeBreathSkill;
+
+        // =================================
+        // SET PLAYER TARGET
+        // =================================
 
         if (arrowRain != null)
         {
             arrowRain.SetPlayerTarget(playerTarget);
+        }
+
+        if (freezeBreath != null)
+        {
+            freezeBreath.SetPlayerTarget(playerTarget);
         }
 
         // =================================
@@ -280,8 +293,6 @@ public class EndButton : MonoBehaviour
         EnemyDashMovement movement =
             actingEnemy.GetComponentInParent<EnemyDashMovement>();
 
-        // Nếu không tìm thấy ở Parent,
-        // tiếp tục tìm trong Child.
         if (movement == null)
         {
             movement =
@@ -362,7 +373,8 @@ public class EndButton : MonoBehaviour
             actingEnemy.AttackWithoutTiming();
 
             Debug.Log(
-                "[ENEMY] Normal Attack!"
+                $"[ENEMY] Normal Attack | " +
+                $"Hit Count: {actingEnemy.HitCount}"
             );
         }
         else
@@ -383,9 +395,23 @@ public class EndButton : MonoBehaviour
         );
 
         // =================================
+        // WAIT FOR NORMAL ATTACK
+        // =================================
+
+        // Chờ Enemy đánh thường đủ số Hit.
+        while (isAttack &&
+               actingEnemy != null &&
+               actingEnemy.IsAttacking &&
+               CanAct(actingEnemy))
+        {
+            yield return null;
+        }
+
+        // =================================
         // WAIT FOR ARROW RAIN
         // =================================
 
+        // Chờ Skeleton bắn đủ số Hit.
         while (arrowRain != null &&
                arrowRain.IsAttacking &&
                CanAct(actingEnemy))
@@ -400,6 +426,18 @@ public class EndButton : MonoBehaviour
         // Chờ GreenGoblem đánh đủ số Hit.
         while (criticalStrike != null &&
                criticalStrike.IsAttacking &&
+               CanAct(actingEnemy))
+        {
+            yield return null;
+        }
+
+        // =================================
+        // WAIT FOR FREEZE BREATH
+        // =================================
+
+        // Chờ Medusa gây Damage và Freeze.
+        while (freezeBreath != null &&
+               freezeBreath.IsAttacking &&
                CanAct(actingEnemy))
         {
             yield return null;
