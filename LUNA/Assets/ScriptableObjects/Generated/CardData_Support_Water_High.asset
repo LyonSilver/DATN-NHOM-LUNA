@@ -10,28 +10,36 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 052661719380dfd40ba44f2124f7beb9, type: 3}
-  m_Name: CardData_Support_Water_High
+  m_Name: CardData_Focus_Water_High
   m_EditorClassIdentifier: Assembly-CSharp::CardData
-  cardID: support_water_high
-  cardName: Blessing
-  cardType: 3
+  cardID: focus_water_high
+  cardName: Tidal Perfect
+  cardType: 7
   rarity: 1
   cost: 2
   element: 2
   tier: 2
-  description: Draw 1 card.
-  artwork: {fileID: 21300000, guid: ab5bca77a7a259c4f86ef535b42782c8, type: 3}
-  typeIcon: {fileID: 21300000, guid: 51107c954254c4e48a50c855940b7746, type: 3}
-  effectType: 8
+  description: Expand the Timing zone by 30%.
+  artwork: {fileID: 21300000, guid: 725dd64c6ec307247a7c73c5e8b93886, type: 3}
+  typeIcon: {fileID: 21300000, guid: c7e2287681daee84e967aecc1f23852a, type: 3}
+  effectType: 4
   baseDamage: 0
   shieldValue: 0
   healValue: 0
   statusEffect: 0
   statusDuration: 0
   baseValue: 0
-  extraValue: 1
-  purchaseType: 0
-  moneyCost: 0
-  gemCost: 0
+  extraValue: 30
+  vfxPrefab: {fileID: 0}
+  vfxTarget: 1
+  vfxDurationType: 0
+  vfxOffset: {x: 0, y: 1, z: 0}
+  vfxScale: {x: 1, y: 1, z: 1}
+  vfxLifetime: 1.5
+  vfxRepeatCount: 1
+  vfxRepeatDelay: 0.2
+  purchaseType: 2
+  moneyCost: 250
+  gemCost: 12
   quantityLimit: 3
   cardSprite: {fileID: 0}

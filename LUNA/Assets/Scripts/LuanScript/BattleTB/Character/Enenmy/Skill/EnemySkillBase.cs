@@ -1,4 +1,3 @@
-
 using UnityEngine;
 
 public abstract class EnemySkillBase : MonoBehaviour
@@ -9,7 +8,22 @@ public abstract class EnemySkillBase : MonoBehaviour
     [Header("Skill Animation")]
     [SerializeField] protected string skillTrigger = "Skill";
 
+    [Header("Skill Movement")]
+    [SerializeField] private bool dashToPlayer = true;
+
+    [Header("Skill Duration")]
+    [Min(0f)]
+    [SerializeField] private float animationDuration = 1f;
+
+    // =========================================
+    // PROPERTIES
+    // =========================================
+
     public Sprite IntentIcon => intentIcon;
+
+    public bool DashToPlayer => dashToPlayer;
+
+    public float AnimationDuration => animationDuration;
 
     // =========================================
     // EXECUTE SKILL
@@ -24,17 +38,18 @@ public abstract class EnemySkillBase : MonoBehaviour
             Debug.LogWarning(
                 $"{gameObject.name}: Thiếu CardEffectManager!"
             );
+
             return;
         }
 
-        // Phát Animation Skill
+        // Phát Animation Skill.
         if (animator != null &&
             !string.IsNullOrEmpty(skillTrigger))
         {
             animator.SetTrigger(skillTrigger);
         }
 
-        // Áp dụng hiệu ứng
+        // Áp dụng hiệu ứng Skill.
         ApplyEffect(effectManager);
     }
 

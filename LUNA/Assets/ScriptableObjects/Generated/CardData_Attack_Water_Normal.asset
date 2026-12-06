@@ -13,17 +13,15 @@ MonoBehaviour:
   m_Name: CardData_Attack_Water_Normal
   m_EditorClassIdentifier: Assembly-CSharp::CardData
   cardID: attack_water_normal
-  cardName: Strike
+  cardName: Tidal Strike
   cardType: 0
   rarity: 0
   cost: 1
   element: 2
   tier: 1
-  description: 'Deal 8 Water damage.
-
-    Strong vs Fire.'
+  description: Deal 8 Water damage.
   artwork: {fileID: 21300000, guid: b316578020cf74a44bb99b6b5ea97b1b, type: 3}
-  typeIcon: {fileID: 21300000, guid: 51107c954254c4e48a50c855940b7746, type: 3}
+  typeIcon: {fileID: 21300000, guid: c7e2287681daee84e967aecc1f23852a, type: 3}
   effectType: 0
   baseDamage: 8
   shieldValue: 0
@@ -34,12 +32,14 @@ MonoBehaviour:
   extraValue: 0
   vfxPrefab: {fileID: 2835823161985731209, guid: 741b33587fd54c14f9f1c553551bae03, type: 3}
   vfxTarget: 1
-  vfxOffset: {x: 0, y: 0, z: 0}
+  vfxDurationType: 0
+  vfxOffset: {x: 0, y: 1, z: 0}
+  vfxScale: {x: 7, y: 7, z: 7}
   vfxLifetime: 1.5
   vfxRepeatCount: 1
-  vfxRepeatDelay: 2
-  purchaseType: 0
-  moneyCost: 0
-  gemCost: 0
+  vfxRepeatDelay: 0.2
+  purchaseType: 2
+  moneyCost: 100
+  gemCost: 5
   quantityLimit: 3
   cardSprite: {fileID: 0}

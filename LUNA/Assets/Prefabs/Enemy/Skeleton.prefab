@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 1793493418429617649}
   - component: {fileID: 7259225385948756493}
   - component: {fileID: 1693005452982293896}
+  - component: {fileID: 7983564951707704319}
   m_Layer: 0
   m_Name: Skeleton
   m_TagString: Untagged
@@ -151,5 +152,29 @@ MonoBehaviour:
   attackTrigger: Attack
   shieldTrigger: Shield
   cardEffectManager: {fileID: 0}
-  skills: []
-  skillChance: 50
+  skills:
+  - {fileID: 7983564951707704319}
+  skillChance: 70
+--- !u!114 &7983564951707704319
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4116529009486008366}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fad8e25ec97e3454b937ee81d5bdc644, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ArrowRainSkill
+  intentIcon: {fileID: 1663199392, guid: 45db5eb4f5d908e45adc8c08c22fb310, type: 3}
+  skillTrigger: Skill
+  dashToPlayer: 1
+  animationDuration: 1
+  hitCount: 5
+  damagePerHit: 3
+  rainDelay: 0.8
+  hitInterval: 0.2
+  arrowRainVFX: {fileID: 7706310959782504990, guid: b0aa3fe422ea51e4587f56570ac95efb, type: 3}
+  vfxOffset: {x: 0, y: 0, z: 0}
+  vfxDuration: 2

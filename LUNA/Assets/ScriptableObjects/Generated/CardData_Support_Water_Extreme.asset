@@ -10,28 +10,36 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 052661719380dfd40ba44f2124f7beb9, type: 3}
-  m_Name: CardData_Support_Water_Extreme
+  m_Name: CardData_Heal_Water_Extreme
   m_EditorClassIdentifier: Assembly-CSharp::CardData
-  cardID: support_water_extreme
-  cardName: Miracle
-  cardType: 3
+  cardID: heal_water_extreme
+  cardName: Tidal Divine
+  cardType: 5
   rarity: 2
   cost: 3
   element: 2
   tier: 3
-  description: Heal 25 HP.
+  description: Restore 24 HP.
   artwork: {fileID: 21300000, guid: b7851b581df50414ebc247aa79f0bbed, type: 3}
-  typeIcon: {fileID: 21300000, guid: 51107c954254c4e48a50c855940b7746, type: 3}
+  typeIcon: {fileID: 21300000, guid: c7e2287681daee84e967aecc1f23852a, type: 3}
   effectType: 2
   baseDamage: 0
   shieldValue: 0
-  healValue: 25
+  healValue: 24
   statusEffect: 0
   statusDuration: 0
   baseValue: 0
   extraValue: 0
-  purchaseType: 0
-  moneyCost: 0
-  gemCost: 0
-  quantityLimit: 3
+  vfxPrefab: {fileID: 0}
+  vfxTarget: 1
+  vfxDurationType: 0
+  vfxOffset: {x: 0, y: 1, z: 0}
+  vfxScale: {x: 1, y: 1, z: 1}
+  vfxLifetime: 1.5
+  vfxRepeatCount: 1
+  vfxRepeatDelay: 0.2
+  purchaseType: 2
+  moneyCost: 500
+  gemCost: 25
+  quantityLimit: 1
   cardSprite: {fileID: 0}

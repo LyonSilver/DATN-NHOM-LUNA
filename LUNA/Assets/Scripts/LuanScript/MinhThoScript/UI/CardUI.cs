@@ -33,6 +33,8 @@ public class CardUI : MonoBehaviour
 
     [Header("Artwork")]
     public Image artworkImage;
+    [Tooltip("Tắt = Giữ nguyên màu artwork. Bật = Nhuộm artwork theo phương hệ bằng shader.")]
+    public bool tintArtworkByElement = false;
 
     [Header("State Overlays")]
     public GameObject hoverHighlight;
@@ -166,17 +168,18 @@ public class CardUI : MonoBehaviour
 
         if (shownTier != CardTier.None && visualLibrary != null)
         {
-            Sprite libraryArt = visualLibrary.GetArt(cardData.cardType, shownTier);
+            Sprite libraryArt = visualLibrary.GetArt(cardData.cardType, shownElement, shownTier);
             if (libraryArt != null) art = libraryArt;
         }
 
         artworkImage.sprite = art;
         artworkImage.enabled = art != null;
 
-        // Thẻ có phương hệ: dùng Material đổi màu. Thẻ không hệ: trả về Material gốc của prefab.
+        // Mặc định KHÔNG nhuộm Artwork: luôn dùng Material gốc của prefab.
+        // Chỉ nhuộm khi bật tintArtworkByElement.
         Material elementMaterial = null;
 
-        if (shownElement != CardElement.None && visualLibrary != null)
+        if (tintArtworkByElement && shownElement != CardElement.None && visualLibrary != null)
         {
             elementMaterial = visualLibrary.GetElementMaterial(shownElement);
         }

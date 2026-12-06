@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: CardData_Defense_Wood_Normal
   m_EditorClassIdentifier: Assembly-CSharp::CardData
   cardID: defense_wood_normal
-  cardName: Block
+  cardName: Verdant Guard
   cardType: 1
   rarity: 0
   cost: 1
@@ -21,7 +21,7 @@ MonoBehaviour:
   tier: 1
   description: Gain 10 Shield.
   artwork: {fileID: 21300000, guid: 05611b989b5d731488f2c2eaf6a92211, type: 3}
-  typeIcon: {fileID: 21300000, guid: 01f4728b607909543a86cf81522325f7, type: 3}
+  typeIcon: {fileID: 21300000, guid: c27677815cc378e4c8492144dc98047d, type: 3}
   effectType: 1
   baseDamage: 0
   shieldValue: 10
@@ -30,15 +30,16 @@ MonoBehaviour:
   statusDuration: 0
   baseValue: 0
   extraValue: 0
-  vfxPrefab: {fileID: 75980824688728569, guid: 129a1e8689a08414bb8417a8bfaacddc, type: 3}
+  vfxPrefab: {fileID: 75980824688728569, guid: 26f0bc2a0ebc436458b67daf01339939, type: 3}
   vfxTarget: 0
   vfxDurationType: 1
-  vfxOffset: {x: 1.5, y: 0, z: 0}
-  vfxLifetime: 0.1
+  vfxOffset: {x: 2, y: 0, z: 0}
+  vfxScale: {x: 1, y: 1, z: 1}
+  vfxLifetime: 1.5
   vfxRepeatCount: 1
-  vfxRepeatDelay: 2
-  purchaseType: 0
-  moneyCost: 0
-  gemCost: 0
+  vfxRepeatDelay: 0.2
+  purchaseType: 2
+  moneyCost: 100
+  gemCost: 5
   quantityLimit: 3
   cardSprite: {fileID: 0}

@@ -10,30 +10,38 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 052661719380dfd40ba44f2124f7beb9, type: 3}
-  m_Name: CardData_Effect_Metal_High
+  m_Name: CardData_Poison_Metal_High
   m_EditorClassIdentifier: Assembly-CSharp::CardData
-  cardID: effect_metal_high
-  cardName: Torment
-  cardType: 2
+  cardID: poison_metal_high
+  cardName: Iron Toxic
+  cardType: 6
   rarity: 1
   cost: 2
   element: 3
   tier: 2
-  description: 'Deal 6 damage.
+  description: 'Deal 8 initial damage.
 
-    Apply Break for 1 turn.'
+    Apply Poison for 3 turns.'
   artwork: {fileID: 21300000, guid: eb57816b83a34f746991aabf1c08196c, type: 3}
-  typeIcon: {fileID: 21300000, guid: 0ae73ad656bfcf0489654285424e9b07, type: 3}
-  effectType: 7
-  baseDamage: 6
+  typeIcon: {fileID: 21300000, guid: 726f35276231294449247a27566d2f8c, type: 3}
+  effectType: 3
+  baseDamage: 8
   shieldValue: 0
   healValue: 0
-  statusEffect: 2
-  statusDuration: 1
+  statusEffect: 1
+  statusDuration: 3
   baseValue: 0
   extraValue: 0
-  purchaseType: 0
-  moneyCost: 0
-  gemCost: 0
+  vfxPrefab: {fileID: 0}
+  vfxTarget: 1
+  vfxDurationType: 0
+  vfxOffset: {x: 0, y: 1, z: 0}
+  vfxScale: {x: 1, y: 1, z: 1}
+  vfxLifetime: 1.5
+  vfxRepeatCount: 1
+  vfxRepeatDelay: 0.2
+  purchaseType: 2
+  moneyCost: 250
+  gemCost: 12
   quantityLimit: 3
   cardSprite: {fileID: 0}
