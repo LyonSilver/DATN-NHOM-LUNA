@@ -66,6 +66,11 @@ public class RoundManager : MonoBehaviour
 
     public int CurrentRound => currentRound;
     public bool BattleFinished => battleFinished;
+    [SerializeField] private AudioClip battleMusic;
+    [SerializeField] private AudioClip pauseClick;
+    [SerializeField] private AudioClip battleHit;
+    public bool CanPauseBattle => !battleFinished && !isChangingRound && Time.timeScale > 0f &&
+        battleStateMachine != null && battleStateMachine.IsPlayerTurn() && !IsCardActionPlaying();
 
     public StageData ActiveStage => activeStage != null ? activeStage :
         GameSession.CurrentStage != null ? GameSession.CurrentStage : testStage;
@@ -146,6 +151,7 @@ public class RoundManager : MonoBehaviour
 
         battleStateMachine.StartPlayerTurn();
         PrepareEnemyIntent();
+        BattlePauseView.Attach(this, battleMusic, pauseClick, battleHit);
 
         Debug.Log(
             $"START STAGE: {activeStage.displayName} | " +

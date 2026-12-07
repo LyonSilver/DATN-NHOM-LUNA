@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- Warrior có clip Skill từ 10 khung Dash Attack. Duo Slash kích hoạt Skill và giữ nguyên hai lần sát thương.
+
+- Thêm ca Play Mode kiểm tra Warrior chạy đến khung Death cuối và hiện Defeat khi nhận sát thương chí tử.
+
+- Thêm Warrior với ảnh xem trước và sprite/animation riêng cho Wardrobe và Battle.
+
+- Mở rộng Play Mode QA để kiểm tra ảnh xem trước, mua, lưu trang bị và sprite chiến đấu của Pyromancer bằng hồ sơ thử.
+
+- Căn khung Pause theo tỷ lệ màn hình và trả focus về nút trước đó sau Continue. Thêm kiểm thử Camera Shake qua sát thương thật.
+
+- Chỉ bật control Pause khi scene đích sẵn sàng, thêm kiểm tra bốn scene trong trình xác thực và Play Mode QA cho cả sáu đảo.
+
+- Nối Pause ở sáu đấu trường với bốn scene tải chồng. Continue giữ trận, Settings lưu Music/SFX/Camera Shake và Exit xác nhận trước khi về bản đồ.
+
 - Căn hiệu ứng Stone Shield theo sprite người chơi và chuyển hiệu ứng Water Immunity, Wood Immortality và Summon Mephiles về đúng phía người chơi.
 
 - Gán lại hiệu ứng cho 14 thẻ bằng prefab có sẵn, hoàn tất tham chiếu VFX cho 20 thẻ và chỉnh thứ tự vẽ hiệu ứng trước sprite mục tiêu cùng lớp.

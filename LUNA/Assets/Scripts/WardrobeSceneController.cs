@@ -6,10 +6,11 @@ public sealed class WardrobeSceneController : MonoBehaviour
     [SerializeField] private Sprite background;
     [SerializeField] private Sprite character;
     [SerializeField] private Sprite pyromancer;
+    [SerializeField] private Sprite warrior;
 
     private void Awake()
     {
         var wardrobe = gameObject.AddComponent<ChaosCard25DCharacterSelection>();
-        wardrobe.ShowStandaloneWardrobe(background, character, pyromancer);
+        wardrobe.ShowStandaloneWardrobe(background, character, pyromancer, warrior);
     }
 }

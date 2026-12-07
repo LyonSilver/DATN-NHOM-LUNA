@@ -367,6 +367,10 @@ public sealed class LunaBuildValidation : IPreprocessBuildWithReport
                 scenes.Add(name, entry.path);
         }
         if (!scenes.ContainsKey("MENU_GAME")) errors.Add("MENU_GAME is not enabled.");
+        foreach (string page in new[] { "BattlePause", "BattlePauseContinue", "BattlePauseSettings", "BattlePauseExit" })
+        {
+            if (!scenes.ContainsKey(page)) errors.Add($"{page} is not enabled.");
+        }
 
         var stageIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         string[] campaignScenes = { "LV1", "LV2", "LV3", "ICE1", "ICE2", "ICE3" };
