@@ -132,6 +132,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyAttack
   damage: 10
+  hitCount: 1
+  firstHitDelay: 0
+  hitInterval: 0.5
+  poisonChance: 0
+  poisonDamage: 3
+  poisonDuration: 2
   animator: {fileID: 1400681158463612202}
   attackTrigger: Attack
   shieldTrigger: Shield
@@ -140,6 +146,13 @@ MonoBehaviour:
   - {fileID: 6273563958356877456}
   - {fileID: -2717175585568322791}
   skillChance: 30
+  ranged: 0
+  alternateDamage: 0
+  alternateHits: 1
+  alternateHitDelay: 0.35
+  alternateHitInterval: 0.15
+  alternateDash: 1
+  freezeChance: 0
 --- !u!114 &-6903631630723812143
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -152,12 +165,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dfdae745c68154946b49c64b4e223386, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
-  maxHP: 100
+  maxHP: 10
   animator: {fileID: 1400681158463612202}
   hurtTrigger: Hurt
   deathTrigger: Death
   deathAnimationClip: {fileID: 7400000, guid: 7edef5b86ed5e7f43b846a64cba8cb51, type: 2}
   defaultDeathDuration: 1
+  deathHitMultiplier: 0
 --- !u!114 &6273563958356877456
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -172,6 +186,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BurnSkill
   intentIcon: {fileID: 1391867460, guid: d7c40fe99b76fdd4488e2045910f0142, type: 3}
   skillTrigger: Skill
+  dashToPlayer: 1
+  animationDuration: 1
   burnDamage: 8
   burnDuration: 2
 --- !u!114 &-2717175585568322791
@@ -188,6 +204,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ShieldSkill
   intentIcon: {fileID: 332904697, guid: d7c40fe99b76fdd4488e2045910f0142, type: 3}
   skillTrigger: Skill
+  dashToPlayer: 1
+  animationDuration: 1
   shieldAmount: 10
 --- !u!114 &-3705488010174796086
 MonoBehaviour:
@@ -203,4 +221,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyDashMovement
   dashDuration: 0.25
   returnDuration: 0.3
+  distanceMode: 1
   stoppingDistance: 2
+  enemySprite: {fileID: 0}
+  showDebug: 1

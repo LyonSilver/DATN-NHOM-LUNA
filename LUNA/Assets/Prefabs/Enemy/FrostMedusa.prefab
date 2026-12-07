@@ -131,12 +131,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dfdae745c68154946b49c64b4e223386, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
-  maxHP: 50
+  maxHP: 10
   animator: {fileID: 9154687750725770705}
   hurtTrigger: Hurt
   deathTrigger: Death
   deathAnimationClip: {fileID: 7400000, guid: aa1e5a9d881d8d14a97972b21f2e1492, type: 2}
   defaultDeathDuration: 1
+  deathHitMultiplier: 0
 --- !u!114 &945716429358569459
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -153,6 +154,9 @@ MonoBehaviour:
   hitCount: 3
   firstHitDelay: 0
   hitInterval: 0.5
+  poisonChance: 0
+  poisonDamage: 3
+  poisonDuration: 2
   animator: {fileID: 9154687750725770705}
   attackTrigger: Attack
   shieldTrigger: Shield
@@ -160,6 +164,13 @@ MonoBehaviour:
   skills:
   - {fileID: 5535714662209347009}
   skillChance: 30
+  ranged: 0
+  alternateDamage: 0
+  alternateHits: 1
+  alternateHitDelay: 0.35
+  alternateHitInterval: 0.15
+  alternateDash: 1
+  freezeChance: 0
 --- !u!114 &3761391307878976420
 MonoBehaviour:
   m_ObjectHideFlags: 0
