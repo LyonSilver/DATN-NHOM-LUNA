@@ -24,6 +24,7 @@ public class RoundManager : MonoBehaviour
 
     [Header("Gameplay UI")]
     [SerializeField] private TMP_Text roundText;
+    private ElsaBossHealth phaseBoss;
 
     [FormerlySerializedAs("cardUI")]
     [SerializeField] private GameObject battleHUD;
@@ -179,7 +180,7 @@ public class RoundManager : MonoBehaviour
             return false;
         }
 
-        enemySpawner.SpawnEnemy(enemyIndex);
+        enemySpawner.SpawnEnemy(enemyIndex, activeDifficulty);
 
         EnemyHealth health =
             enemySpawner.GetCurrentEnemyHealth();
@@ -198,6 +199,9 @@ public class RoundManager : MonoBehaviour
 
         if (round == maxRound && activeStage.finalEnemyHasSecondPhase)
             attack.EnableSecondPhase(health);
+        phaseBoss = health.GetComponent<ElsaBossHealth>();
+        if (phaseBoss != null)
+            UpdateRoundUI();
 
         Debug.Log(
             $"ROUND {round}/{maxRound} | " +
@@ -599,12 +603,19 @@ public class RoundManager : MonoBehaviour
     // UPDATE ROUND TEXT
     // =====================================
 
+    public void RefreshBossPhase(EnemyHealth enemy)
+    {
+        if (phaseBoss != null && enemy.gameObject == phaseBoss.gameObject)
+            UpdateRoundUI();
+    }
+
     private void UpdateRoundUI()
     {
         if (roundText != null)
         {
-            roundText.text =
-                $"ROUND:\n{currentRound}/{maxRound}";
+            roundText.text = phaseBoss != null
+                ? $"PHASE:\n{phaseBoss.CurrentPhase}/2"
+                : $"ROUND:\n{currentRound}/{maxRound}";
         }
     }
 

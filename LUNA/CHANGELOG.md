@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- Dọn tám component trỏ tới script cũ đã xóa trong sáu scene chiến đấu. Chạy lại Pause QA trên cả sáu đảo.
+
+- Gacha hiển thị tỷ lệ rơi cùng kết quả và giữ lần mở thẻ gần nhất khi mở lại bảng trong Shop. Thông báo thiếu Gem hiển thị chi phí và số dư.
+
+- Easy và Hard thay đổi HP và sát thương đòn đánh của địch. Bảng chọn màn hiển thị hệ số cùng phần thưởng.
+
+- Fireball có đạn lửa động từ bộ Elemental Magic VFX Lite sẵn trong dự án.
+
+- Hồ sơ mới nhận bốn thẻ khởi đầu trong Inventory và Deck khi vào LV1.
+
+- Đồng bộ mô tả Blizzard Spire với hai dạng Elsa và hiển thị chỉ số Phase trên HUD trận cuối.
+
+- Khôi phục vùng bản đồ sau khi trở về từ trận và kiểm thử hai dạng Elsa, thưởng thắng trận, cùng nút Next ở ICE3.
+
 - Warrior có clip Skill từ 10 khung Dash Attack. Duo Slash kích hoạt Skill và giữ nguyên hai lần sát thương.
 
 - Thêm ca Play Mode kiểm tra Warrior chạy đến khung Death cuối và hiện Defeat khi nhận sát thương chí tử.

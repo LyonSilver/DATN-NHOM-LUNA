@@ -103,6 +103,19 @@ public class StageData : ScriptableObject
         return (int)System.Math.Min(int.MaxValue, isBossStage ? gems * 2 : gems);
     }
 
+    public static float EnemyHealthMultiplier(Difficulty difficulty) =>
+        difficulty == Difficulty.Easy ? 0.85f : difficulty == Difficulty.Hard ? 1.20f : 1f;
+
+    public static float EnemyAttackMultiplier(Difficulty difficulty) =>
+        difficulty == Difficulty.Easy ? 0.80f : difficulty == Difficulty.Hard ? 1.15f : 1f;
+
+    public string GetEncounterPreview(Difficulty difficulty)
+    {
+        int hp = Mathf.RoundToInt(EnemyHealthMultiplier(difficulty) * 100f);
+        int attack = Mathf.RoundToInt(EnemyAttackMultiplier(difficulty) * 100f);
+        return $"{description}\nĐịch: {hp}% HP · {attack}% sát thương";
+    }
+
     public string GetRewardPreview(Difficulty difficulty, bool cleared)
     {
         string preview = $"Thưởng: {GetRewardCoin(difficulty)} Coin, {GetRewardExp(difficulty)} EXP";

@@ -2,6 +2,10 @@
 
 ## Phiên hiện tại
 
+- Rà m_Script trong các scene bật của Build Settings. Dọn tám tham chiếu còn sót tới TimingManager và BattleDemoController đã bị xóa tại commit `c591e3ad0`. Bản sao sáu scene trước sửa nằm ở `C:/Users/phucn/AppData/Local/Temp/luna-scene-backup-b9burhmg`. Chạy lại Pause QA, cả sáu đảo qua Settings, Continue, hủy và Exit. Editor.log của lượt chạy này không có cảnh báo missing script.
+
+- Unity Play Mode với hồ sơ tạm xác nhận Gacha x1/x10 qua các nút Shop, lần thiếu Gem giữ nguyên dữ liệu, trừ 10/90 Gem khi thành công và khóa nút trong lúc mở thẻ. Bảng tỷ lệ hiển thị riêng, mười dòng phần thưởng vừa khung TMP và vẫn hiển thị khi đóng rồi mở lại. Ca kho đầy xác nhận bù đúng 50 Coin và không tăng số lượng thẻ sau khi nạp lại. Còn cần kiểm tra tỷ lệ qua nhiều lượt và rà bố cục ở các tỷ lệ màn hình.
+
 - Đối chiếu master prompt và IMPLEMENTATION_PROGRESS.md với Git, scene và Build Settings.
 - Phát hiện LV1, LV2, LV3 và ICE1 đã rời thư mục LevelPlay. Xác minh từng GUID .meta trùng dữ liệu build trước khi cập nhật đường dẫn. Giữ các file scene tại vị trí hiện tại.
 - Bảng nghiệm thu theo nhóm nằm trong MASTER_TASK_LIST.md. Các test Unity cũ chỉ chứng minh đúng đường chạy đã quan sát, chưa đủ để đóng nhóm.
@@ -20,6 +24,18 @@
 - Unity báo Windows QA build thành công, tổng 816.546.146 byte. Đã mở LUNA.exe và xác nhận process tạo cửa sổ LUNA. Computer Use chưa được phép xem cửa sổ executable nên chưa xác nhận luồng trong bản build.
 
 ## Điểm tiếp tục
+
+- Easy dùng 85% HP và 80% sát thương đòn đánh của địch. Hard dùng 120% HP và 115% sát thương; Normal giữ chỉ số gốc. Map hiển thị cùng hệ số. Unit HP và damage được làm tròn và chặn tràn số. Unity QA thắng lại LV1 Normal, kiểm tra địch LV1 có 42/60 HP và đòn 10 giảm/tăng thành 8/12 ở Easy/Hard. Chưa chơi trọn từng độ khó hoặc kiểm tra trực quan mô tả map mới.
+
+- Unity Play Mode dùng sự kiện bấm thẻ để thắng trọn hai vòng LV1 ở Normal, không đặt HP trực tiếp. Fireball tạo projectile động từ 8 frame HD Elemental Magic VFX Lite sẵn trong dự án. Thắng LV1 lưu 150 Coin/75 EXP, đạt cấp 2 và mở LV2 trong khi LV3 vẫn khóa. Ca này dùng chiến thuật ưu tiên sát thương, chưa đại diện cho mọi cách chơi hoặc độ khó.
+
+- Hồ sơ mới và save cũ chưa khởi tạo kho nhận Flame Slash, Fireball, Earth Binding và Minor Heal. Deck đã lưu được giữ. Unity Play Mode xác nhận hồ sơ tạm mới có đúng bốn thẻ trong kho, deck và tay bài LV1. Cùng bài thử đã mua Time Stop bằng Coin và Gem, trang bị rồi nạp lại. Chưa cân bằng bằng lượt chơi LV1 trọn trận.
+
+- Battle nạp deck đã lưu khi người chơi vào trận trực tiếp sau khởi động, kể cả khi EquippedDeckManager chưa được tạo bởi Shop. Equip từ chối thẻ chưa sở hữu. QA Play Mode dùng hồ sơ tạm xác nhận deck một thẻ ở LV3 trước lần đầu mở Shop, sau đó mua Flame Slash, trang bị và nạp lại đúng số Coin, số lượng thẻ và deck. Bài thử gọi StoreManager và EquippedDeckManager, chưa xác minh thao tác mua/quay gacha qua UI.
+
+- Đã sửa mô tả ICE3 thành hai dạng Elsa và đổi chỉ số HUD từ Round sang Phase riêng cho boss. Unity Play Mode xác nhận PHASE 1/2 sang PHASE 2/2 khi Elsa thức tỉnh và toàn bộ QA Wardrobe/chiến dịch vẫn pass. Chưa kiểm tra trực quan layout HUD mới hoặc chơi trọn trận Elsa bằng thẻ.
+
+- Đồng bộ QA với nhánh đồng đội: giữ cấu hình ICE3 một vòng đấu Elsa gồm hai dạng. Khôi phục chọn vùng bản đồ theo StageData khi quay về từ trận, đồng thời giữ hỗ trợ vùng 3 và tránh nút dẫn vào vùng chưa gán. Unity Play Mode kiểm tra dạng đầu về 0 HP chuyển sang dạng thức tỉnh 200 HP mà chưa ghi thắng; hạ dạng thức tỉnh lưu 638 Coin, 825 EXP và 10 Gem thắng lần đầu ở Normal, rồi Next tải bản đồ. Bài thử dùng sát thương mô phỏng và chưa kiểm thử toàn bộ kỹ năng Elsa. Mô tả ICE3 trong StageData vẫn nhắc Frost Medusa, khác với cấu hình đồng đội đã chốt giữ.
 
 - Unity Play Mode dùng nút thẻ Duo Slash với Warrior. Bài thử thấy sprite Dash Attack, VFX, trừ 4 Mana và chuyển lượt. Unity log ghi hai hit 16 sát thương đưa Qua từ 50 còn 18 HP. Ca Wardrobe/Death và chiến dịch tiếp tục pass. Skill dùng bộ frame Dash Attack có sẵn trong gói Warrior.
 

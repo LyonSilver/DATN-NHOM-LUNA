@@ -15,11 +15,11 @@ public class ShopScreen : MonoBehaviour
     private GameObject gachaPanel;
     private TMP_Text gachaResult;
     private TMP_Text gachaBalance;
-    private RectTransform gachaFrame;
     private CanvasGroup gachaReveal;
     private Button singlePullButton;
     private Button tenPullButton;
     private bool pulling;
+    private string lastGachaRewards;
     [Header("Dữ liệu")]
     public CardDatabase cardDatabase;
 
@@ -188,12 +188,6 @@ public class ShopScreen : MonoBehaviour
         {
             gachaPanel.transform.SetAsLastSibling();
             gachaPanel.SetActive(true);
-            if (!pulling)
-            {
-                gachaReveal.alpha = 1f;
-                gachaFrame.localScale = Vector3.one;
-                gachaResult.text = GetGachaOdds();
-            }
             RefreshGachaBalance();
         });
 
@@ -204,7 +198,7 @@ public class ShopScreen : MonoBehaviour
         overlay.anchorMax = Vector2.one;
         overlay.offsetMin = overlay.offsetMax = Vector2.zero;
         overlay.gameObject.AddComponent<Image>().color = new Color32(8, 7, 20, 198);
-        gachaFrame = CreateGachaRect(overlay, "Event Frame", Center, Vector2.zero, new Vector2(940f, 655f));
+        RectTransform gachaFrame = CreateGachaRect(overlay, "Event Frame", Center, Vector2.zero, new Vector2(940f, 655f));
         var frameImage = gachaFrame.gameObject.AddComponent<Image>();
         frameImage.color = new Color32(29, 19, 49, 255);
         var outline = gachaFrame.gameObject.AddComponent<Outline>();
@@ -216,11 +210,18 @@ public class ShopScreen : MonoBehaviour
         title.fontStyle = FontStyles.Bold;
         gachaBalance = CreateGachaText(gachaFrame, "", new Vector2(0f, 214f), new Vector2(820f, 40f), 28);
         gachaBalance.color = new Color32(144, 218, 255, 255);
-        RectTransform resultPlate = CreateGachaRect(gachaFrame, "Reward and Odds", Center,
-            new Vector2(0f, 11f), new Vector2(820f, 350f));
+        RectTransform oddsPlate = CreateGachaRect(gachaFrame, "Drop Rates", Center,
+            new Vector2(-263f, 11f), new Vector2(294f, 350f));
+        oddsPlate.gameObject.AddComponent<Image>().color = new Color32(20, 15, 38, 255);
+        CreateGachaText(oddsPlate, "DROP RATES", new Vector2(0f, 143f), new Vector2(260f, 38f), 24);
+        CreateGachaText(oddsPlate, GetGachaOdds(), new Vector2(0f, -14f), new Vector2(256f, 254f), 21);
+
+        RectTransform resultPlate = CreateGachaRect(gachaFrame, "Rewards", Center,
+            new Vector2(154f, 11f), new Vector2(512f, 350f));
         resultPlate.gameObject.AddComponent<Image>().color = new Color32(15, 12, 32, 255);
         gachaReveal = resultPlate.gameObject.AddComponent<CanvasGroup>();
-        gachaResult = CreateGachaText(resultPlate, GetGachaOdds(), Vector2.zero, new Vector2(760f, 324f), 27);
+        gachaResult = CreateGachaText(resultPlate, "Choose a pull to reveal your cards.",
+            Vector2.zero, new Vector2(472f, 320f), 27);
         gachaResult.enableAutoSizing = true;
         gachaResult.fontSizeMin = 18;
         gachaResult.fontSizeMax = 27;
@@ -313,7 +314,7 @@ public class ShopScreen : MonoBehaviour
 
         if (!currencyManager.HasEnoughGem(cost))
         {
-            gachaResult.text = $"Not enough Gem. Need {cost}.\n\n{GetGachaOdds()}";
+            gachaResult.text = $"Not enough Gem.\n{cost} Gem required, {currencyManager.GetGem()} available.";
             return;
         }
 
@@ -338,7 +339,7 @@ public class ShopScreen : MonoBehaviour
             bool summon = summonPercent >= 100f || Random.value * 100f < summonPercent;
             int group = summon ? 4 : RollStandardLevel();
             CardData prize = pool[group][Random.Range(0, pool[group].Count)];
-            if (cardInventory.AddCard(prize, persist: false))
+            if (cardInventory.CanAddCard(prize) && cardInventory.AddCard(prize, persist: false))
                 lines.AppendLine(prize.cardName);
             else
             {
@@ -355,7 +356,8 @@ public class ShopScreen : MonoBehaviour
         UpdateCurrency();
         RefreshGachaBalance();
         RefreshItems();
-        StartCoroutine(RevealGacha(lines.ToString()));
+        lastGachaRewards = lines.ToString();
+        StartCoroutine(RevealGacha());
     }
 
     private int RollStandardLevel()
@@ -376,11 +378,11 @@ public class ShopScreen : MonoBehaviour
         return fallback;
     }
 
-    private System.Collections.IEnumerator RevealGacha(string result)
+    private System.Collections.IEnumerator RevealGacha()
     {
         gachaResult.text = "Opening cards…";
         yield return new WaitForSecondsRealtime(0.4f);
-        gachaResult.text = result;
+        gachaResult.text = lastGachaRewards;
         for (float elapsed = 0f; elapsed < 0.25f; elapsed += Time.unscaledDeltaTime)
         {
             gachaReveal.alpha = Mathf.SmoothStep(0f, 1f, elapsed / 0.25f);
@@ -397,6 +399,8 @@ public class ShopScreen : MonoBehaviour
         if (pulling)
         {
             StopAllCoroutines();
+            gachaResult.text = lastGachaRewards;
+            gachaReveal.alpha = 1f;
             pulling = false;
             singlePullButton.interactable = tenPullButton.interactable = true;
         }

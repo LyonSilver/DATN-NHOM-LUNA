@@ -27,6 +27,7 @@ internal static class CampaignPlayModeQA
     private static int manaAfterPayment;
     private static bool sawCardVfx;
     private static bool sawWarriorSkill;
+    private static bool sawStarterProjectile;
     private static bool sawWarriorDeathStart;
     private static bool sawWarriorDeathFinish;
     private static SpriteRenderer warriorRenderer;
@@ -38,7 +39,7 @@ internal static class CampaignPlayModeQA
         EditorApplication.playModeStateChanged += OnPlayModeChanged;
     }
 
-    [MenuItem("Chaos Card/Game Completion/Run Isolated Campaign QA")]
+    [MenuItem("Chaos Card/Game Completion/Run Isolated Campaign QA %#F9")]
     private static void Run()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode ||
@@ -65,6 +66,9 @@ internal static class CampaignPlayModeQA
                 _SaveData save = _SaveSystem.ReloadFromDisk();
                 save.playerLevel = 6;
                 save.coin = WardrobeBudget;
+                save.hasEquippedDeck = true;
+                save.equippedCardIds.Clear();
+                save.equippedCardIds.Add("fire_duo_slash");
                 _SaveSystem.ReportStageResult("stage_01", 2, 350);
                 _SaveSystem.ReportStageResult("stage_02", 2, 350);
                 step = 20;
@@ -113,6 +117,9 @@ internal static class CampaignPlayModeQA
                     attackCard = AssetDatabase.LoadAssetAtPath<CardData>(
                         "Assets/ScriptableObjects/Generated/CardData_fire_duo_slash.asset");
                     Require(cards != null && attackCard != null, "Battle card and manager are available");
+                    Require(EquippedDeckManager.Instance == null &&
+                        cards.deckManager.hand.Count == 1 && cards.deckManager.hand[0] == attackCard,
+                        "Battle loads the saved deck without first visiting the shop");
                     var deck = new SerializedObject(cards.deckManager);
                     deck.FindProperty("useEquippedDeck").boolValue = false;
                     deck.ApplyModifiedPropertiesWithoutUndo();
@@ -193,7 +200,210 @@ internal static class CampaignPlayModeQA
                     if (returnMap == null || returnMap.CurrentPlace != 2) return;
                     Require(!UnityEngine.Object.FindFirstObjectByType<IslandStageManager>().IsIslandUnlocked(4),
                         "ICE2 remains locked after defeat");
-                    Debug.Log("[LUNA Campaign QA] Passed card click, damage, mana, turn handoff, LV3 victory, ice unlock, ICE1 defeat, Retry and Home.");
+                    GameSession.CurrentStage = null;
+                    SceneManager.LoadScene("ICE3");
+                    step = 26;
+                    break;
+                case 26:
+                    if (SceneManager.GetActiveScene().name != "ICE3") return;
+                    battle = UnityEngine.Object.FindFirstObjectByType<RoundManager>();
+                    if (battle == null || battle.CurrentRound != 1) return;
+                    var elsa = UnityEngine.Object.FindFirstObjectByType<ElsaBossHealth>();
+                    Require(elsa != null && elsa.CurrentPhase == 1 && elsa.CurrentHP > 0, "ICE3 starts with base Elsa");
+                    var phaseLabel = new SerializedObject(battle).FindProperty("roundText").objectReferenceValue as TMP_Text;
+                    Require(phaseLabel != null && phaseLabel.text == "PHASE:\n1/2", "Finale HUD labels the first phase");
+                    var bossHealth = elsa.GetComponent<EnemyHealth>();
+                    bossHealth.TakeDamage(bossHealth.CurrentHP);
+                    Require(elsa.CurrentPhase == 2 && bossHealth.CurrentHP == bossHealth.MaxHP &&
+                        !battle.BattleFinished && !_SaveSystem.Load().Get("stage_06").cleared,
+                        "First lethal hit awakens Elsa without awarding victory");
+                    Require(phaseLabel.text == "PHASE:\n2/2", "Finale HUD updates when Elsa awakens");
+                    resultVisibleUntil = EditorApplication.timeSinceStartup + 1;
+                    step = 29;
+                    break;
+                case 29:
+                    if (EditorApplication.timeSinceStartup < resultVisibleUntil) return;
+                    resultVisibleUntil = 0;
+                    EnemyHealth awakened = UnityEngine.Object.FindFirstObjectByType<EnemySpawner>().GetCurrentEnemyHealth();
+                    awakened.TakeDamage(awakened.CurrentHP);
+                    step = 27;
+                    break;
+                case 27:
+                    _SaveData finale = _SaveSystem.Load();
+                    if (!finale.Get("stage_06").cleared) return;
+                    Require(finale.battlesWon == 2 && battle.EarnedGems == battle.ActiveStage.GetFirstClearGem(),
+                        "Awakened Elsa's defeat records the finale reward once");
+                    if (!CheckResultAndClick(true, "nextButton")) return;
+                    step = 28;
+                    break;
+                case 28:
+                    if (SceneManager.GetActiveScene().name != "SelectMap1(n)") return;
+                    Debug.Log("[LUNA Campaign QA] Passed campaign flow and ICE3 Elsa awakening, victory reward and return to map.");
+                    SceneManager.LoadScene("shop");
+                    step = 30;
+                    break;
+                case 30:
+                    if (SceneManager.GetActiveScene().name != "shop") return;
+                    StoreManager store = UnityEngine.Object.FindFirstObjectByType<StoreManager>();
+                    var inventory = CardInventory.Instance;
+                    var equippedDeck = EquippedDeckManager.Instance;
+                    if (store == null || inventory == null || equippedDeck == null) return;
+                    CardData purchase = AssetDatabase.LoadAssetAtPath<CardData>(
+                        "Assets/ScriptableObjects/Generated/CardData_water_time_stop.asset");
+                    Require(purchase != null, "Shop card exists");
+                    int wallet = _SaveSystem.Load().coin;
+                    int gems = _SaveSystem.Load().gem;
+                    int owned = inventory.GetCardQuantity(purchase);
+                    if (owned == 0)
+                        Require(!equippedDeck.EquipCard(purchase), "Unowned card cannot be equipped");
+                    Require(store.BuyCard(purchase) == PurchaseResult.Success &&
+                        inventory.GetCardQuantity(purchase) == owned + 1, "Shop delivers the purchased card");
+                    Require(equippedDeck.EquipCard(purchase), "Purchased card can be equipped");
+                    _SaveData stored = _SaveSystem.ReloadFromDisk();
+                    Require(stored.coin == wallet - purchase.moneyCost &&
+                        stored.gem == gems - purchase.gemCost &&
+                        stored.cardInventory.Any(stack => stack != null && stack.cardId == purchase.cardID &&
+                            stack.quantity == owned + 1) &&
+                        EquippedDeckManager.ReadSavedDeck(stored).Contains(purchase),
+                        "Reload retains the card, deck, and exact Coin debit");
+                    Debug.Log("[LUNA Campaign QA] Passed saved deck without Shop, and Shop purchase, equip and reload.");
+                    Require(ClickWardrobeButton("Gacha Event"), "Shop opens the Gacha event");
+                    stored.gem = 0;
+                    _SaveSystem.Save();
+                    int pulls = stored.gachaPulls;
+                    int quantity = stored.cardInventory.Sum(stack => stack.quantity);
+                    int coinsBeforePull = stored.coin;
+                    Require(ClickWardrobeButton("Pull One"), "Gacha x1 is available");
+                    stored = _SaveSystem.ReloadFromDisk();
+                    Require(stored.gem == 0 && stored.coin == coinsBeforePull && stored.gachaPulls == pulls &&
+                        stored.cardInventory.Sum(stack => stack.quantity) == quantity,
+                        "Gacha with insufficient Gem preserves the saved inventory and pull count");
+                    stored.gem = 100;
+                    _SaveSystem.Save();
+                    Require(ClickWardrobeButton("Pull One"), "Gacha x1 accepts a funded wallet");
+                    _SaveData single = _SaveSystem.ReloadFromDisk();
+                    int singleQuantity = single.cardInventory.Sum(stack => stack.quantity);
+                    bool singleDelivered = singleQuantity == quantity + 1 && single.coin == coinsBeforePull;
+                    bool singleCompensated = singleQuantity == quantity && single.coin == coinsBeforePull + 50;
+                    Require(single.gem == 90 && single.gachaPulls == pulls + 1 &&
+                        (singleDelivered || singleCompensated) &&
+                        !ClickWardrobeButton("Pull Ten"),
+                        "Gacha x1 saves the card and debit and locks pulls during the reveal");
+                    step = 36;
+                    break;
+                case 36:
+                    _SaveData beforeTen = _SaveSystem.Load();
+                    int beforeTenCoins = beforeTen.coin;
+                    int beforeTenPulls = beforeTen.gachaPulls;
+                    int beforeTenQuantity = beforeTen.cardInventory.Sum(stack => stack.quantity);
+                    if (!ClickWardrobeButton("Pull Ten")) return;
+                    _SaveData ten = _SaveSystem.ReloadFromDisk();
+                    int overflowCoins = ten.coin - beforeTenCoins;
+                    Require(ten.gem == 0 && ten.gachaPulls == beforeTenPulls + 10 &&
+                        overflowCoins >= 0 && overflowCoins % 50 == 0 &&
+                        ten.cardInventory.Sum(stack => stack.quantity) - beforeTenQuantity + overflowCoins / 50 == 10,
+                        "Gacha x10 saves the debit and grants ten cards or duplicate compensations");
+                    step = 37;
+                    break;
+                case 37:
+                    Button pullOne = GameObject.Find("Pull One")?.GetComponent<Button>();
+                    if (pullOne == null || !pullOne.IsInteractable()) return;
+                    TMP_Text rewards = GameObject.Find("Rewards").GetComponentInChildren<TMP_Text>();
+                    rewards.ForceMeshUpdate();
+                    string revealed = rewards.text;
+                    Require(revealed.Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries).Length == 10 &&
+                        !rewards.isTextOverflowing && GameObject.Find("Drop Rates") != null,
+                        "Gacha displays all ten rewards with drop rates still visible");
+                    Require(ClickWardrobeButton("Close Event"), "Gacha Close is available after the reveal");
+                    Require(GameObject.Find("Gacha Overlay") == null, "Gacha closes back to Shop");
+                    Require(ClickWardrobeButton("Gacha Event") && rewards.text == revealed &&
+                        GameObject.Find("Drop Rates") != null, "Gacha keeps the last reveal after reopening");
+                    var officialCards = Resources.Load<CardDatabase>("OfficialCardDatabase");
+                    Require(officialCards != null, "Official Gacha catalog exists");
+                    var cappedInventory = CardInventory.Instance;
+                    foreach (CardData card in officialCards.GetStoreCards().Where(card => card != null && card.IsOfficialCard))
+                    {
+                        int missingCopies = card.maxQuantity - cappedInventory.GetCardQuantity(card);
+                        for (int copy = 0; copy < missingCopies; copy++)
+                            Require(cappedInventory.AddCard(card, persist: false), "Fixture fills ownership limit");
+                    }
+                    _SaveData capped = _SaveSystem.Load();
+                    capped.gem = 10;
+                    _SaveSystem.Save();
+                    int cappedCoins = capped.coin;
+                    int cappedPulls = capped.gachaPulls;
+                    int cappedQuantity = capped.cardInventory.Sum(stack => stack.quantity);
+                    Require(ClickWardrobeButton("Pull One"), "Full inventory accepts a compensated pull");
+                    _SaveData compensated = _SaveSystem.ReloadFromDisk();
+                    Require(compensated.gem == 0 && compensated.coin == cappedCoins + 50 &&
+                        compensated.gachaPulls == cappedPulls + 1 &&
+                        compensated.cardInventory.Sum(stack => stack.quantity) == cappedQuantity,
+                        "A capped Gacha reward saves exactly 50 Coin and leaves quantities unchanged");
+                    Debug.Log("[LUNA Campaign QA] Passed Gacha compensation at the ownership limit.");
+                    Debug.Log("[LUNA Campaign QA] Passed Gacha x1 and x10, insufficient Gem, reveal lock, saved rewards and reopening.");
+                    _SaveSystem.Reset();
+                    GameSession.CurrentStage = null;
+                    SceneManager.LoadScene("LV1");
+                    step = 31;
+                    break;
+                case 31:
+                    if (SceneManager.GetActiveScene().name != "LV1") return;
+                    var starterDeck = UnityEngine.Object.FindFirstObjectByType<DeckManager>();
+                    if (starterDeck == null || starterDeck.hand.Count == 0) return;
+                    _SaveData fresh = _SaveSystem.ReloadFromDisk();
+                    Require(fresh.coin == 0 && fresh.cardInventory.Count == 4 &&
+                        fresh.equippedCardIds.Count == 4 && starterDeck.hand.Count == 4 &&
+                        starterDeck.hand.All(card => fresh.equippedCardIds.Contains(card.cardID) &&
+                            fresh.cardInventory.Any(stack => stack.cardId == card.cardID && stack.quantity == 1)),
+                        "Fresh profile enters LV1 with exactly four owned and equipped starter cards");
+                    Debug.Log("[LUNA Campaign QA] Passed fresh profile starter inventory and LV1 hand.");
+                    battle = UnityEngine.Object.FindFirstObjectByType<RoundManager>();
+                    cards = UnityEngine.Object.FindFirstObjectByType<CardManager>();
+                    sawStarterProjectile = false;
+                    deadline = EditorApplication.timeSinceStartup + 75;
+                    step = 32;
+                    break;
+                case 32:
+                    sawStarterProjectile |= GameObject.Find("FireballProjectile(Clone)") != null;
+                    if (!battle.BattleFinished)
+                    {
+                        PlayStarterTurn();
+                        return;
+                    }
+                    if (Time.timeScale > 0) return;
+                    Require(sawStarterProjectile, "Fireball launches its animated projectile");
+                    _SaveData firstWin = _SaveSystem.ReloadFromDisk();
+                    Require(firstWin.Get("stage_01").cleared && firstWin.battlesWon == 1 &&
+                        battle.CurrentRound == 2 && firstWin.playerLevel >= 2,
+                        "Starter cards win both LV1 rounds and reach level two");
+                    if (!CheckResultAndClick(true, "nextButton")) return;
+                    step = 33;
+                    break;
+                case 33:
+                    if (SceneManager.GetActiveScene().name != "SelectMap1(n)") return;
+                    var firstMap = UnityEngine.Object.FindFirstObjectByType<IslandStageManager>();
+                    if (firstMap == null || firstMap.CurrentIndex < 0) return;
+                    Require(firstMap.IsIslandUnlocked(1) && !firstMap.IsIslandUnlocked(2),
+                        "LV1 victory unlocks LV2 and keeps LV3 locked");
+                    Debug.Log("[LUNA Campaign QA] Passed both LV1 rounds using actual starter card clicks. LV2 unlocked.");
+                    GameSession.CurrentStage = null;
+                    GameSession.CurrentDifficulty = Difficulty.Easy;
+                    SceneManager.LoadScene("LV1");
+                    step = 34;
+                    break;
+                case 34:
+                    if (SceneManager.GetActiveScene().name != "LV1") return;
+                    if (!CheckEncounterDifficulty(Difficulty.Easy, 42, 8)) return;
+                    battle = UnityEngine.Object.FindFirstObjectByType<RoundManager>();
+                    GameSession.CurrentDifficulty = Difficulty.Hard;
+                    SceneManager.LoadScene("LV1");
+                    step = 35;
+                    break;
+                case 35:
+                    if (SceneManager.GetActiveScene().name != "LV1") return;
+                    if (UnityEngine.Object.FindFirstObjectByType<RoundManager>() == battle) return;
+                    if (!CheckEncounterDifficulty(Difficulty.Hard, 60, 12)) return;
+                    Debug.Log("[LUNA Campaign QA] Passed Easy and Hard enemy HP, attack damage and map preview.");
                     EditorApplication.isPlaying = false;
                     break;
                 case 7:
@@ -288,6 +498,48 @@ internal static class CampaignPlayModeQA
         catch (Exception error)
         {
             Abort(error);
+        }
+    }
+
+    private static bool CheckEncounterDifficulty(Difficulty difficulty, int expectedHp, int expectedDamage)
+    {
+        var manager = UnityEngine.Object.FindFirstObjectByType<RoundManager>();
+        if (manager == null || manager.CurrentRound != 1) return false;
+        Require(manager.ActiveDifficulty == difficulty, "Battle uses selected difficulty");
+        EnemyHealth enemy = UnityEngine.Object.FindFirstObjectByType<EnemySpawner>().GetCurrentEnemyHealth();
+        Require(enemy != null && enemy.MaxHP == expectedHp && enemy.CurrentHP == expectedHp,
+            "Difficulty scales the spawned enemy");
+        var effects = UnityEngine.Object.FindFirstObjectByType<CardEffectManager>();
+        int hp = effects.GetPlayerHP();
+        effects.TakeAttackDamage(10, false);
+        Require(hp - effects.GetPlayerHP() == expectedDamage, "Difficulty scales incoming attacks");
+        string preview = manager.ActiveStage.GetEncounterPreview(difficulty);
+        Require(preview.Contains(difficulty == Difficulty.Easy ? "85% HP · 80%" : "120% HP · 115%"),
+            "Map preview matches combat multipliers");
+        return true;
+    }
+
+    private static void PlayStarterTurn()
+    {
+        if (!battle.CanPauseBattle || cards.IsUsingCard || EventSystem.current == null) return;
+        var turn = UnityEngine.Object.FindFirstObjectByType<OneCardTurnController>();
+        if (turn == null || !turn.CanUseCard()) return;
+        var enemy = UnityEngine.Object.FindFirstObjectByType<EnemySpawner>()?.GetCurrentEnemyHealth();
+        if (enemy == null || enemy.IsDead) return;
+        var candidate = UnityEngine.Object.FindObjectsByType<CardInputHandler>(FindObjectsSortMode.None)
+            .Where(input => cards.turnManager.CanAfford(input.GetCardUI()?.cardData))
+            .OrderByDescending(input =>
+            {
+                CardData card = input.GetCardUI().cardData;
+                if (card.baseDamage >= enemy.CurrentHP) return 100 - card.cost;
+                return card.baseDamage;
+            })
+            .FirstOrDefault();
+        if (candidate != null)
+        {
+            ExecuteEvents.Execute(candidate.gameObject,
+                new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left },
+                ExecuteEvents.pointerClickHandler);
         }
     }
 

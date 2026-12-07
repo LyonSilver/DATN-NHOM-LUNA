@@ -45,7 +45,8 @@ public class EquippedDeckManager : MonoBehaviour
 
     public bool EquipCard(CardData card)
     {
-        if (card == null)
+        if (card == null || !card.IsOfficialCard || CardInventory.Instance == null ||
+            CardInventory.Instance.GetCardQuantity(card) <= 0)
             return false;
 
         if (IsEquipped(card))
@@ -119,18 +120,27 @@ public class EquippedDeckManager : MonoBehaviour
         if (!save.hasEquippedDeck || save.equippedCardIds == null)
             return;
 
+        equippedCards = ReadSavedDeck(save);
+    }
+
+    public static List<CardData> ReadSavedDeck(_SaveData save)
+    {
+        var deck = new List<CardData>(MaxEquippedCards);
+        if (!save.hasEquippedDeck || save.equippedCardIds == null)
+            return deck;
+
         CardDatabase database = Resources.Load<CardDatabase>("OfficialCardDatabase");
         if (database == null)
-            return;
+            return deck;
 
-        equippedCards.Clear();
         foreach (string id in save.equippedCardIds)
         {
             CardData card = database.GetById(id);
-            if (card != null && !equippedCards.Contains(card))
-                equippedCards.Add(card);
-            if (equippedCards.Count >= MaxEquippedCards) break;
+            if (card != null && card.IsOfficialCard && !deck.Contains(card))
+                deck.Add(card);
+            if (deck.Count >= MaxEquippedCards) break;
         }
+        return deck;
     }
 
     private void SaveDeck()

@@ -29,7 +29,7 @@ public class EnemySpawner : MonoBehaviour
     // SPAWN ENEMY
     // =====================================
 
-    public void SpawnEnemy(int enemyIndex)
+    public void SpawnEnemy(int enemyIndex, Difficulty difficulty = Difficulty.Normal)
     {
         if (enemyPrefabs == null ||
             enemyIndex < 0 ||
@@ -86,6 +86,8 @@ public class EnemySpawner : MonoBehaviour
 
             return;
         }
+
+        health.ConfigureEncounter(difficulty);
 
         // Lấy EnemyAttack.
         EnemyAttack attack =

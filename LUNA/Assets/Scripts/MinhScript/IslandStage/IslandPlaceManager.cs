@@ -37,7 +37,18 @@ public class IslandPlaceManager : MonoBehaviour
         if (previousPlaceButton != null)
             previousPlaceButton.onClick.AddListener(PreviousPlace);
 
-        ShowPlace(1);
+        StageData lastStage = GameSession.CurrentStage;
+        if (IsStageInRegion(lastStage, place3Stages) && IsPlaceUnlocked(3))
+            ShowPlace(3);
+        else if (IsStageInRegion(lastStage, place2Stages) && IsPlaceUnlocked(2))
+            ShowPlace(2);
+        else
+            ShowPlace(1);
+    }
+
+    private static bool IsStageInRegion(StageData stage, StageData[] region)
+    {
+        return stage != null && region != null && System.Array.IndexOf(region, stage) >= 0;
     }
 
     // =====================================
@@ -96,10 +107,10 @@ public class IslandPlaceManager : MonoBehaviour
                 return true;
 
             case 2:
-                return IsPlace1Completed();
+                return place2 != null && IsPlace1Completed();
 
             case 3:
-                return IsPlace1Completed() &&
+                return place3 != null && IsPlace1Completed() &&
                        IsPlace2Completed();
 
             default:

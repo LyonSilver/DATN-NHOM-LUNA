@@ -109,10 +109,12 @@ public class DeckManager : MonoBehaviour
             EquippedDeckManager.Instance;
 
         // Lấy Card đã trang bị từ Inventory.
-        if (useEquippedDeck && equippedDeck != null)
+        if (useEquippedDeck)
         {
             List<CardData> equippedCards =
-                equippedDeck.GetEquippedCards();
+                equippedDeck != null
+                    ? equippedDeck.GetEquippedCards()
+                    : EquippedDeckManager.ReadSavedDeck(_SaveSystem.Load());
 
             List<CardData> validCards =
                 new List<CardData>();

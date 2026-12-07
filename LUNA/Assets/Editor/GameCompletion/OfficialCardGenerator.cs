@@ -397,7 +397,11 @@ public sealed class LunaBuildValidation : IPreprocessBuildWithReport
                 pool = ReadEnemyPool(scenePath, errors);
                 pools.Add(scenePath, pool);
             }
-            if (stage.RoundCount != 2)
+            int firstEnemy = stage.GetEnemyIndex(1);
+            bool elsaFinale = stage.sceneToLoad == "ICE3" && stage.isBossStage && stage.RoundCount == 1 &&
+                firstEnemy >= 0 && firstEnemy < pool.Length && pool[firstEnemy] != null &&
+                pool[firstEnemy].GetComponent<ElsaBossHealth>() != null;
+            if (stage.RoundCount != 2 && !elsaFinale)
                 errors.Add($"{path}: expected two rounds, found {stage.RoundCount}.");
             for (int round = 1; round <= stage.RoundCount; round++)
             {

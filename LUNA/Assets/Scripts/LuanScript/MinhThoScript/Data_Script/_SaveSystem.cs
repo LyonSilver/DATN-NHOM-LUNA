@@ -6,6 +6,10 @@ using UnityEngine;
 public static class _SaveSystem
 {
     const string FileName = "chaoscard_save.json";
+    private static readonly string[] StarterCards =
+    {
+        "fire_flame_slash", "fire_fireball", "earth_binding", "wood_minor_heal"
+    };
     static _SaveData cache;
 
     public static event Action ProfileChanged;
@@ -30,7 +34,30 @@ public static class _SaveSystem
         cache = ReadSave(FilePath) ?? ReadSave(FilePath + ".bak") ?? new _SaveData();
         if (cache.stages == null) cache.stages = new System.Collections.Generic.List<StageProgress>();
         cache.stages.RemoveAll(stage => stage == null || string.IsNullOrEmpty(stage.stageId));
+        InitializeStarterCards(cache);
         return cache;
+    }
+
+    private static void InitializeStarterCards(_SaveData save)
+    {
+        save.cardInventory ??= new System.Collections.Generic.List<SavedCardStack>();
+        save.equippedCardIds ??= new System.Collections.Generic.List<string>();
+        if (!save.hasCardInventory && save.cardInventory.Count == 0)
+        {
+            foreach (string id in StarterCards)
+                save.cardInventory.Add(new SavedCardStack { cardId = id, quantity = 1 });
+        }
+        save.hasCardInventory = true;
+
+        if (!save.hasEquippedDeck && save.equippedCardIds.Count == 0)
+        {
+            foreach (string id in StarterCards)
+            {
+                if (save.cardInventory.Exists(stack => stack != null && stack.cardId == id && stack.quantity > 0))
+                    save.equippedCardIds.Add(id);
+            }
+        }
+        save.hasEquippedDeck = true;
     }
 
     private static _SaveData ReadSave(string path)
@@ -50,7 +77,7 @@ public static class _SaveSystem
 
     public static void Save()
     {
-        if (cache == null) cache = new _SaveData();
+        if (cache == null) Load();
         try
         {
             string json = JsonUtility.ToJson(cache, true);
@@ -90,7 +117,9 @@ public static class _SaveSystem
     public static void Reset()
     {
         cache = new _SaveData();
+        InitializeStarterCards(cache);
         Save();
+        ProfileChanged?.Invoke();
     }
 }
 
@@ -240,6 +269,7 @@ public static class LocalPlayerAccount
             alpha.coin = 246;
             alpha.gem = 7;
             alpha.hasEquippedDeck = true;
+            alpha.equippedCardIds.Clear();
             alpha.equippedCardIds.Add("fire_flame_slash");
             _SaveSystem.ReportStageResult("stage_01", 2, 310);
             Require(!Enter(first.ToUpperInvariant(), password, true, out _), "Duplicate username rejection");
@@ -251,7 +281,8 @@ public static class LocalPlayerAccount
             Require(Enter(second, password, true, out _), "Second account registration");
             _SaveData beta = _SaveSystem.Load();
             Require(_SaveSystem.FilePath != alphaPath && beta.coin == 0 && beta.gem == 0 &&
-                !beta.hasEquippedDeck && !beta.Get("stage_01").cleared, "Independent second save");
+                beta.equippedCardIds.Count == 4 && beta.cardInventory.Count == 4 &&
+                !beta.Get("stage_01").cleared, "Independent second save with starter cards");
             beta.coin = 12;
             SignOut();
 

@@ -9003,7 +9003,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1858073966}
-  - component: {fileID: 1858073967}
   m_Layer: 0
   m_Name: TimingManager
   m_TagString: Untagged
@@ -9026,18 +9025,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1835223893}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1858073967
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1858073965}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a6ad54b6c4c64b24b95803c0cdad5e64, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::TimingManager
 --- !u!1 &1863023176
 GameObject:
   m_ObjectHideFlags: 0
@@ -10091,7 +10078,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2115355556}
-  - component: {fileID: 2115355560}
   - component: {fileID: 2115355559}
   - component: {fileID: 2115355558}
   - component: {fileID: 2115355557}
@@ -10163,18 +10149,6 @@ MonoBehaviour:
   maxScore: 600
   twoStarScore: 200
   threeStarScore: 400
---- !u!114 &2115355560
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2115355555}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 357604b7c2c76b5418d9d7782136614f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BattleDemoController
 --- !u!1 &2121152255
 GameObject:
   m_ObjectHideFlags: 0

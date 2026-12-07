@@ -8,6 +8,7 @@ public class EnemyHealth : MonoBehaviour
     [SerializeField] private int maxHP = 50;
 
     private int currentHP;
+    private float healthMultiplier = 1f;
 
     [Header("Animation")]
     [SerializeField] private Animator animator;
@@ -151,7 +152,7 @@ public class EnemyHealth : MonoBehaviour
         Animator newAnimator)
     {
         // Cập nhật Max HP.
-        maxHP = Mathf.Max(1, newMaxHP);
+        maxHP = ScaleHealth(newMaxHP);
 
         // Hồi đầy HP cho Phase mới.
         currentHP = maxHP;
@@ -172,6 +173,19 @@ public class EnemyHealth : MonoBehaviour
             $"[EnemyHealth] {gameObject.name}" +
             $" | New Phase HP: {currentHP}/{maxHP}"
         );
+    }
+
+    public void ConfigureEncounter(Difficulty difficulty)
+    {
+        healthMultiplier = StageData.EnemyHealthMultiplier(difficulty);
+        maxHP = ScaleHealth(maxHP);
+        currentHP = maxHP;
+    }
+
+    private int ScaleHealth(int health)
+    {
+        float scaled = health * healthMultiplier;
+        return scaled >= int.MaxValue ? int.MaxValue : Mathf.Max(1, Mathf.RoundToInt(scaled));
     }
 
     // =========================================

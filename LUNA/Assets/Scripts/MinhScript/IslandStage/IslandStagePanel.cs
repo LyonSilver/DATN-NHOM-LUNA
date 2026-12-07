@@ -85,7 +85,6 @@ public class IslandStagePanel : MonoBehaviour
         if (selector != null) selector.InputLocked = true;
 
         titleText.text = data.displayName + (data.isBossStage ? "  [BOSS]" : "");
-        descriptionText.text = data.description;
 
         StageProgress p = _SaveSystem.Load().Get(data.stageId);
         bestText.text = p.cleared
@@ -126,6 +125,7 @@ public class IslandStagePanel : MonoBehaviour
         Paint(hardButton, difficulty == Difficulty.Hard);
 
         if (current == null) return;
+        descriptionText.text = current.GetEncounterPreview(difficulty);
         rewardText.text = current.GetRewardPreview(
             difficulty, _SaveSystem.Load().Get(current.stageId).cleared);
     }

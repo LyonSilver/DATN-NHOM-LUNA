@@ -201,8 +201,9 @@ public class CardEffectManager : MonoBehaviour
 
     private void HandleEnemyHealthChanged(EnemyHealth enemy)
     {
-        if (enemy == currentEnemyHealth)
-            UpdateUI();
+        if (enemy != currentEnemyHealth) return;
+        UpdateUI();
+        roundManager?.RefreshBossPhase(enemy);
     }
 
     private void HandleEnemyDied(EnemyHealth enemy)
@@ -850,7 +851,12 @@ public class CardEffectManager : MonoBehaviour
             return;
         }
 
-        ApplyIncomingHit(damage, physical, critical);
+        float multiplier = StageData.EnemyAttackMultiplier(roundManager != null
+            ? roundManager.ActiveDifficulty : Difficulty.Normal);
+        float rawDamage = damage * multiplier;
+        int scaledDamage = rawDamage >= int.MaxValue
+            ? int.MaxValue : Mathf.Max(1, Mathf.RoundToInt(rawDamage));
+        ApplyIncomingHit(scaledDamage, physical, critical);
     }
 
     private void ApplyIncomingHit(int damage, bool physical, bool critical = false)
