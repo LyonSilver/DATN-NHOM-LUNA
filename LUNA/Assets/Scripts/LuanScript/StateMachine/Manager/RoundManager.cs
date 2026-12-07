@@ -33,6 +33,9 @@ public class RoundManager : MonoBehaviour
     [SerializeField] private TMP_Text resultTitleText;
     [SerializeField] private ResultRewardUI resultRewardUI;
 
+    [Header("Mission System")]
+    [SerializeField] private MissionManager missionManager;
+
     // =====================================
     // STAGE DATA
     // =====================================
@@ -506,9 +509,26 @@ public class RoundManager : MonoBehaviour
             safety++;
         }
 
-        int damageTaken = battleStats != null ? battleStats.DamageReceived : 50;
-        BattleScore = Mathf.Clamp(600 - Mathf.Clamp(damageTaken, 0, 200) * 3, 0, 600);
-        EarnedStars = BattleScore >= 450 ? 3 : BattleScore >= 250 ? 2 : 1;
+        // Giữ nguyên hệ thống tính điểm cũ.
+        int damageTaken = battleStats != null
+            ? battleStats.DamageReceived
+            : 50;
+
+        BattleScore = Mathf.Clamp(
+            600 - Mathf.Clamp(damageTaken, 0, 200) * 3,
+            0,
+            600
+        );
+
+        // Tính sao mặc định theo hệ thống cũ.
+        int defaultStars = BattleScore >= 450 ? 3
+                         : BattleScore >= 250 ? 2
+                         : 1;
+
+        // Tính sao theo nhiệm vụ riêng của màn chơi.
+        EarnedStars = missionManager != null
+            ? missionManager.CalculateMissionStars(defaultStars)
+            : defaultStars;
 
         // ReportStageResult đã gọi Save()
         // bên trong _SaveSystem.
