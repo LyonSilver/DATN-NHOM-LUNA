@@ -790,7 +790,7 @@ Transform:
   m_GameObject: {fileID: 198065832}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 4.57, y: -2.94, z: 0}
+  m_LocalPosition: {x: 4.57, y: -1.73, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1900,10 +1900,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpawner
   enemyPrefabs:
-  - {fileID: 3687002692895924181, guid: 17c43c7cc465cbb4d82ba41c1ca1d47f, type: 3}
   - {fileID: 8839468287557606531, guid: ed03638a347d9c940bd13ded9716ab6b, type: 3}
-  - {fileID: 2471050315684363019, guid: af03bb2f28e8d664bace374373315810, type: 3}
-  - {fileID: 2853547406077014698, guid: bc8709076eb88d04a9fee94c067a898a, type: 3}
+  - {fileID: 3687002692895924181, guid: 17c43c7cc465cbb4d82ba41c1ca1d47f, type: 3}
   spawnPoint: {fileID: 198065833}
   cardEffectManager: {fileID: 1978614067}
   spawnOnStart: 0
@@ -1916,7 +1914,7 @@ Transform:
   m_GameObject: {fileID: 605446927}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 5.41, y: -1.2, z: 0}
+  m_LocalPosition: {x: 5.41, y: -1.33, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -5059,6 +5057,7 @@ MonoBehaviour:
   maxHP: 100
   currentHP: 100
   hpImage: {fileID: 1322868862}
+  healthReadout: {fileID: 0}
   fullHP: {fileID: 21300000, guid: c72aadd8c672b824788b1c68634f56b0, type: 3}
   highHP: {fileID: 21300000, guid: 05d17ee75303b5c41b2f326055cd3ede, type: 3}
   midHP: {fileID: 21300000, guid: 6f88b08f8c9d74a438f4da4bb1cc77e9, type: 3}
@@ -5717,7 +5716,7 @@ Transform:
   m_GameObject: {fileID: 1521926257}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 4.57, y: -2.94, z: 0}
+  m_LocalPosition: {x: 4.57, y: -1.73, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -5852,6 +5851,7 @@ MonoBehaviour:
   buffTrigger: 
   attackDuration: 0.8
   buffDuration: 0.7
+  projectileTravelTime: 0.35
 --- !u!4 &1547090086
 Transform:
   m_ObjectHideFlags: 0
@@ -6520,6 +6520,7 @@ MonoBehaviour:
   maxHP: 100
   currentHP: 100
   hpImage: {fileID: 1684799475}
+  healthReadout: {fileID: 0}
   fullHP: {fileID: 21300000, guid: c72aadd8c672b824788b1c68634f56b0, type: 3}
   highHP: {fileID: 21300000, guid: 05d17ee75303b5c41b2f326055cd3ede, type: 3}
   midHP: {fileID: 21300000, guid: 6f88b08f8c9d74a438f4da4bb1cc77e9, type: 3}
@@ -8062,12 +8063,17 @@ MonoBehaviour:
   roundManager: {fileID: 680860183}
   battleStateMachine: {fileID: 722425028}
   battleStats: {fileID: 1576947992}
+  playerStatusController: {fileID: 0}
   playerHPBar: {fileID: 1322868864}
   enemyHPBar: {fileID: 1684799474}
   playerAnimation: {fileID: 1991555750}
   deathAnimationDuration: 1
+  popupHeight: 1.75
+  popupDuration: 0.7
+  showCombatPopups: 1
   cardSkillVFX: {fileID: 1277803866}
   poisonDamagePerTurn: 2
+  multiHitInterval: 0.18
   negativeEffectChance: 30
   negativeEffectDamage: 3
 --- !u!114 &1978614068
@@ -8625,6 +8631,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 4031faa70b2f2904c9ad8e5c50c8f94d, type: 2}
   - {fileID: 11400000, guid: 3696ef5a485a0dd4796e5670f6b468e3, type: 2}
   useEquippedDeck: 1
+  levelWeights: {fileID: 0}
+  metalDrawChance: 0.2
   handLimit: 4
   drawPile:
   - {fileID: 11400000, guid: 0c6ca0636dce3d443b7efaaf95c90a81, type: 2}
@@ -8637,6 +8645,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 820e6d5ae07308d4abbd808aa0997def, type: 2}
   - {fileID: 11400000, guid: 502065cb19b102d4bbcd1aae6e7b7d90, type: 2}
   discardPile: []
+  exhaustedCards: []
 --- !u!4 &2130155747
 Transform:
   m_ObjectHideFlags: 0
@@ -8773,6 +8782,7 @@ MonoBehaviour:
   dashOnNormalAttack: 1
   dashOnSkill: 1
   skipTurnDelay: 0.5
+  cardEffects: {fileID: 0}
 --- !u!114 &2137356746
 MonoBehaviour:
   m_ObjectHideFlags: 0
