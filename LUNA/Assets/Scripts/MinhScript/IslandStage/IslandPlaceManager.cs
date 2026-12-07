@@ -6,9 +6,16 @@ public class IslandPlaceManager : MonoBehaviour
     [Header("Places")]
     [SerializeField] private GameObject place1;
     [SerializeField] private GameObject place2;
+    [SerializeField] private GameObject place3;
 
-    [Header("Stage Data")]
+    [Header("Place 1 Stages")]
     [SerializeField] private StageData[] place1Stages;
+
+    [Header("Place 2 Stages")]
+    [SerializeField] private StageData[] place2Stages;
+
+    [Header("Place 3 Stages")]
+    [SerializeField] private StageData[] place3Stages;
 
     [Header("Navigation Buttons")]
     [SerializeField] private Button nextPlaceButton;
@@ -18,6 +25,10 @@ public class IslandPlaceManager : MonoBehaviour
 
     public int CurrentPlace => currentPlace;
 
+    // =====================================
+    // START
+    // =====================================
+
     private void Start()
     {
         if (nextPlaceButton != null)
@@ -26,25 +37,24 @@ public class IslandPlaceManager : MonoBehaviour
         if (previousPlaceButton != null)
             previousPlaceButton.onClick.AddListener(PreviousPlace);
 
-        StageData lastBattle = GameSession.CurrentStage;
-        bool returningToIce = lastBattle != null && place1Stages != null &&
-            lastBattle.order > place1Stages.Length && IsPlace1Completed();
-        ShowPlace(returningToIce ? 2 : 1);
+        ShowPlace(1);
     }
 
     // =====================================
-    // CHECK PLACE 1 COMPLETED
+    // CHECK STAGE PROGRESS
     // =====================================
 
-    public bool IsPlace1Completed()
+    private bool IsPlaceCompleted(StageData[] stages)
     {
-        if (place1Stages == null ||
-            place1Stages.Length == 0)
+        if (stages == null || stages.Length == 0)
             return false;
 
         _SaveData save = _SaveSystem.Load();
 
-        foreach (StageData stage in place1Stages)
+        if (save == null)
+            return false;
+
+        foreach (StageData stage in stages)
         {
             if (stage == null)
                 return false;
@@ -59,22 +69,64 @@ public class IslandPlaceManager : MonoBehaviour
         return true;
     }
 
+    public bool IsPlace1Completed()
+    {
+        return IsPlaceCompleted(place1Stages);
+    }
+
+    public bool IsPlace2Completed()
+    {
+        return IsPlaceCompleted(place2Stages);
+    }
+
+    public bool IsPlace3Completed()
+    {
+        return IsPlaceCompleted(place3Stages);
+    }
+
+    // =====================================
+    // CHECK PLACE UNLOCK
+    // =====================================
+
+    public bool IsPlaceUnlocked(int placeIndex)
+    {
+        switch (placeIndex)
+        {
+            case 1:
+                return true;
+
+            case 2:
+                return IsPlace1Completed();
+
+            case 3:
+                return IsPlace1Completed() &&
+                       IsPlace2Completed();
+
+            default:
+                return false;
+        }
+    }
+
     // =====================================
     // NEXT PLACE
     // =====================================
 
     public void NextPlace()
     {
-        if (currentPlace != 1)
+        if (currentPlace >= 3)
             return;
 
-        if (!IsPlace1Completed())
+        int nextPlace = currentPlace + 1;
+
+        if (!IsPlaceUnlocked(nextPlace))
         {
-            Debug.Log("Chua hoan thanh Place 1!");
+            Debug.LogWarning(
+                "Chua hoan thanh khu vuc " + currentPlace
+            );
+
             return;
         }
-
-        ShowPlace(2);
+ShowPlace(nextPlace);
     }
 
     // =====================================
@@ -83,15 +135,50 @@ public class IslandPlaceManager : MonoBehaviour
 
     public void PreviousPlace()
     {
-        ShowPlace(1);
+        if (currentPlace <= 1)
+            return;
+
+        ShowPlace(currentPlace - 1);
     }
 
     // =====================================
     // SHOW PLACE
     // =====================================
 
-    private void ShowPlace(int index)
+    public void ShowPlace(int index)
     {
+        if (index < 1 || index > 3)
+            return;
+
+        if (!IsPlaceUnlocked(index))
+            return;
+
+        GameObject targetPlace = null;
+
+        switch (index)
+        {
+            case 1:
+                targetPlace = place1;
+                break;
+
+            case 2:
+                targetPlace = place2;
+                break;
+
+            case 3:
+                targetPlace = place3;
+                break;
+        }
+
+        if (targetPlace == null)
+        {
+            Debug.LogWarning(
+                "Place " + index + " chua duoc gan!"
+            );
+
+            return;
+        }
+
         currentPlace = index;
 
         if (place1 != null)
@@ -100,32 +187,64 @@ public class IslandPlaceManager : MonoBehaviour
         if (place2 != null)
             place2.SetActive(index == 2);
 
+        if (place3 != null)
+            place3.SetActive(index == 3);
+
         RefreshButtons();
 
-        Debug.Log("Current Place: " + currentPlace);
+        Debug.Log(
+            "[IslandPlaceManager] Current Place: "
+            + currentPlace
+        );
     }
 
     // =====================================
-    // UPDATE BUTTONS
+    // REFRESH BUTTONS
     // =====================================
 
     public void RefreshButtons()
     {
+        bool canGoNext =
+            currentPlace < 3 &&
+            IsPlaceUnlocked(currentPlace + 1);
+
+        bool canGoPrevious = currentPlace > 1;
+
         if (nextPlaceButton != null)
         {
-            nextPlaceButton.gameObject.SetActive(
-                currentPlace == 1 &&
-                IsPlace1Completed()
-            );
+            nextPlaceButton.gameObject.SetActive(canGoNext);
+            nextPlaceButton.interactable = canGoNext;
         }
 
         if (previousPlaceButton != null)
         {
             previousPlaceButton.gameObject.SetActive(
-                currentPlace == 2
+                canGoPrevious
             );
+
+            previousPlaceButton.interactable =
+                canGoPrevious;
         }
     }
+
+    // =====================================
+    // DEBUG
+    // =====================================
+
+    [ContextMenu("Check Place Progress")]
+    public void DebugPlaceProgress()
+    {
+        Debug.Log("Place 1 Completed: " + IsPlace1Completed());
+        Debug.Log("Place 2 Completed: " + IsPlace2Completed());
+        Debug.Log("Place 3 Completed: " + IsPlace3Completed());
+
+        Debug.Log("Place 2 Unlocked: " + IsPlaceUnlocked(2));
+        Debug.Log("Place 3 Unlocked: " + IsPlaceUnlocked(3));
+    }
+
+    // =====================================
+    // CLEANUP
+    // =====================================
 
     private void OnDestroy()
     {
@@ -133,6 +252,6 @@ public class IslandPlaceManager : MonoBehaviour
             nextPlaceButton.onClick.RemoveListener(NextPlace);
 
         if (previousPlaceButton != null)
-            previousPlaceButton.onClick.RemoveListener(PreviousPlace);
+previousPlaceButton.onClick.RemoveListener(PreviousPlace);
     }
 }
