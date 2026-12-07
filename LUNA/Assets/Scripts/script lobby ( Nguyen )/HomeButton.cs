@@ -1,9 +1,11 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.Events;
+using UnityEngine.UI;
 using System.Collections;
 
-public class HomeButton : MonoBehaviour, IPointerClickHandler, IPointerDownHandler, IPointerUpHandler
+[RequireComponent(typeof(Button))]
+public class HomeButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
 {
     [Header("Menu")]
     public RadialMenuController menuController;
@@ -21,11 +23,15 @@ public class HomeButton : MonoBehaviour, IPointerClickHandler, IPointerDownHandl
     private bool canClick = true;
     private Vector3 originalScale;
     private Coroutine scaleRoutine;
+    private Button button;
 
     void Awake()
     {
         originalScale = transform.localScale;
+        button = GetComponent<Button>();
     }
+
+    private void OnEnable() => button.onClick.AddListener(Activate);
 
     public void OnPointerDown(PointerEventData eventData)
     {
@@ -39,9 +45,8 @@ public class HomeButton : MonoBehaviour, IPointerClickHandler, IPointerDownHandl
         AnimateScale(originalScale);
     }
 
-    public void OnPointerClick(PointerEventData eventData)
+    private void Activate()
     {
-        if (eventData.button != PointerEventData.InputButton.Left) return;
         if (!canClick) return;
 
         canClick = false;
@@ -73,6 +78,9 @@ public class HomeButton : MonoBehaviour, IPointerClickHandler, IPointerDownHandl
 
     void OnDisable()
     {
+        button.onClick.RemoveListener(Activate);
+        CancelInvoke(nameof(Unlock));
+        canClick = true;
         if (scaleRoutine != null) StopCoroutine(scaleRoutine);
         transform.localScale = originalScale;
     }

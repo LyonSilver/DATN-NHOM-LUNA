@@ -106,7 +106,7 @@ public class CardManager : MonoBehaviour
             this
         );
 
-        if (clickedCard == null || !CanUseCard())
+        if (clickedCard == null || Time.timeScale <= 0f || !CanUseCard())
             return;
 
         CardUI cardUI = clickedCard.GetCardUI();

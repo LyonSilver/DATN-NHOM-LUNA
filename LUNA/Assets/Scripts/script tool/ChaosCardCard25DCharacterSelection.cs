@@ -60,13 +60,15 @@ public class ChaosCard25DCharacterSelection : MonoBehaviour
     private Sprite wardrobeBackground;
     private Sprite wardrobeCharacter;
     private Sprite pyromancerPreview;
+    private Sprite warriorPreview;
 
-    public void ShowStandaloneWardrobe(Sprite background, Sprite character, Sprite pyromancer)
+    public void ShowStandaloneWardrobe(Sprite background, Sprite character, Sprite pyromancer, Sprite warrior)
     {
         standaloneWardrobe = true;
         wardrobeBackground = background;
         wardrobeCharacter = character;
         pyromancerPreview = pyromancer;
+        warriorPreview = warrior;
         backSceneName = "ChaosCardLobbyScene";
     }
 
@@ -194,6 +196,8 @@ public class ChaosCard25DCharacterSelection : MonoBehaviour
             baseHero != null ? (baseHero.fullArtwork != null ? baseHero.fullArtwork : baseHero.portrait) : null;
         if (skin.Id == "pyromancer" && pyromancerPreview != null)
             skinPreview.sprite = pyromancerPreview;
+        if (skin.Id == "warrior" && warriorPreview != null)
+            skinPreview.sprite = warriorPreview;
         skinPreview.enabled = skinPreview.sprite != null;
         skinPreview.color = skin.Tint;
         string state = equipped ? "Equipped" : owned ? "Owned" : $"Level {skin.MinimumLevel}   •   {skin.Price:N0} Coin";

@@ -827,6 +827,7 @@ public class CardEffectManager : MonoBehaviour
 
         ShowCombatPopup(currentEnemyHealth, $"-{actualDamage}", new Color32(255, 155, 100, 255));
         currentEnemyHealth.TakeDamage(damage);
+        BattlePauseView.Impact(0.075f);
 
         UpdateUI();
     }
@@ -929,6 +930,7 @@ public class CardEffectManager : MonoBehaviour
         ShowCombatPopup(playerAnimation, hitText,
             critical ? new Color32(255, 214, 105, 255) : new Color32(255, 130, 150, 255));
         playerHP = nextHP;
+        BattlePauseView.Impact(critical ? 0.16f : 0.09f);
 
         // Ghi Damage Received.
         if (battleStats != null)

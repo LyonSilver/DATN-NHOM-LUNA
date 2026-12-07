@@ -21,6 +21,20 @@
 
 ## Điểm tiếp tục
 
+- Unity Play Mode dùng nút thẻ Duo Slash với Warrior. Bài thử thấy sprite Dash Attack, VFX, trừ 4 Mana và chuyển lượt. Unity log ghi hai hit 16 sát thương đưa Qua từ 50 còn 18 HP. Ca Wardrobe/Death và chiến dịch tiếp tục pass. Skill dùng bộ frame Dash Attack có sẵn trong gói Warrior.
+
+- Unity Play Mode đã chạy sát thương chí tử trên Warrior ở ICE1 sau khi Retry. QA ghi nhận sprite từ chuỗi Death, đến frame Warrior_Death_11 trước khi kiểm tra panel Defeat, rồi nút Home trở về vùng băng. Đây là kiểm tra runtime qua CardEffectManager; còn cần đánh giá animation Skill riêng và lượt chơi tự nhiên.
+
+- Thêm Warrior vào Wardrobe ở Level 3, giá 350 Coin. Bộ Warrior có license cho sử dụng trong sản phẩm cá nhân và thương mại, cấm phân phối lại asset riêng. Nối Idle/Attack/Hurt và dựng Death từ 11 frame có sẵn. QA Play Mode xác nhận ảnh preview, mua/trang bị, giữ quyền sở hữu sau reload và đúng sprite/Animator trong LV3. Đã nhìn Game View sau khi chỉnh tỷ lệ 33 frame. Skill dùng chung clip Attack. Death chưa kiểm thử trực quan.
+
+- Run Isolated Campaign QA mở Wardrobe với hồ sơ tạm Level 6 và 400 Coin. Dùng nút Previous Skin để xem ảnh riêng của Pyromancer, mua/trang bị 300 Coin, nạp lại còn 100 Coin và xác nhận nút trang bị không mua lần hai. Back to Lobby trả về sảnh, sau đó QA tải LV3 và xác nhận animator override lẫn sprite Pyromancer. Luồng chiến dịch/thẻ tiếp tục chạy đạt. Bài thử bắt đầu trực tiếp ở Wardrobe, chưa xác minh lại click từ sảnh trong lần này.
+
+- Kiểm thử lại Pause trên cả sáu đảo ở Game View 16:9 và 16:10. Bài thử kiểm tra khung Settings nằm trong màn hình, xác nhận đòn trúng ở LV1 chỉ rung camera khi bật, và camera tự trở về vị trí chuẩn. Pause trả focus sau Continue và dùng chế độ Expand để giữ toàn bộ khung ở tỷ lệ hẹp. Mức âm lượng cảm nhận vẫn chưa được nghe trực tiếp.
+
+- Unity Play Mode Run Pause QA pass toàn bộ LV1–LV3 và ICE1–ICE3. Mở Settings giữ Time.timeScale = 0, Music/SFX điều chỉnh độc lập hai AudioSource, Camera Shake đổi trạng thái lưu, Continue giữ vòng/HP/tay bài, hủy Exit quay về Pause và xác nhận Exit tải bản đồ. Bài thử khôi phục PlayerPrefs. Đã sửa khóa input trong lúc đổi scene để click không bị mất. Còn cần nghe trực tiếp mức âm lượng, kiểm tra biên độ rung qua đòn đánh và các tỷ lệ màn hình.
+
+- Ưu tiên Pause: sáu scene chiến đấu có nút Pause nối bốn scene BattlePause, BattlePauseContinue, BattlePauseSettings và BattlePauseExit. Play Mode LV3 đã mở Settings, đổi và trả lại Camera Shake, Continue giữ nguyên vòng và tay bài, Exit tải SelectMap1(n). Đã nhập lại cấu hình âm thanh riêng cho Music/SFX và Unity biên dịch thành công. Cần đối chiếu âm lượng runtime, kiểm tra lại các nút trên những đảo còn lại và nhiều tỷ lệ màn hình.
+
 - Unity Play Mode xác nhận Stone Shield tạo hiệu ứng, hấp thụ sát thương trước HP và tắt hiệu ứng khi vỡ. Minor Heal hồi HP đã mất và tạo hào quang. Hai ca gọi trực tiếp bộ xử lý hiệu ứng, chưa đi từ thao tác bấm hai thẻ hoặc đánh giá hình ảnh các thẻ hỗ trợ còn lại.
 
 - Đã gán lại 14 cấu hình VFX thẻ bằng asset có sẵn. 20/20 thẻ có prefab hiệu ứng. Unity Play Mode xác nhận hiệu ứng Flame Slash được tạo trong lượt đánh và QA chiến dịch vẫn pass. Cần đánh giá hình ảnh, kích thước và thời điểm của từng VFX đã đổi trong Game View.

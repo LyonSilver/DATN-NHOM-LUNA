@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -25,6 +26,12 @@ internal static class CampaignPlayModeQA
     private static int startingMana;
     private static int manaAfterPayment;
     private static bool sawCardVfx;
+    private static bool sawWarriorSkill;
+    private static bool sawWarriorDeathStart;
+    private static bool sawWarriorDeathFinish;
+    private static SpriteRenderer warriorRenderer;
+    private const int WardrobeBudget = 400;
+    private static int coinsAfterWardrobe;
 
     static CampaignPlayModeQA()
     {
@@ -37,7 +44,7 @@ internal static class CampaignPlayModeQA
         if (EditorApplication.isPlayingOrWillChangePlaymode ||
             !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
             return;
-        EditorSceneManager.OpenScene("Assets/Scenes/LV3.unity");
+        EditorSceneManager.OpenScene("Assets/Scenes/ChaosCardLobbyScene.unity");
         SessionState.SetBool(Running, true);
         EditorApplication.isPlaying = true;
     }
@@ -57,9 +64,10 @@ internal static class CampaignPlayModeQA
                 SaveRoot.SetValue(null, scratch);
                 _SaveData save = _SaveSystem.ReloadFromDisk();
                 save.playerLevel = 6;
+                save.coin = WardrobeBudget;
                 _SaveSystem.ReportStageResult("stage_01", 2, 350);
                 _SaveSystem.ReportStageResult("stage_02", 2, 350);
-                step = 0;
+                step = 20;
                 resultVisibleUntil = 0;
                 deadline = EditorApplication.timeSinceStartup + 45;
                 EditorApplication.update += Tick;
@@ -103,7 +111,7 @@ internal static class CampaignPlayModeQA
                     if (battle == null || battle.CurrentRound != 1) return;
                     cards = UnityEngine.Object.FindFirstObjectByType<CardManager>();
                     attackCard = AssetDatabase.LoadAssetAtPath<CardData>(
-                        "Assets/ScriptableObjects/Generated/CardData_fire_flame_slash.asset");
+                        "Assets/ScriptableObjects/Generated/CardData_fire_duo_slash.asset");
                     Require(cards != null && attackCard != null, "Battle card and manager are available");
                     var deck = new SerializedObject(cards.deckManager);
                     deck.FindProperty("useEquippedDeck").boolValue = false;
@@ -122,7 +130,7 @@ internal static class CampaignPlayModeQA
                     if (!_SaveSystem.Load().Get("stage_03").cleared) return;
                     _SaveData victory = _SaveSystem.ReloadFromDisk();
                     Require(victory.Get("stage_03").bestStars == 3 && victory.battlesWon == 1 &&
-                        victory.coin == battle.ActiveStage.GetRewardCoin(battle.ActiveDifficulty) &&
+                        victory.coin == coinsAfterWardrobe + battle.ActiveStage.GetRewardCoin(battle.ActiveDifficulty) &&
                         victory.gem == battle.ActiveStage.GetFirstClearGem(), "Victory persists stars and rewards");
                     if (!CheckResultAndClick(true, "nextButton")) return;
                     step++;
@@ -155,13 +163,30 @@ internal static class CampaignPlayModeQA
                 case 5:
                     var retry = UnityEngine.Object.FindFirstObjectByType<RoundManager>();
                     if (retry == null || retry == battle || retry.CurrentRound != 1) return;
-                    if (resultVisibleUntil == 0)
+                    Require(!retry.BattleFinished, "Retry starts a fresh battle");
+                    battle = retry;
+                    var warrior = UnityEngine.Object.FindFirstObjectByType<PlayerAnimationController>();
+                    Require(warrior != null, "Retry has a player animation controller");
+                    warriorRenderer = warrior.GetComponentInChildren<SpriteRenderer>();
+                    Require(warriorRenderer != null, "Retry has a player sprite renderer");
+                    sawWarriorDeathStart = sawWarriorDeathFinish = false;
+                    UnityEngine.Object.FindFirstObjectByType<CardEffectManager>().TakeAttackDamage(int.MaxValue, false);
+                    Require(!battle.BattleFinished, "Lethal damage waits for the death animation");
+                    step = 25;
+                    break;
+                case 25:
+                    string frame = warriorRenderer.sprite != null ? warriorRenderer.sprite.name : "";
+                    if (frame.StartsWith("Warrior_Death_", StringComparison.Ordinal))
                     {
-                        Require(!retry.BattleFinished, "Retry starts a fresh battle");
-                        retry.PlayerDefeated();
+                        sawWarriorDeathStart = true;
+                        sawWarriorDeathFinish |= frame == "Warrior_Death_11";
                     }
+                    if (!battle.BattleFinished) return;
+                    Require(sawWarriorDeathStart && sawWarriorDeathFinish,
+                        "Warrior reaches the final death frame before the defeat result");
                     if (!CheckResultAndClick(false, "homeButton")) return;
-                    step++;
+                    Debug.Log("[LUNA Campaign QA] Warrior played through the final Death frame before Defeat.");
+                    step = 6;
                     break;
                 case 6:
                     var returnMap = UnityEngine.Object.FindFirstObjectByType<IslandPlaceManager>();
@@ -184,6 +209,7 @@ internal static class CampaignPlayModeQA
                     mana.RecoverEnergy(startingMana);
                     manaAfterPayment = startingMana;
                     sawCardVfx = false;
+                    sawWarriorSkill = false;
                     mana.OnEnergyChanged += () => manaAfterPayment = Math.Min(manaAfterPayment, mana.CurrentEnergy);
                     ExecuteEvents.Execute(handCard.gameObject, click, ExecuteEvents.pointerClickHandler);
                     Require(cards.IsUsingCard, "Affordable card click starts the action");
@@ -191,12 +217,15 @@ internal static class CampaignPlayModeQA
                     break;
                 case 8:
                     sawCardVfx |= GameObject.Find(attackCard.vfxPrefab.name + "_Runtime") != null;
+                    sawWarriorSkill |= warriorRenderer.sprite != null &&
+                        warriorRenderer.sprite.name.StartsWith("Warrior_Dash-Attack_", StringComparison.Ordinal);
                     if (!cards.battleStateMachine.IsEnemyTurn()) return;
                     EnemyHealth enemy = UnityEngine.Object.FindFirstObjectByType<EnemySpawner>().GetCurrentEnemyHealth();
                     Require(enemy.CurrentHP < enemy.MaxHP && cards.deckManager.discardPile.Contains(attackCard),
                         "Attack damages the enemy and goes to the discard pile");
                     Require(manaAfterPayment == startingMana - attackCard.cost, "The card charges its mana cost once");
                     Require(sawCardVfx, "The card spawns its authored effect during the action");
+                    Require(sawWarriorSkill, "Duo Slash plays Warrior's Skill sprites");
                     step = 9;
                     break;
                 case 9:
@@ -206,12 +235,68 @@ internal static class CampaignPlayModeQA
                     Require(!_SaveSystem.Load().Get("stage_03").cleared, "Round one grants no clear");
                     step = 1;
                     break;
+                case 20:
+                    var home = UnityEngine.Object.FindFirstObjectByType<HomeButton>();
+                    Require(home != null && EventSystem.current != null, "Lobby has a Home button and EventSystem");
+                    Require(ClickWardrobeButton(home.name), "Lobby Home is interactable");
+                    step = 24;
+                    break;
+                case 24:
+                    if (!ClickWardrobeButton("Btn_Collection")) return;
+                    step = 21;
+                    break;
+                case 21:
+                    if (SceneManager.GetActiveScene().name != "Wardrobe") return;
+                    if (!ClickWardrobeButton("Previous Skin")) return;
+                    var preview = GameObject.Find("Skin Preview")?.GetComponent<Image>();
+                    Require(preview != null && preview.sprite != null &&
+                        AssetDatabase.GetAssetPath(preview.sprite).Contains("Pyromancer"), "Pyromancer uses its own preview");
+                    Require(ClickWardrobeButton("Previous Skin") && preview.sprite != null &&
+                        AssetDatabase.GetAssetPath(preview.sprite).Contains("/Warrior/"), "Warrior uses its own preview");
+                    Require(ClickWardrobeButton("Equip Skin"), "Warrior can be bought from Wardrobe");
+                    _SaveData equipped = _SaveSystem.ReloadFromDisk();
+                    coinsAfterWardrobe = WardrobeBudget - PlayerSkinCatalog.Get("warrior").Price;
+                    Require(equipped.coin == coinsAfterWardrobe && equipped.equippedSkinId == "warrior" &&
+                        equipped.ownedSkinIds.Contains("warrior"), "Purchase, equip and ownership persist");
+                    Require(!ClickWardrobeButton("Equip Skin"), "Equipped skin cannot charge again");
+                    Require(ClickWardrobeButton("Back to Lobby"), "Wardrobe Back is available");
+                    step++;
+                    break;
+                case 22:
+                    if (SceneManager.GetActiveScene().name != "ChaosCardLobbyScene") return;
+                    SceneManager.LoadScene("LV3");
+                    step++;
+                    break;
+                case 23:
+                    if (SceneManager.GetActiveScene().name != "LV3") return;
+                    var player = UnityEngine.Object.FindFirstObjectByType<PlayerAnimationController>();
+                    if (player == null) return;
+                    var animator = player.GetComponentInChildren<Animator>();
+                    var sprite = player.GetComponentInChildren<SpriteRenderer>();
+                    Require(animator != null && animator.runtimeAnimatorController is AnimatorOverrideController &&
+                        animator.runtimeAnimatorController.name == "Warrior", "Battle equips the Warrior controller");
+                    if (sprite == null || sprite.sprite == null ||
+                        !AssetDatabase.GetAssetPath(sprite.sprite).Contains("/Warrior/")) return;
+                    warriorRenderer = sprite;
+                    Require(sprite.bounds.size.y >= 3f && sprite.bounds.size.y <= 6f,
+                        "Warrior sprite is sized for the battle stage");
+                    Debug.Log("[LUNA Campaign QA] Passed Warrior preview, purchase, reload and Battle sprite.");
+                    step = 0;
+                    break;
             }
         }
         catch (Exception error)
         {
             Abort(error);
         }
+    }
+
+    private static bool ClickWardrobeButton(string name)
+    {
+        Button button = GameObject.Find(name)?.GetComponent<Button>();
+        if (button == null || !button.IsInteractable()) return false;
+        button.onClick.Invoke();
+        return true;
     }
 
     private static void CheckSupportCards(CardEffectManager effects)
@@ -272,6 +357,255 @@ internal static class CampaignPlayModeQA
     {
         Debug.LogError("[LUNA Campaign QA] " + error);
         EditorApplication.isPlaying = false;
+    }
+}
+[InitializeOnLoad]
+internal static class BattlePausePlayModeQA
+{
+    private const string Running = "LUNA.PauseQA";
+    private const string Prefs = "FantasySettings.";
+    private static readonly string[] Arenas = { "LV1", "LV2", "LV3", "ICE1", "ICE2", "ICE3" };
+    private static int arena, step;
+    private static double deadline;
+    private static RoundManager battle;
+    private static int round, hp;
+    private static CardData[] hand;
+    private static bool wasMuted;
+    private static Camera shakeCamera;
+    private static Matrix4x4 cameraAtRest;
+    private static int originalShake;
+    private static double shakeCheckUntil;
+
+    static BattlePausePlayModeQA()
+    {
+        EditorApplication.playModeStateChanged += OnPlayMode;
+    }
+
+    [MenuItem("Chaos Card/Game Completion/Run Pause QA")]
+    private static void Run()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode ||
+            !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        foreach (string key in new[] { "Music", "SFX", "Shake" })
+        {
+            SessionState.SetBool(Running + key, PlayerPrefs.HasKey(Prefs + key));
+            SessionState.SetFloat(Running + key, key == "Shake"
+                ? PlayerPrefs.GetInt(Prefs + key, 1) : PlayerPrefs.GetFloat(Prefs + key, 0.8f));
+        }
+        EditorSceneManager.OpenScene("Assets/Scenes/LV1.unity");
+        SessionState.SetBool(Running, true);
+        EditorApplication.isPlaying = true;
+    }
+
+    private static void OnPlayMode(PlayModeStateChange change)
+    {
+        if (!SessionState.GetBool(Running, false)) return;
+        if (change == PlayModeStateChange.EnteredPlayMode)
+        {
+            wasMuted = AudioListener.pause;
+            AudioListener.pause = false;
+            arena = step = 0;
+            deadline = EditorApplication.timeSinceStartup + 75;
+            EditorApplication.update += Tick;
+        }
+        else if (change == PlayModeStateChange.ExitingPlayMode)
+        {
+            EditorApplication.update -= Tick;
+            AudioListener.pause = wasMuted;
+        }
+        else if (change == PlayModeStateChange.EnteredEditMode)
+        {
+            foreach (string key in new[] { "Music", "SFX", "Shake" })
+            {
+                if (!SessionState.GetBool(Running + key, false)) PlayerPrefs.DeleteKey(Prefs + key);
+                else if (key == "Shake") PlayerPrefs.SetInt(Prefs + key, (int)SessionState.GetFloat(Running + key, 1f));
+                else PlayerPrefs.SetFloat(Prefs + key, SessionState.GetFloat(Running + key, 0.8f));
+            }
+            PlayerPrefs.Save();
+            SessionState.EraseBool(Running);
+        }
+    }
+
+    private static void Tick()
+    {
+        try
+        {
+            if (EditorApplication.timeSinceStartup > deadline)
+                throw new InvalidOperationException($"Timeout in {Arenas[arena]}, step {step}");
+            switch (step)
+            {
+                case 0:
+                    if (SceneManager.GetActiveScene().name != Arenas[arena]) return;
+                    battle = UnityEngine.Object.FindFirstObjectByType<RoundManager>();
+                    var pause = FindControl<Button>(Arenas[arena], "PauseGame");
+                    if (battle == null || !battle.CanPauseBattle || pause == null || !pause.IsInteractable()) return;
+                    if (arena == 0)
+                    {
+                        shakeCamera = Camera.main;
+                        Check(shakeCamera != null, "Battle camera is present");
+                        cameraAtRest = shakeCamera.worldToCameraMatrix;
+                        originalShake = PlayerPrefs.GetInt(Prefs + "Shake", 1);
+                        PlayerPrefs.SetInt(Prefs + "Shake", 0);
+                        UnityEngine.Object.FindFirstObjectByType<CardEffectManager>().TakeAttackDamage(1, false);
+                        shakeCheckUntil = EditorApplication.timeSinceStartup + 0.2;
+                        step = 10;
+                        return;
+                    }
+                    step = 12;
+                    break;
+                case 12:
+                    round = battle.CurrentRound;
+                    hp = UnityEngine.Object.FindFirstObjectByType<CardEffectManager>().GetPlayerHP();
+                    hand = UnityEngine.Object.FindFirstObjectByType<DeckManager>().hand.ToArray();
+                    if (!Click(Arenas[arena], "PauseGame")) return;
+                    step = 1;
+                    break;
+                case 1:
+                    if (!Click("BattlePause", "Settings")) return;
+                    Check(Time.timeScale == 0f, "A pause overlay stops battle time");
+                    step++;
+                    break;
+                case 2:
+                    var back = FindControl<Button>("BattlePauseSettings", "Back to pause");
+                    if (back == null || !back.IsInteractable() || SceneManager.GetSceneByName("BattlePause").isLoaded) return;
+                    CheckSettings();
+                    back.onClick.Invoke();
+                    step++;
+                    break;
+                case 3:
+                    if (SceneManager.GetSceneByName("BattlePauseSettings").isLoaded ||
+                        !Click("BattlePause", "Continue")) return;
+                    step++;
+                    break;
+                case 4:
+                    if (Time.timeScale <= 0f) return;
+                    Check(SceneManager.GetActiveScene().name == Arenas[arena] &&
+                        battle.CurrentRound == round &&
+                        UnityEngine.Object.FindFirstObjectByType<CardEffectManager>().GetPlayerHP() == hp &&
+                        UnityEngine.Object.FindFirstObjectByType<DeckManager>().hand.SequenceEqual(hand),
+                        "Continue preserves arena, round, HP and hand");
+                    if (!Click(Arenas[arena], "PauseGame")) return;
+                    step++;
+                    break;
+                case 5:
+                    if (!Click("BattlePause", "Exit")) return;
+                    step++;
+                    break;
+                case 6:
+                    if (SceneManager.GetSceneByName("BattlePause").isLoaded ||
+                        !Click("BattlePauseExit", "Stay in battle")) return;
+                    step++;
+                    break;
+                case 7:
+                    if (SceneManager.GetSceneByName("BattlePauseExit").isLoaded ||
+                        !Click("BattlePause", "Exit")) return;
+                    step++;
+                    break;
+                case 8:
+                    if (SceneManager.GetSceneByName("BattlePause").isLoaded ||
+                        !Click("BattlePauseExit", "Exit to map")) return;
+                    step++;
+                    break;
+                case 9:
+                    if (SceneManager.GetActiveScene().name != "SelectMap1(n)") return;
+                    Check(!SceneManager.GetSceneByName(Arenas[arena]).isLoaded && Time.timeScale > 0f,
+                        "Exit unloads the battle and restores gameplay time");
+                    Debug.Log($"[LUNA Pause QA] {Arenas[arena]} passed Settings, Continue, cancel and Exit.");
+                    if (++arena == Arenas.Length)
+                    {
+                        Debug.Log("[LUNA Pause QA] Passed all six arenas.");
+                        EditorApplication.isPlaying = false;
+                        return;
+                    }
+                    GameSession.CurrentStage = null;
+                    SceneManager.LoadScene(Arenas[arena]);
+                    step = 0;
+                    break;
+                case 10:
+                    Check(shakeCamera.worldToCameraMatrix == cameraAtRest, "Damage does not shake with the setting off");
+                    if (EditorApplication.timeSinceStartup < shakeCheckUntil) return;
+                    PlayerPrefs.SetInt(Prefs + "Shake", 1);
+                    UnityEngine.Object.FindFirstObjectByType<CardEffectManager>().TakeAttackDamage(1, false);
+                    shakeCheckUntil = EditorApplication.timeSinceStartup + 1;
+                    step = 11;
+                    break;
+                case 11:
+                    if (shakeCamera.worldToCameraMatrix == cameraAtRest)
+                    {
+                        Check(EditorApplication.timeSinceStartup < shakeCheckUntil, "Damage shakes with the setting on");
+                        return;
+                    }
+                    step = 13;
+                    break;
+                case 13:
+                    if (shakeCamera.worldToCameraMatrix != cameraAtRest) return;
+                    PlayerPrefs.SetInt(Prefs + "Shake", originalShake);
+                    Debug.Log("[LUNA Pause QA] Incoming damage respects Camera Shake and restores the camera.");
+                    step = 12;
+                    break;
+            }
+        }
+        catch (Exception error)
+        {
+            Debug.LogError("[LUNA Pause QA] " + error);
+            EditorApplication.isPlaying = false;
+        }
+    }
+
+    private static void CheckSettings()
+    {
+        Slider music = FindControl<Slider>("BattlePauseSettings", "Music volume");
+        Slider sfx = FindControl<Slider>("BattlePauseSettings", "SFX volume");
+        RectTransform frame = music != null ? music.transform.parent as RectTransform : null;
+        Check(frame != null, "Settings frame is available");
+        var corners = new Vector3[4];
+        frame.GetWorldCorners(corners);
+        Check(corners[0].x >= 0 && corners[0].y >= 0 &&
+            corners[2].x <= Screen.width && corners[2].y <= Screen.height,
+            "Settings fits the active Game View");
+        AudioSource[] sources = battle.GetComponents<AudioSource>();
+        AudioSource track = Array.Find(sources, source => source.loop && source.clip != null);
+        AudioSource effects = Array.Find(sources, source => !source.loop);
+        Check(music != null && sfx != null && track != null && effects != null && track.isPlaying,
+            $"Audio setup: musicSlider={music != null}, sfxSlider={sfx != null}, " +
+            $"track={track != null}, effects={effects != null}, playing={track != null && track.isPlaying}, " +
+            $"listenerMuted={AudioListener.pause}");
+        music.value = 1f;
+        sfx.value = 1f;
+        float trackBase = track.volume, effectsBase = effects.volume;
+        music.value = 0.25f;
+        Check(Mathf.Approximately(track.volume, trackBase * 0.25f) && Mathf.Approximately(effects.volume, effectsBase),
+            "Music adjusts only the soundtrack");
+        sfx.value = 0.4f;
+        Check(Mathf.Approximately(effects.volume, effectsBase * 0.4f) && Mathf.Approximately(track.volume, trackBase * 0.25f),
+            "SFX adjusts only the effects channel");
+        int oldShake = PlayerPrefs.GetInt(Prefs + "Shake", 1);
+        Check(Click("BattlePauseSettings", "Camera Shake") &&
+            PlayerPrefs.GetInt(Prefs + "Shake", 1) != oldShake, "Shake toggle updates preference");
+        Check(Click("BattlePauseSettings", "Camera Shake"), "Shake can be restored");
+    }
+
+    private static bool Click(string scene, string name)
+    {
+        Button button = FindControl<Button>(scene, name);
+        if (button == null || !button.IsInteractable()) return false;
+        button.onClick.Invoke();
+        return true;
+    }
+
+    private static T FindControl<T>(string sceneName, string name) where T : Selectable
+    {
+        Scene scene = SceneManager.GetSceneByName(sceneName);
+        if (!scene.isLoaded) return null;
+        foreach (GameObject root in scene.GetRootGameObjects())
+        foreach (T control in root.GetComponentsInChildren<T>())
+            if (control.name == name) return control;
+        return null;
+    }
+
+    private static void Check(bool condition, string scenario)
+    {
+        if (!condition) throw new InvalidOperationException(scenario);
     }
 }
 #endif

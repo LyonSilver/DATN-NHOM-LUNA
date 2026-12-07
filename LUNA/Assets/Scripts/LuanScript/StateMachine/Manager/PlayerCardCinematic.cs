@@ -340,10 +340,7 @@
                 yield break;
 
             Vector3 start = player.position + card.spawnOffset + Vector3.up;
-            if (!string.IsNullOrEmpty(card.animationTrigger))
-                SetTriggerIfExists(card.animationTrigger);
-            else
-                PlayAttackAnimation();
+            PlayCardAttackAnimation(card);
 
             GameObject visual = card.projectilePrefab != null
                 ? Instantiate(card.projectilePrefab, start, Quaternion.identity)
@@ -452,7 +449,7 @@
             // 2. ATTACK ANIMATION
             // =====================================
 
-            PlayAttackAnimation();
+            PlayCardAttackAnimation(card);
 
             // =====================================
             // 3. EXECUTE CARD EFFECT
@@ -533,6 +530,14 @@
         // =====================================
         // ATTACK ANIMATION
         // =====================================
+
+        private void PlayCardAttackAnimation(CardData card)
+        {
+            if (HasParameter(card.animationTrigger, AnimatorControllerParameterType.Trigger))
+                playerAnimator.SetTrigger(card.animationTrigger);
+            else
+                PlayAttackAnimation();
+        }
 
         private void PlayAttackAnimation()
         {
