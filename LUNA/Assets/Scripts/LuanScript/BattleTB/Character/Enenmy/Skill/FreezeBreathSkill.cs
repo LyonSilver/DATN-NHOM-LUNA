@@ -7,6 +7,9 @@ public class FreezeBreathSkill : EnemySkillBase
     [Min(0)]
     [SerializeField] private int damage = 5;
 
+    [SerializeField, Range(0f, 100f)] private float criticalChance;
+    [SerializeField, Min(1f)] private float criticalMultiplier = 1.25f;
+
     [Min(1)]
     [SerializeField] private int freezeDuration = 1;
 
@@ -77,9 +80,15 @@ public class FreezeBreathSkill : EnemySkillBase
         SpawnFreezeVFX();
 
         // Gây sát thương.
-        if (damage > 0)
+        int hitDamage = damage;
+        if (hitDamage > 0)
         {
-            effectManager.TakeAttackDamage(damage, false);
+            bool critical = criticalChance > 0f &&
+                (criticalChance >= 100f || Random.value * 100f < criticalChance);
+            if (critical)
+                hitDamage = Mathf.RoundToInt(hitDamage * criticalMultiplier);
+
+            effectManager.TakeAttackDamage(hitDamage, false, critical);
         }
 
         // Áp dụng hiệu ứng đóng băng.
@@ -96,7 +105,7 @@ public class FreezeBreathSkill : EnemySkillBase
 
         Debug.Log(
             $"[MEDUSA] Freeze Breath! " +
-            $"Damage: {damage} | " +
+            $"Damage: {hitDamage} | " +
             $"Freeze: {freezeDuration} turn(s)"
         );
 

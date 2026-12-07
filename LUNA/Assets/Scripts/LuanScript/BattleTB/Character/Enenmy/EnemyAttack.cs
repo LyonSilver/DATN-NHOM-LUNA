@@ -12,37 +12,187 @@ public class EnemyAttack : EnemyAttackBase
 
     private EnemySkillBase selectedSkill;
     private EnemyHealth phaseHealth;
+
     private bool secondPhase;
     private bool phaseBurnRolled;
+
     [SerializeField] private bool ranged;
-    [SerializeField, Min(0)] private int alternateDamage;
-    [SerializeField, Min(1)] private int alternateHits = 1;
-    [SerializeField, Min(0f)] private float alternateHitDelay = 0.35f;
-    [SerializeField, Min(0f)] private float alternateHitInterval = 0.15f;
+
+    [SerializeField, Min(0)]
+    private int alternateDamage;
+
+    [SerializeField, Min(1)]
+    private int alternateHits = 1;
+
+    [SerializeField, Min(0f)]
+    private float alternateHitDelay = 0.35f;
+
+    [SerializeField, Min(0f)]
+    private float alternateHitInterval = 0.15f;
+
     [SerializeField] private bool alternateDash = true;
-    [SerializeField, Range(0f, 100f)] private float freezeChance;
+
+    [SerializeField, Range(0f, 100f)]
+    private float freezeChance;
+
+    // =========================================
+    // ELSA BOSS SETTINGS
+    // =========================================
+
+    [Header("Elsa Boss Phase Settings")]
+
+    [SerializeField]
+    private ElsaBossHealth elsaBossHealth;
+
+    [SerializeField, Range(0f, 100f)] private float baseCriticalChance = 30f;
+    [SerializeField, Min(1f)] private float baseCriticalMultiplier = 1.25f;
+
+    [Header("Awakened Attack")]
+
+    [SerializeField, Min(0)]
+    private int awakenedDamage = 18;
+
+    [SerializeField]
+    private EnemySkillBase[] awakenedSkills;
+
+    [SerializeField, Range(0f, 100f)]
+    private float awakenedSkillChance = 70f;
+
+    [SerializeField, Range(0f, 100f)]
+    private float awakenedFreezeChance = 30f;
+
+    [SerializeField, Min(0)]
+    private int awakenedAlternateDamage = 0;
+
+    [Header("Boss Runtime")]
+
+    [SerializeField]
+    private bool awakenedAttackApplied;
+    private bool awakenedSkillUsedOnLastAction;
+
+    // =========================================
+    // PROPERTIES
+    // =========================================
+
     public bool IsRanged => ranged;
+
     public bool AlternateDash => alternateDash;
-    public bool IsUsingAlternateSkill { get; private set; }
+
+    public bool IsUsingAlternateSkill
+    {
+        get;
+        private set;
+    }
 
     public EnemySkillBase SelectedSkill => selectedSkill;
 
+    // =========================================
+    // AWAKE
+    // =========================================
+
+    protected override void Awake()
+    {
+        base.Awake();
+
+        if (elsaBossHealth == null)
+        {
+            elsaBossHealth =
+                GetComponent<ElsaBossHealth>();
+        }
+
+        awakenedAttackApplied = false;
+    }
+
+    // =========================================
+    // ELSA AWAKENED ATTACK
+    // =========================================
+
+    private void UpdateBossPhase()
+    {
+        if (elsaBossHealth == null)
+            return;
+
+        if (!elsaBossHealth.IsAwakened)
+            return;
+
+        if (awakenedAttackApplied)
+            return;
+
+        awakenedAttackApplied = true;
+
+        // Thay đổi sát thương.
+        damage = awakenedDamage;
+
+        // Thay đổi danh sách Skill.
+        skills = awakenedSkills;
+
+        // Thay đổi tỷ lệ sử dụng Skill.
+        skillChance = awakenedSkillChance;
+
+        // Thay đổi tỷ lệ đóng băng.
+        freezeChance = awakenedFreezeChance;
+
+        // Thay đổi Alternate Skill.
+        alternateDamage = awakenedAlternateDamage;
+
+        // Xóa Skill đã chọn ở Phase trước.
+        selectedSkill = null;
+
+        Debug.Log(
+            $"[Elsa] Awakened Attack Activated!" +
+            $" | Damage: {damage}" +
+            $" | Skill Chance: {skillChance}%" +
+            $" | Freeze Chance: {freezeChance}%"
+        );
+    }
+
+    // =========================================
+    // OLD ENEMY SECOND PHASE
+    // =========================================
+
     public void EnableSecondPhase(EnemyHealth health)
     {
-        if (health == null || phaseHealth == health) return;
-        if (phaseHealth != null) phaseHealth.OnHealthChanged -= CheckSecondPhase;
+        // Elsa sử dụng hệ thống Phase riêng.
+        if (elsaBossHealth != null)
+            return;
+
+        if (health == null || phaseHealth == health)
+            return;
+
+        if (phaseHealth != null)
+        {
+            phaseHealth.OnHealthChanged -=
+                CheckSecondPhase;
+        }
+
         phaseHealth = health;
-        phaseHealth.OnHealthChanged += CheckSecondPhase;
+
+        phaseHealth.OnHealthChanged +=
+            CheckSecondPhase;
+
         CheckSecondPhase(health);
     }
 
     private void CheckSecondPhase(EnemyHealth health)
     {
-        if (secondPhase || health.IsDead || (long)health.CurrentHP * 2 > health.MaxHP)
+        if (elsaBossHealth != null)
             return;
+
+        if (secondPhase ||
+            health.IsDead ||
+            (long)health.CurrentHP * 2 > health.MaxHP)
+        {
+            return;
+        }
+
         secondPhase = true;
-        foreach (SpriteRenderer sprite in health.GetComponentsInChildren<SpriteRenderer>(true))
-            sprite.color *= new Color(1f, 0.64f, 0.45f, 1f);
+
+        foreach (SpriteRenderer sprite in
+            health.GetComponentsInChildren<SpriteRenderer>(true))
+        {
+            sprite.color *=
+                new Color(1f, 0.64f, 0.45f, 1f);
+        }
     }
 
     // =========================================
@@ -51,17 +201,25 @@ public class EnemyAttack : EnemyAttackBase
 
     public virtual bool RandomAction()
     {
+        // Cập nhật chỉ số nếu Elsa đã thức tỉnh.
+        UpdateBossPhase();
+
         selectedSkill = null;
 
-        // Nếu Enemy không có Skill thì đánh thường.
+        if (awakenedSkillUsedOnLastAction)
+            return true;
+
+        // Không có Skill thì kiểm tra Alternate.
         if (skills == null || skills.Length == 0)
         {
-            return alternateDamage <= 0 || Random.value * 100f >= skillChance;
+            return alternateDamage <= 0 ||
+                   Random.value * 100f >= skillChance;
         }
 
-        float randomValue = Random.Range(0f, 100f);
+        float randomValue =
+            Random.Range(0f, 100f);
 
-        // true = Normal Attack
+        // True = Normal Attack.
         if (randomValue >= skillChance)
         {
             Debug.Log(
@@ -71,12 +229,13 @@ public class EnemyAttack : EnemyAttackBase
             return true;
         }
 
-        // Chọn một Skill hợp lệ trong danh sách.
-        int startIndex = Random.Range(0, skills.Length);
+        int startIndex =
+            Random.Range(0, skills.Length);
 
         for (int i = 0; i < skills.Length; i++)
         {
-            int index = (startIndex + i) % skills.Length;
+            int index =
+                (startIndex + i) % skills.Length;
 
             if (skills[index] != null)
             {
@@ -85,7 +244,6 @@ public class EnemyAttack : EnemyAttackBase
             }
         }
 
-        // Không có Skill hợp lệ thì đánh thường.
         if (selectedSkill == null)
             return true;
 
@@ -97,10 +255,20 @@ public class EnemyAttack : EnemyAttackBase
         return false;
     }
 
+    // =========================================
+    // NORMAL ATTACK
+    // =========================================
+
     public override void AttackWithoutTiming()
     {
-        if (IsAttacking) return;
+        if (IsAttacking)
+            return;
+
+        UpdateBossPhase();
+
         phaseBurnRolled = false;
+        awakenedSkillUsedOnLastAction = false;
+
         base.AttackWithoutTiming();
     }
 
@@ -110,78 +278,205 @@ public class EnemyAttack : EnemyAttackBase
 
     public virtual void UseSkill()
     {
+        UpdateBossPhase();
+
         if (selectedSkill == null)
         {
-            if (alternateDamage > 0 && !IsUsingAlternateSkill)
+            if (alternateDamage > 0 &&
+                !IsUsingAlternateSkill)
             {
                 StartCoroutine(AlternateSkill());
+                awakenedSkillUsedOnLastAction = awakenedAttackApplied;
+
                 return;
             }
+
             Debug.LogWarning(
                 "EnemyAttack: Chưa chọn Skill!"
             );
+
             return;
         }
 
         EnemySkillBase skill = selectedSkill;
 
-        // Xóa lựa chọn sau khi lấy Skill,
-        // tránh sử dụng lại ngoài ý muốn.
         selectedSkill = null;
 
+        // Animator đã được cập nhật khi thức tỉnh.
         skill.Execute(
             cardEffectManager,
             animator
         );
+        awakenedSkillUsedOnLastAction = awakenedAttackApplied;
     }
+
+    // =========================================
+    // ALTERNATE SKILL
+    // =========================================
 
     private IEnumerator AlternateSkill()
     {
         IsUsingAlternateSkill = true;
+
         phaseBurnRolled = false;
+
         PlayAttackAnimation();
-        yield return new WaitForSeconds(alternateHitDelay);
-        for (int hit = 0; hit < Mathf.Max(1, alternateHits); hit++)
+
+        yield return new WaitForSeconds(
+            alternateHitDelay
+        );
+
+        for (int hit = 0;
+             hit < Mathf.Max(1, alternateHits);
+             hit++)
         {
-            if (cardEffectManager == null || cardEffectManager.IsEnemyDefeated || cardEffectManager.IsPlayerDefeated)
+            if (cardEffectManager == null ||
+                cardEffectManager.IsEnemyDefeated ||
+                cardEffectManager.IsPlayerDefeated)
+            {
                 break;
+            }
+
             DealDamage(alternateDamage);
-            if (hit == 0) TryApplyFreeze();
+
+            if (hit == 0)
+            {
+                TryApplyFreeze();
+            }
+
             if (hit + 1 < alternateHits)
-                yield return new WaitForSeconds(alternateHitInterval);
+            {
+                yield return new WaitForSeconds(
+                    alternateHitInterval
+                );
+            }
         }
+
         IsUsingAlternateSkill = false;
     }
 
-    protected override void OnNormalAttackFirstHit() => TryApplyFreeze();
+    // =========================================
+    // NORMAL ATTACK FIRST HIT
+    // =========================================
 
-    protected override void DealDamage(int finalDamage)
+    protected override void OnNormalAttackFirstHit()
     {
-        if (phaseHealth != null && Random.value < 0.3f)
-            finalDamage = Mathf.RoundToInt(finalDamage * 1.25f);
-        base.DealDamage(finalDamage);
-        if (!secondPhase || phaseBurnRolled || cardEffectManager == null || cardEffectManager.IsPlayerDefeated)
-            return;
-        phaseBurnRolled = true;
-        if (Random.value < 0.4f)
-            cardEffectManager.GetComponent<PlayerStatusController>()?.ApplyBurn(4, 3);
+        TryApplyFreeze();
     }
+
+    // =========================================
+    // DEAL DAMAGE
+    // =========================================
+
+    protected override void DealDamage(int finalDamage, bool critical = false)
+    {
+        if (elsaBossHealth != null)
+        {
+            DealElsaDamage(finalDamage, critical);
+            return;
+        }
+
+        // Giữ Critical Damage của Enemy cũ.
+        if (phaseHealth != null &&
+            Random.value < 0.3f)
+        {
+            finalDamage = Mathf.RoundToInt(
+                finalDamage * 1.25f
+            );
+        }
+
+        base.DealDamage(finalDamage, critical);
+
+        // Giữ Burn Phase 2 của Enemy cũ.
+        if (!secondPhase ||
+            phaseBurnRolled ||
+            cardEffectManager == null ||
+            cardEffectManager.IsPlayerDefeated)
+        {
+            return;
+        }
+
+        phaseBurnRolled = true;
+
+        if (Random.value < 0.4f)
+        {
+            cardEffectManager
+                .GetComponent<PlayerStatusController>()
+                ?.ApplyBurn(4, 3);
+        }
+    }
+
+    private void DealElsaDamage(int finalDamage, bool critical)
+    {
+        if (finalDamage <= 0 || cardEffectManager == null ||
+            cardEffectManager.IsPlayerDefeated || cardEffectManager.IsEnemyDefeated)
+        {
+            return;
+        }
+
+        bool awakened = elsaBossHealth.IsAwakened;
+        if (!awakened &&
+            (baseCriticalChance >= 100f || Random.value * 100f < baseCriticalChance))
+        {
+            finalDamage = Mathf.RoundToInt(finalDamage * baseCriticalMultiplier);
+            critical = true;
+        }
+
+        base.DealDamage(finalDamage, critical);
+
+        if (!awakened || phaseBurnRolled || cardEffectManager.IsPlayerDefeated)
+            return;
+
+        phaseBurnRolled = true;
+        if (Random.value < 0.3f)
+        {
+            int burnDamage = Mathf.CeilToInt(cardEffectManager.GetMaxPlayerHP() * 0.05f);
+            cardEffectManager.GetComponent<PlayerStatusController>()?.ApplyBurn(burnDamage, 3);
+        }
+    }
+
+    // =========================================
+    // FREEZE EFFECT
+    // =========================================
 
     private void TryApplyFreeze()
     {
-        if (cardEffectManager != null && !cardEffectManager.IsPlayerDefeated &&
-            freezeChance > 0 && (freezeChance >= 100f || Random.value * 100f < freezeChance))
-            cardEffectManager.GetComponent<PlayerStatusController>()?.ApplyFreeze(1);
+        if (cardEffectManager == null ||
+            cardEffectManager.IsPlayerDefeated)
+        {
+            return;
+        }
+
+        if (freezeChance <= 0)
+            return;
+
+        if (freezeChance >= 100f ||
+            Random.value * 100f < freezeChance)
+        {
+            cardEffectManager
+                .GetComponent<PlayerStatusController>()
+                ?.ApplyFreeze(1);
+        }
     }
+
+    // =========================================
+    // RESET
+    // =========================================
 
     protected override void OnDisable()
     {
         base.OnDisable();
+
         IsUsingAlternateSkill = false;
+        awakenedSkillUsedOnLastAction = false;
     }
 
     private void OnDestroy()
     {
-        if (phaseHealth != null) phaseHealth.OnHealthChanged -= CheckSecondPhase;
+        if (phaseHealth != null)
+        {
+            phaseHealth.OnHealthChanged -=
+                CheckSecondPhase;
+        }
     }
 }

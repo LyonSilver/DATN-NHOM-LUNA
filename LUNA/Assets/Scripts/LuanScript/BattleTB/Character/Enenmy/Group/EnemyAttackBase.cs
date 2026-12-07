@@ -1,3 +1,4 @@
+
 using System;
 using System.Collections;
 using UnityEngine;
@@ -17,12 +18,19 @@ public abstract class EnemyAttackBase : MonoBehaviour
 
     [Min(0f)]
     [SerializeField] private float hitInterval = 0.5f;
-    [SerializeField, Range(0f, 100f)] private float poisonChance;
-    [SerializeField, Min(1)] private int poisonDamage = 3;
-    [SerializeField, Min(1)] private int poisonDuration = 2;
+
+    [SerializeField, Range(0f, 100f)]
+    private float poisonChance;
+
+    [SerializeField, Min(1)]
+    private int poisonDamage = 3;
+
+    [SerializeField, Min(1)]
+    private int poisonDuration = 2;
 
     [Header("Animation")]
     [SerializeField] protected Animator animator;
+
     [SerializeField] protected string attackTrigger = "Attack";
     [SerializeField] protected string shieldTrigger = "Shield";
 
@@ -67,6 +75,29 @@ public abstract class EnemyAttackBase : MonoBehaviour
         CardEffectManager manager)
     {
         cardEffectManager = manager;
+    }
+
+    // =====================================
+    // SET ANIMATOR - BOSS PHASE SYSTEM
+    // =====================================
+
+    public void SetAnimator(Animator newAnimator)
+    {
+        if (newAnimator == null)
+        {
+            Debug.LogWarning(
+                $"[{gameObject.name}] Animator mới không hợp lệ!"
+            );
+
+            return;
+        }
+
+        animator = newAnimator;
+
+        Debug.Log(
+            $"[{gameObject.name}] Đã chuyển Animator sang: " +
+            $"{animator.gameObject.name}"
+        );
     }
 
     // =====================================
@@ -145,11 +176,24 @@ public abstract class EnemyAttackBase : MonoBehaviour
 
             // Gây sát thương cho từng Hit.
             DealDamage(damage);
-            if (i == 0 && CanAttack()) OnNormalAttackFirstHit();
-            if (i == 0 && CanAttack() &&
-                (poisonChance >= 100f || UnityEngine.Random.value * 100f < poisonChance))
+
+            // Xử lý hiệu ứng của Hit đầu tiên.
+            if (i == 0 && CanAttack())
             {
-                cardEffectManager.GetComponent<PlayerStatusController>()?.ApplyPoison(poisonDamage, poisonDuration);
+                OnNormalAttackFirstHit();
+            }
+
+            // Áp dụng Poison ở Hit đầu tiên.
+            if (i == 0 && CanAttack() &&
+                (poisonChance >= 100f ||
+                UnityEngine.Random.value * 100f < poisonChance))
+            {
+                cardEffectManager
+                    .GetComponent<PlayerStatusController>()
+                    ?.ApplyPoison(
+                        poisonDamage,
+                        poisonDuration
+                    );
             }
 
             Debug.Log(
@@ -219,7 +263,7 @@ public abstract class EnemyAttackBase : MonoBehaviour
     // DEAL DAMAGE
     // =====================================
 
-    protected virtual void DealDamage(int finalDamage)
+    protected virtual void DealDamage(int finalDamage, bool critical = false)
     {
         if (cardEffectManager == null)
         {
@@ -233,8 +277,14 @@ public abstract class EnemyAttackBase : MonoBehaviour
         if (finalDamage <= 0)
             return;
 
-        bool physical = !(this is EnemyAttack attack && attack.IsRanged);
-        cardEffectManager.TakeAttackDamage(finalDamage, physical);
+        bool physical =
+            !(this is EnemyAttack attack && attack.IsRanged);
+
+        cardEffectManager.TakeAttackDamage(
+            finalDamage,
+            physical,
+            critical
+        );
 
         OnDamageCalculated?.Invoke(finalDamage);
     }

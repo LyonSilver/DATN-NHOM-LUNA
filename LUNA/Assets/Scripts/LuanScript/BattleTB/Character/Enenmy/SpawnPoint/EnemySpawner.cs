@@ -1,3 +1,4 @@
+
 using UnityEngine;
 
 public class EnemySpawner : MonoBehaviour
@@ -30,10 +31,14 @@ public class EnemySpawner : MonoBehaviour
 
     public void SpawnEnemy(int enemyIndex)
     {
-        if (enemyIndex < 0 ||
+        if (enemyPrefabs == null ||
+            enemyIndex < 0 ||
             enemyIndex >= enemyPrefabs.Length)
         {
-            Debug.LogError("Enemy Index không hợp lệ!");
+            Debug.LogError(
+                "Enemy Index không hợp lệ!"
+            );
+
             return;
         }
 
@@ -41,7 +46,10 @@ public class EnemySpawner : MonoBehaviour
             enemyPrefabs[enemyIndex] == null ||
             cardEffectManager == null)
         {
-            Debug.LogError("Thiếu tham chiếu EnemySpawner!");
+            Debug.LogError(
+                "Thiếu tham chiếu EnemySpawner!"
+            );
+
             return;
         }
 
@@ -58,12 +66,12 @@ public class EnemySpawner : MonoBehaviour
             spawnPoint.rotation
         );
 
-        // Căn chỉnh vị trí Enemy theo PointSpawn.
+        // Căn chỉnh vị trí Enemy.
         AlignEnemySpawnPoint();
 
-        // Lấy EnemyHealth của Enemy mới.
+        // Ưu tiên EnemyHealth trên GameObject cha.
         EnemyHealth health =
-            currentEnemy.GetComponentInChildren<EnemyHealth>(true);
+            GetCurrentEnemyHealth();
 
         if (health == null)
         {
@@ -73,16 +81,21 @@ public class EnemySpawner : MonoBehaviour
 
             Destroy(currentEnemy);
             currentEnemy = null;
+
             cardEffectManager.SetCurrentEnemy(null);
+
             return;
         }
 
+        // Lấy EnemyAttack.
         EnemyAttack attack =
-            currentEnemy.GetComponentInChildren<EnemyAttack>(true);
+            GetCurrentEnemyAttack();
 
         if (attack != null)
         {
-            attack.SetCardEffectManager(cardEffectManager);
+            attack.SetCardEffectManager(
+                cardEffectManager
+            );
         }
         else
         {
@@ -91,13 +104,28 @@ public class EnemySpawner : MonoBehaviour
             );
         }
 
-        // Kết nối Enemy mới với CardEffectManager.
+        // Kết nối Enemy với CardEffectManager.
         cardEffectManager.SetCurrentEnemy(health);
 
-        Debug.Log(
-            $"Spawn {currentEnemy.name} | " +
-            $"HP: {health.CurrentHP}/{health.MaxHP}"
-        );
+        // Kiểm tra có phải Boss Elsa không.
+        ElsaBossHealth elsaBoss =
+            currentEnemy.GetComponent<ElsaBossHealth>();
+
+        if (elsaBoss != null)
+        {
+            Debug.Log(
+                $"[EnemySpawner] Spawn Elsa Boss" +
+                $" | Phase: {elsaBoss.CurrentPhase}" +
+                $" | HP: {health.CurrentHP}/{health.MaxHP}"
+            );
+        }
+        else
+        {
+            Debug.Log(
+                $"Spawn {currentEnemy.name} | " +
+                $"HP: {health.CurrentHP}/{health.MaxHP}"
+            );
+        }
     }
 
     // =====================================
@@ -106,38 +134,100 @@ public class EnemySpawner : MonoBehaviour
 
     private void AlignEnemySpawnPoint()
     {
-        if (currentEnemy == null || spawnPoint == null)
-            return;
-
-        Transform enemyPointSpawn = null;
-
-        // Tìm PointSpawn trong toàn bộ Enemy Prefab.
-        Transform[] children =
-            currentEnemy.GetComponentsInChildren<Transform>(true);
-
-        foreach (Transform child in children)
+        if (currentEnemy == null ||
+            spawnPoint == null)
         {
-            if (child.name == "PointSpawn")
-            {
-                enemyPointSpawn = child;
-                break;
-            }
+            return;
         }
 
-        // Không có PointSpawn thì giữ vị trí Spawn cũ.
+        Transform enemyPointSpawn =
+            FindEnemySpawnPoint();
+
+        // Không có PointSpawn thì giữ vị trí cũ.
         if (enemyPointSpawn == null)
             return;
 
         // Tính khoảng cách cần bù.
         Vector3 offset =
-            spawnPoint.position - enemyPointSpawn.position;
+            spawnPoint.position -
+            enemyPointSpawn.position;
 
-        // Di chuyển Enemy để hai điểm trùng nhau.
+        // Căn chỉnh Enemy.
         currentEnemy.transform.position += offset;
 
         Debug.Log(
-            $"{currentEnemy.name}: Đã căn chỉnh PointSpawn!"
+            $"{currentEnemy.name}: " +
+            $"Đã căn chỉnh PointSpawn!"
         );
+    }
+
+    // =====================================
+    // FIND ENEMY SPAWN POINT
+    // =====================================
+
+    private Transform FindEnemySpawnPoint()
+    {
+        if (currentEnemy == null)
+            return null;
+
+        ElsaBossHealth elsaBoss =
+            currentEnemy.GetComponent<ElsaBossHealth>();
+
+        // =================================
+        // ELSA BOSS
+        // =================================
+
+        if (elsaBoss != null)
+        {
+            // Ưu tiên PointSpawn chung
+            // nằm trực tiếp dưới Elsa_Boss.
+            Transform rootPoint =
+                currentEnemy.transform.Find("PointSpawn");
+
+            if (rootPoint != null)
+            {
+                return rootPoint;
+            }
+
+            // Nếu chưa có PointSpawn chung,
+            // tìm trong dạng đang Active.
+            Transform[] activeChildren =
+                currentEnemy.GetComponentsInChildren
+                    <Transform>(false);
+
+            foreach (Transform child in activeChildren)
+            {
+                if (child.name == "PointSpawn")
+                {
+                    return child;
+                }
+            }
+
+            Debug.LogWarning(
+                "[EnemySpawner] Elsa chưa có PointSpawn!"
+            );
+
+            return null;
+        }
+
+        // =================================
+        // NORMAL ENEMY
+        // =================================
+
+        // Giữ cách tìm PointSpawn cũ.
+        Transform[] children =
+            currentEnemy.GetComponentsInChildren
+                <Transform>(true);
+
+        foreach (Transform child in children)
+        {
+            if (child.name == "PointSpawn")
+            {
+                return child;
+            }
+        }
+
+        return null;
     }
 
     // =====================================
@@ -159,11 +249,13 @@ public class EnemySpawner : MonoBehaviour
             currentEnemy = null;
         }
 
-        Debug.Log("EnemySpawner: Đã xóa Enemy cũ!");
+        Debug.Log(
+            "EnemySpawner: Đã xóa Enemy cũ!"
+        );
     }
 
     // =====================================
-    // GET CURRENT ENEMY
+    // GET CURRENT ENEMY ATTACK
     // =====================================
 
     public EnemyAttack GetCurrentEnemyAttack()
@@ -171,14 +263,40 @@ public class EnemySpawner : MonoBehaviour
         if (currentEnemy == null)
             return null;
 
-        return currentEnemy.GetComponentInChildren<EnemyAttack>(true);
+        // Ưu tiên Component trên GameObject cha.
+        EnemyAttack attack =
+            currentEnemy.GetComponent<EnemyAttack>();
+
+        if (attack != null)
+        {
+            return attack;
+        }
+
+        // Hỗ trợ cấu trúc Enemy cũ.
+        return currentEnemy.GetComponentInChildren
+            <EnemyAttack>(true);
     }
+
+    // =====================================
+    // GET CURRENT ENEMY HEALTH
+    // =====================================
 
     public EnemyHealth GetCurrentEnemyHealth()
     {
         if (currentEnemy == null)
             return null;
 
-        return currentEnemy.GetComponentInChildren<EnemyHealth>(true);
+        // Ưu tiên Component trên GameObject cha.
+        EnemyHealth health =
+            currentEnemy.GetComponent<EnemyHealth>();
+
+        if (health != null)
+        {
+            return health;
+        }
+
+        // Hỗ trợ cấu trúc Enemy cũ.
+        return currentEnemy.GetComponentInChildren
+            <EnemyHealth>(true);
     }
 }

@@ -18,8 +18,14 @@ public class EnemyHealth : MonoBehaviour
     [Header("Death Animation")]
     [SerializeField] private AnimationClip deathAnimationClip;
     [SerializeField] private float defaultDeathDuration = 1f;
-    [SerializeField, Range(0f, 1f)] private float deathHitMultiplier;
+
+    [SerializeField, Range(0f, 1f)]
+    private float deathHitMultiplier;
+
     public float DeathHitMultiplier => deathHitMultiplier;
+
+    [Header("Boss Phase System")]
+    [SerializeField] private ElsaBossHealth elsaBossHealth;
 
     private bool deathTriggered = false;
 
@@ -58,6 +64,19 @@ public class EnemyHealth : MonoBehaviour
 
     private void Awake()
     {
+        // Tự tìm Boss Health nếu có.
+        if (elsaBossHealth == null)
+        {
+            elsaBossHealth = GetComponent<ElsaBossHealth>();
+        }
+
+        // Chỉ Elsa sử dụng HP Phase 1.
+        // Các Enemy khác vẫn dùng Max HP cũ.
+        if (elsaBossHealth != null)
+        {
+            maxHP = elsaBossHealth.BaseMaxHP;
+        }
+
         maxHP = Mathf.Max(1, maxHP);
         currentHP = maxHP;
 
@@ -88,6 +107,27 @@ public class EnemyHealth : MonoBehaviour
             $"HP: {currentHP}/{maxHP}"
         );
 
+        // =====================================
+        // BOSS AWAKENING
+        // =====================================
+
+        if (currentHP <= 0)
+        {
+            // Kiểm tra Elsa có thể thức tỉnh không.
+            if (elsaBossHealth != null &&
+                elsaBossHealth.TryAwaken())
+            {
+                Debug.Log(
+                    "[EnemyHealth] Elsa chuyển sang Phase 2!"
+                );
+
+                // Không gọi Die().
+                // Không gọi OnDied.
+                // Không chuyển Round.
+                return;
+            }
+        }
+
         // Cập nhật Enemy HP UI.
         OnHealthChanged?.Invoke(this);
 
@@ -100,6 +140,38 @@ public class EnemyHealth : MonoBehaviour
         {
             PlayHurtAnimation();
         }
+    }
+
+    // =========================================
+    // RESET HEALTH FOR NEW PHASE
+    // =========================================
+
+    public void ResetHealthForPhase(
+        int newMaxHP,
+        Animator newAnimator)
+    {
+        // Cập nhật Max HP.
+        maxHP = Mathf.Max(1, newMaxHP);
+
+        // Hồi đầy HP cho Phase mới.
+        currentHP = maxHP;
+
+        // Reset trạng thái Death.
+        deathTriggered = false;
+
+        // Cập nhật Animator của dạng mới.
+        if (newAnimator != null)
+        {
+            animator = newAnimator;
+        }
+
+        // Cập nhật thanh máu Enemy.
+        OnHealthChanged?.Invoke(this);
+
+        Debug.Log(
+            $"[EnemyHealth] {gameObject.name}" +
+            $" | New Phase HP: {currentHP}/{maxHP}"
+        );
     }
 
     // =========================================
@@ -162,8 +234,6 @@ public class EnemyHealth : MonoBehaviour
         PlayDeathAnimation();
 
         // Thông báo Enemy đã chết.
-        // RoundManager sẽ chờ Animation hoàn thành
-        // rồi mới xóa Enemy.
         OnDied?.Invoke(this);
     }
 
