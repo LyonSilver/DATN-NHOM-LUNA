@@ -795,6 +795,7 @@ MonoBehaviour:
   maxHP: 100
   currentHP: 100
   hpImage: {fileID: 150778892}
+  healthReadout: {fileID: 0}
   fullHP: {fileID: 21300000, guid: c72aadd8c672b824788b1c68634f56b0, type: 3}
   highHP: {fileID: 21300000, guid: 05d17ee75303b5c41b2f326055cd3ede, type: 3}
   midHP: {fileID: 21300000, guid: 6f88b08f8c9d74a438f4da4bb1cc77e9, type: 3}
@@ -1050,12 +1051,17 @@ MonoBehaviour:
   roundManager: {fileID: 1318517196}
   battleStateMachine: {fileID: 1597766295}
   battleStats: {fileID: 179796638}
+  playerStatusController: {fileID: 0}
   playerHPBar: {fileID: 1854580007}
   enemyHPBar: {fileID: 150778894}
   playerAnimation: {fileID: 1388592526}
   deathAnimationDuration: 1
+  popupHeight: 1.75
+  popupDuration: 0.7
+  showCombatPopups: 1
   cardSkillVFX: {fileID: 1824936156}
   poisonDamagePerTurn: 2
+  multiHitInterval: 0.18
   negativeEffectChance: 30
   negativeEffectDamage: 3
 --- !u!114 &268970060
@@ -2481,6 +2487,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DeckManager
   masterDeck: []
   useEquippedDeck: 1
+  levelWeights: {fileID: 0}
+  metalDrawChance: 0.2
   handLimit: 4
   drawPile:
   - {fileID: 11400000, guid: 0c6ca0636dce3d443b7efaaf95c90a81, type: 2}
@@ -2493,6 +2501,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 820e6d5ae07308d4abbd808aa0997def, type: 2}
   - {fileID: 11400000, guid: 502065cb19b102d4bbcd1aae6e7b7d90, type: 2}
   discardPile: []
+  exhaustedCards: []
 --- !u!4 &567991110
 Transform:
   m_ObjectHideFlags: 0
@@ -2629,6 +2638,7 @@ MonoBehaviour:
   dashOnNormalAttack: 1
   dashOnSkill: 1
   skipTurnDelay: 0.5
+  cardEffects: {fileID: 0}
 --- !u!114 &610902574
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3629,6 +3639,7 @@ MonoBehaviour:
   expRewardText: {fileID: 1128768935}
   goldRewardText: {fileID: 85776218}
   cardRewardText: {fileID: 1238314728}
+  gemRewardText: {fileID: 0}
   nextButton: {fileID: 994049170}
   againButton: {fileID: 451291463}
   homeButton: {fileID: 1943009422}
@@ -6277,6 +6288,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1318517197}
   - component: {fileID: 1318517196}
+  - component: {fileID: 1318517198}
   m_Layer: 0
   m_Name: RoundManager
   m_TagString: Untagged
@@ -6309,6 +6321,7 @@ MonoBehaviour:
   finishPanel: {fileID: 826849340}
   resultTitleText: {fileID: 0}
   resultRewardUI: {fileID: 826849342}
+  missionManager: {fileID: 1318517198}
 --- !u!4 &1318517197
 Transform:
   m_ObjectHideFlags: 0
@@ -6324,6 +6337,31 @@ Transform:
   m_Children: []
   m_Father: {fileID: 653950270}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1318517198
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1318517195}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e3806c3a44b388246ac01ec5378513df, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MissionManager
+  roundManager: {fileID: 1318517196}
+  cardEffectManager: {fileID: 268970059}
+  missions:
+  - stageId: stage_01
+    missionName: Mission 01
+    requiredRounds: 2
+    requiredHPPercent: 80
+  currentMission: 
+  completedRounds: 0
+  playerHPPercent: 0
+  roundMissionCompleted: 0
+  healthMissionCompleted: 0
+  earnedStars: 0
 --- !u!1 &1328642379
 GameObject:
   m_ObjectHideFlags: 0
@@ -8531,6 +8569,7 @@ MonoBehaviour:
   buffTrigger: 
   attackDuration: 0.8
   buffDuration: 0.7
+  projectileTravelTime: 0.35
 --- !u!4 &1814685828
 Transform:
   m_ObjectHideFlags: 0
@@ -8984,6 +9023,7 @@ MonoBehaviour:
   maxHP: 100
   currentHP: 100
   hpImage: {fileID: 1854580005}
+  healthReadout: {fileID: 0}
   fullHP: {fileID: 21300000, guid: c72aadd8c672b824788b1c68634f56b0, type: 3}
   highHP: {fileID: 21300000, guid: 05d17ee75303b5c41b2f326055cd3ede, type: 3}
   midHP: {fileID: 21300000, guid: 6f88b08f8c9d74a438f4da4bb1cc77e9, type: 3}
