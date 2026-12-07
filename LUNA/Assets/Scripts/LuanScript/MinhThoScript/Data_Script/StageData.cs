@@ -96,4 +96,19 @@ public class StageData : ScriptableObject
             rewardExp * GetDifficultyMultiplier(difficulty)
         );
     }
+
+    public int GetFirstClearGem()
+    {
+        long gems = Mathf.Max(0, firstClearGem);
+        return (int)System.Math.Min(int.MaxValue, isBossStage ? gems * 2 : gems);
+    }
+
+    public string GetRewardPreview(Difficulty difficulty, bool cleared)
+    {
+        string preview = $"Thưởng: {GetRewardCoin(difficulty)} Coin, {GetRewardExp(difficulty)} EXP";
+        int gems = GetFirstClearGem();
+        if (!cleared && gems > 0)
+            preview += $"\nThắng lần đầu: +{gems} Gem";
+        return preview;
+    }
 }

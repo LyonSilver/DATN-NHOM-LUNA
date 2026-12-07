@@ -25,8 +25,15 @@ public class PlayerAnimationController : MonoBehaviour
 
     private void ApplyEquippedSkin()
     {
-        PlayerSkinOption skin = PlayerSkinCatalog.Get(_SaveSystem.Load().equippedSkinId);
-        if (skin.Id == PlayerSkinCatalog.DefaultId) return;
+        _SaveData save = _SaveSystem.Load();
+        PlayerSkinOption skin = PlayerSkinCatalog.Get(save.equippedSkinId);
+        if (skin.Id == PlayerSkinCatalog.DefaultId || !PlayerSkinCatalog.Owns(save, skin)) return;
+        if (skin.ControllerResource != null && animator != null)
+        {
+            var controller = Resources.Load<AnimatorOverrideController>(skin.ControllerResource);
+            if (controller != null && controller.runtimeAnimatorController == animator.runtimeAnimatorController)
+                animator.runtimeAnimatorController = controller;
+        }
         if (skinRenderers == null || skinRenderers.Length == 0)
             skinRenderers = animator != null ? animator.GetComponentsInChildren<SpriteRenderer>(true)
                 : GetComponentsInChildren<SpriteRenderer>(true);
@@ -89,14 +96,16 @@ public readonly struct PlayerSkinOption
     public readonly Color Tint;
     public readonly int MinimumLevel;
     public readonly int Price;
+    public readonly string ControllerResource;
 
-    public PlayerSkinOption(string id, string name, Color tint, int minimumLevel, int price)
+    public PlayerSkinOption(string id, string name, Color tint, int minimumLevel, int price, string controllerResource = null)
     {
         Id = id;
         Name = name;
         Tint = tint;
         MinimumLevel = minimumLevel;
         Price = price;
+        ControllerResource = controllerResource;
     }
 }
 
@@ -109,7 +118,8 @@ public static class PlayerSkinCatalog
             new PlayerSkinOption(DefaultId, "Origin", Color.white, 1, 0),
             new PlayerSkinOption("glacier", "Glacier", new Color32(133, 210, 255, 255), 2, 150),
             new PlayerSkinOption("ember", "Ember", new Color32(255, 151, 116, 255), 3, 250),
-            new PlayerSkinOption("astral", "Astral", new Color32(210, 148, 255, 255), 5, 400)
+            new PlayerSkinOption("astral", "Astral", new Color32(210, 148, 255, 255), 5, 400),
+            new PlayerSkinOption("pyromancer", "Pyromancer", Color.white, 2, 300, "Pyromancer")
         });
 
     public static PlayerSkinOption Get(string id)
@@ -124,6 +134,12 @@ public static class PlayerSkinCatalog
 
     public static bool TryPurchaseOrEquip(PlayerSkinOption skin, out string message)
     {
+        if (skin.ControllerResource != null &&
+            Resources.Load<AnimatorOverrideController>(skin.ControllerResource) == null)
+        {
+            message = "This appearance is unavailable.";
+            return false;
+        }
         _SaveData save = _SaveSystem.Load();
         if (!Owns(save, skin))
         {

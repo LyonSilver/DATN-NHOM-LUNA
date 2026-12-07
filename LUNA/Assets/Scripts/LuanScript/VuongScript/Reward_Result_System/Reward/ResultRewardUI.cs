@@ -16,6 +16,7 @@ public class ResultRewardUI : MonoBehaviour
     [SerializeField] private TMP_Text killCountText;
     [SerializeField] private TMP_Text goldEarnedText;
     [SerializeField] private TMP_Text scoreText;
+    [SerializeField] private Image resultTitleArtwork;
 
     [Header("Stars")]
     [SerializeField] private Image[] successStars;
@@ -36,6 +37,7 @@ public class ResultRewardUI : MonoBehaviour
     [SerializeField] private GameObject nextButton;
     [SerializeField] private GameObject againButton;
     [SerializeField] private GameObject homeButton;
+    private TextMeshProUGUI outcomeLabel;
 
     // =========================================
     // DIRECT INTEGRATION WITH ROUND MANAGER
@@ -59,9 +61,7 @@ public class ResultRewardUI : MonoBehaviour
             return;
         }
 
-        // =====================================
-        // 1. BATTLE STATISTICS
-        // =====================================
+        ShowOutcomeLabel(isVictory);
 
         if (damageDealtText != null)
         {
@@ -100,8 +100,6 @@ public class ResultRewardUI : MonoBehaviour
         // 2. TEMPORARY STAR DISPLAY
         // =====================================
 
-        // Tạm thời thắng = 2 sao, thua = 0 sao.
-        // Sau này thay bằng kết quả chấm sao thật.
         int stars = isVictory ? roundManager.EarnedStars : 0;
 
         UpdateStars(stars);
@@ -110,8 +108,6 @@ public class ResultRewardUI : MonoBehaviour
         // 3. TEMPORARY REWARD DISPLAY
         // =====================================
 
-        // Đây là phần thưởng RoundManager đã ghi nhận.
-        // Chưa tự cộng vào tài khoản hay Inventory.
         bool showRewards = isVictory;
 
         UpdateRewardObjects(
@@ -136,11 +132,11 @@ public class ResultRewardUI : MonoBehaviour
 
         if (gemRewardText != null)
         {
-            gemRewardText.gameObject.SetActive(isVictory && roundManager.EarnedGems > 0);
-            gemRewardText.text = $"x{roundManager.EarnedGems}";
+            gemRewardText.gameObject.SetActive(isVictory);
+            gemRewardText.text = $"×{roundManager.EarnedGems}";
         }
 
-        if (cardRewardText != null)
+        if (cardRewardText != null && cardRewardText != gemRewardText)
         {
             cardRewardText.text = "x0";
         }
@@ -159,6 +155,34 @@ public class ResultRewardUI : MonoBehaviour
             $"Gold: {goldCollected} | " +
             $"EXP: {expCollected}"
         );
+    }
+
+    private void ShowOutcomeLabel(bool isVictory)
+    {
+        if (resultTitleArtwork != null)
+            resultTitleArtwork.enabled = false;
+
+        if (outcomeLabel == null)
+        {
+            var label = new GameObject("Battle Outcome", typeof(RectTransform));
+            label.transform.SetParent(transform, false);
+            outcomeLabel = label.AddComponent<TextMeshProUGUI>();
+            if (scoreText != null)
+                outcomeLabel.font = scoreText.font;
+            outcomeLabel.fontSize = 44;
+            outcomeLabel.fontStyle = FontStyles.Bold;
+            outcomeLabel.alignment = TextAlignmentOptions.Center;
+            outcomeLabel.raycastTarget = false;
+            RectTransform rect = outcomeLabel.rectTransform;
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 1f);
+            rect.anchoredPosition = new Vector2(0f, -63f);
+            rect.sizeDelta = new Vector2(440f, 58f);
+        }
+
+        outcomeLabel.text = isVictory ? "VICTORY" : "DEFEAT";
+        outcomeLabel.color = isVictory
+            ? new Color32(255, 219, 135, 255)
+            : new Color32(255, 166, 171, 255);
     }
 
     // =========================================

@@ -121,6 +121,9 @@ public class CardManager : MonoBehaviour
         }
 
         CardData card = cardUI.cardData;
+        if (turnManager == null || !turnManager.CanAfford(card))
+            return;
+
         PlayerStatusController statuses = cardEffectManager.GetComponent<PlayerStatusController>();
         if (statuses != null && (statuses.HasFreeze ||
             (statuses.HasStun && card.cardID != "water_stun_cleanse")))
@@ -328,11 +331,18 @@ public class CardManager : MonoBehaviour
         // 4. START CINEMATIC
         // =====================================
 
+        if (!turnManager.SpendEnergy(card.cost))
+        {
+            CancelCardUse(dissolve);
+            yield break;
+        }
+
         bool cinematicStarted =
             playerCardCinematic.PlayCard(card);
 
         if (!cinematicStarted)
         {
+            turnManager.RecoverEnergy(card.cost);
             Debug.LogError(
                 "[CARD MANAGER] Không thể chạy Cinematic!"
             );

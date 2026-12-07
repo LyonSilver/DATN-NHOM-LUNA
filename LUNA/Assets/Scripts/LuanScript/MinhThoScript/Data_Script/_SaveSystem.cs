@@ -259,6 +259,13 @@ public static class LocalPlayerAccount
             alpha = _SaveSystem.Load();
             Require(alpha.coin == 246 && alpha.gem == 7 && alpha.Get("stage_01").bestStars == 2 &&
                 alpha.equippedCardIds.Contains("fire_flame_slash"), "Restore currency, deck and stage progress");
+            PlayerSkinOption glacier = PlayerSkinCatalog.Get("glacier");
+            Require(!PlayerSkinCatalog.TryPurchaseOrEquip(glacier, out _), "Skin level lock");
+            alpha.playerLevel = 2;
+            Require(PlayerSkinCatalog.TryPurchaseOrEquip(glacier, out _) && alpha.coin == 96, "Skin purchase debits once");
+            Require(PlayerSkinCatalog.TryPurchaseOrEquip(glacier, out _) && alpha.coin == 96, "Owned skin equips for free");
+            alpha = _SaveSystem.ReloadFromDisk();
+            Require(alpha.equippedSkinId == glacier.Id && PlayerSkinCatalog.Owns(alpha, glacier), "Skin ownership and selection survive reload");
             string accountJson = File.ReadAllText(Path.Combine(root, "local-accounts", "account_" + first + ".json"));
             Require(!accountJson.Contains(password) && accountJson.Contains("passwordHash") &&
                 accountJson.Contains("salt"), "Stored credential uses salt and hash only");

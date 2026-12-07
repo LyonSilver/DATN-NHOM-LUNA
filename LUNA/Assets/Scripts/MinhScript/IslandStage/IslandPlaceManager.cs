@@ -26,7 +26,10 @@ public class IslandPlaceManager : MonoBehaviour
         if (previousPlaceButton != null)
             previousPlaceButton.onClick.AddListener(PreviousPlace);
 
-        ShowPlace(1);
+        StageData lastBattle = GameSession.CurrentStage;
+        bool returningToIce = lastBattle != null && place1Stages != null &&
+            lastBattle.order > place1Stages.Length && IsPlace1Completed();
+        ShowPlace(returningToIce ? 2 : 1);
     }
 
     // =====================================

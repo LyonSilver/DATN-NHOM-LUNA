@@ -290,6 +290,40 @@ public sealed class LunaBuildValidation : IPreprocessBuildWithReport
 {
     public int callbackOrder => 0;
 
+    [MenuItem("Chaos Card/Game Completion/Build Windows QA")]
+    public static void BuildWindowsQA()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+            throw new BuildFailedException("Exit Play Mode before building LUNA.");
+        if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Standalone, BuildTarget.StandaloneWindows64))
+            throw new BuildFailedException("The installed Unity Editor does not have Windows standalone build support.");
+
+        List<string> errors = CollectErrors();
+        if (errors.Count > 0)
+            throw new BuildFailedException("LUNA configuration:\n" + string.Join("\n", errors));
+
+        string projectRoot = Directory.GetParent(Application.dataPath).FullName;
+        string folder = Path.Combine(projectRoot, "Builds", "Windows-QA",
+            DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff", System.Globalization.CultureInfo.InvariantCulture));
+        Directory.CreateDirectory(folder);
+        string executable = Path.Combine(folder, "LUNA.exe");
+        var paths = new List<string>();
+        foreach (EditorBuildSettingsScene scene in EditorBuildSettings.scenes)
+            if (scene.enabled) paths.Add(scene.path);
+
+        BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+        {
+            scenes = paths.ToArray(),
+            locationPathName = executable,
+            target = BuildTarget.StandaloneWindows64,
+            targetGroup = BuildTargetGroup.Standalone,
+            options = BuildOptions.Development
+        });
+        if (report.summary.result != BuildResult.Succeeded || !File.Exists(executable))
+            throw new BuildFailedException($"Windows QA build {report.summary.result}. Output: {folder}");
+        Debug.Log($"[LUNA] Windows QA build succeeded: {executable} ({report.summary.totalSize:N0} bytes).");
+    }
+
     [MenuItem("Chaos Card/Game Completion/Test Local Account Saves")]
     public static void TestLocalAccountSaves()
     {
@@ -335,6 +369,8 @@ public sealed class LunaBuildValidation : IPreprocessBuildWithReport
         if (!scenes.ContainsKey("MENU_GAME")) errors.Add("MENU_GAME is not enabled.");
 
         var stageIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        string[] campaignScenes = { "LV1", "LV2", "LV3", "ICE1", "ICE2", "ICE3" };
+        var campaignOrders = new HashSet<int>();
         var pools = new Dictionary<string, GameObject[]>(StringComparer.OrdinalIgnoreCase);
         foreach (string guid in AssetDatabase.FindAssets("t:StageData", new[] { "Assets/ScriptableObjects/Stages" }))
         {
@@ -343,6 +379,10 @@ public sealed class LunaBuildValidation : IPreprocessBuildWithReport
             if (stage == null) continue;
             if (string.IsNullOrWhiteSpace(stage.stageId) || !stageIds.Add(stage.stageId))
                 errors.Add($"{path}: blank or duplicate stage ID.");
+            if (stage.order < 1 || stage.order > campaignScenes.Length || !campaignOrders.Add(stage.order))
+                errors.Add($"{path}: invalid or duplicate campaign order {stage.order}.");
+            else if (!string.Equals(stage.sceneToLoad, campaignScenes[stage.order - 1], StringComparison.Ordinal))
+                errors.Add($"{path}: expected scene '{campaignScenes[stage.order - 1]}' for island {stage.order}.");
             if (string.IsNullOrWhiteSpace(stage.sceneToLoad) || !scenes.TryGetValue(stage.sceneToLoad, out string scenePath))
             {
                 errors.Add($"{path}: scene '{stage.sceneToLoad}' is missing or disabled.");
@@ -353,8 +393,8 @@ public sealed class LunaBuildValidation : IPreprocessBuildWithReport
                 pool = ReadEnemyPool(scenePath, errors);
                 pools.Add(scenePath, pool);
             }
-            if (stage.RoundCount == 0)
-                errors.Add($"{path}: no rounds configured.");
+            if (stage.RoundCount != 2)
+                errors.Add($"{path}: expected two rounds, found {stage.RoundCount}.");
             for (int round = 1; round <= stage.RoundCount; round++)
             {
                 int index = stage.GetEnemyIndex(round);
@@ -365,7 +405,15 @@ public sealed class LunaBuildValidation : IPreprocessBuildWithReport
                     errors.Add($"{path}: round {round} enemy '{pool[index].name}' lacks battle components.");
             }
         }
-        if (stageIds.Count == 0) errors.Add("No StageData assets found.");
+        for (int order = 1; order <= campaignScenes.Length; order++)
+        {
+            if (!campaignOrders.Contains(order))
+                errors.Add($"Missing campaign island {order} ({campaignScenes[order - 1]}).");
+        }
+        if (scenes.TryGetValue("SelectMap1(n)", out string campaignMapPath))
+            ValidateCampaignMap(campaignMapPath, campaignScenes, errors);
+        else
+            errors.Add("Campaign map SelectMap1(n) is not enabled.");
 
         CardDatabase database = AssetDatabase.LoadAssetAtPath<CardDatabase>("Assets/Resources/OfficialCardDatabase.asset");
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -382,6 +430,57 @@ public sealed class LunaBuildValidation : IPreprocessBuildWithReport
         if (seen.Count != OfficialCardCatalog.CardCount)
             errors.Add($"Official card database has {seen.Count}/{OfficialCardCatalog.CardCount} unique IDs.");
         return errors;
+    }
+
+    private static void ValidateCampaignMap(string path, string[] campaignScenes, List<string> errors)
+    {
+        var scene = EditorSceneManager.OpenPreviewScene(path);
+        try
+        {
+            var managers = new List<IslandStageManager>();
+            IslandPlaceManager places = null;
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                managers.AddRange(root.GetComponentsInChildren<IslandStageManager>(true));
+                if (places == null)
+                    places = root.GetComponentInChildren<IslandPlaceManager>(true);
+            }
+
+            if (managers.Count != 1 || managers[0].Islands?.Length != campaignScenes.Length)
+            {
+                errors.Add($"{path}: expected one island manager with {campaignScenes.Length} islands.");
+                return;
+            }
+
+            for (int index = 0; index < campaignScenes.Length; index++)
+            {
+                IslandStage island = managers[0].Islands[index];
+                StageData data = island != null ? island.Data : null;
+                if (data == null || data.order != index + 1 || data.sceneToLoad != campaignScenes[index])
+                    errors.Add($"{path}: map slot {index + 1} must reference {campaignScenes[index]}.");
+            }
+
+            const int firstRegionIslandCount = 3;
+            SerializedProperty firstRegion = places == null
+                ? null : new SerializedObject(places).FindProperty("place1Stages");
+            if (firstRegion == null || firstRegion.arraySize != firstRegionIslandCount)
+            {
+                errors.Add($"{path}: the ice region must unlock after the first three islands.");
+                return;
+            }
+
+            for (int index = 0; index < firstRegionIslandCount; index++)
+            {
+                IslandStage island = managers[0].Islands[index];
+                if (island == null || island.Data == null ||
+                    firstRegion.GetArrayElementAtIndex(index).objectReferenceValue != island.Data)
+                    errors.Add($"{path}: invalid ice unlock prerequisite in map slot {index + 1}.");
+            }
+        }
+        finally
+        {
+            EditorSceneManager.ClosePreviewScene(scene);
+        }
     }
 
     private static GameObject[] ReadEnemyPool(string path, List<string> errors)

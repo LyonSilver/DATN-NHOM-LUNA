@@ -40,8 +40,8 @@ public class ChaosCard25DCharacterSelection : MonoBehaviour
     public Button heroButtonPrefab;
     public Button confirmButton, backButton, previousButton, nextButton;
     [Header("Navigation")]
-    public string confirmSceneName = "LienketLobby";
-    public string backSceneName = "MENU_GAME";
+    public string confirmSceneName = "ChaosCardLobbyScene";
+    public string backSceneName = "ChaosCardLobbyScene";
     public bool loadSceneOnConfirm = true;
     [Header("Selection feedback")]
     public Color selectedButtonColor = new Color(0.30f, 0.16f, 0.58f, 1f);
@@ -50,9 +50,34 @@ public class ChaosCard25DCharacterSelection : MonoBehaviour
     readonly List<Button> spawnedButtons = new List<Button>();
     Vector3 artworkBaseScale = Vector3.one;
     Coroutine introRoutine;
+    GameObject skinPanel;
+    TMP_Text skinDetails;
+    Image skinPreview;
+    Button skinAction;
+    TMP_Text skinActionLabel;
+    int skinIndex;
+    private bool standaloneWardrobe;
+    private Sprite wardrobeBackground;
+    private Sprite wardrobeCharacter;
+    private Sprite pyromancerPreview;
+
+    public void ShowStandaloneWardrobe(Sprite background, Sprite character, Sprite pyromancer)
+    {
+        standaloneWardrobe = true;
+        wardrobeBackground = background;
+        wardrobeCharacter = character;
+        pyromancerPreview = pyromancer;
+        backSceneName = "ChaosCardLobbyScene";
+    }
 
     void Start()
     {
+        if (standaloneWardrobe)
+        {
+            CreateSkinPanel(CreateWardrobeCanvas());
+            OpenSkinPanel();
+            return;
+        }
         if (heroArtwork) artworkBaseScale = heroArtwork.rectTransform.localScale;
         BuildHeroList();
         if (heroes != null && heroes.Count > 0)
@@ -72,6 +97,151 @@ public class ChaosCard25DCharacterSelection : MonoBehaviour
         if (previousButton) previousButton.onClick.AddListener(SelectPrevious);
         if (nextButton) nextButton.onClick.AddListener(SelectNext);
         if (heroArtwork) introRoutine = StartCoroutine(ArtworkBreath());
+    }
+
+    private Canvas CreateWardrobeCanvas()
+    {
+        var root = new GameObject("Wardrobe Canvas", typeof(RectTransform), typeof(Canvas),
+            typeof(CanvasScaler), typeof(GraphicRaycaster));
+        root.transform.SetParent(transform, false);
+        Canvas canvas = root.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        CanvasScaler scaler = root.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920, 1080);
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+        RectTransform background = SkinRect(root.transform, "Wardrobe Background", Vector2.zero, Vector2.zero, Vector2.zero);
+        background.anchorMax = Vector2.one;
+        background.offsetMin = background.offsetMax = Vector2.zero;
+        Image art = background.gameObject.AddComponent<Image>();
+        art.sprite = wardrobeBackground;
+        art.color = wardrobeBackground != null ? Color.white : new Color32(17, 12, 32, 255);
+        art.raycastTarget = false;
+        var fitter = background.gameObject.AddComponent<AspectRatioFitter>();
+        fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+        fitter.aspectRatio = wardrobeBackground != null && wardrobeBackground.rect.height > 0
+            ? wardrobeBackground.rect.width / wardrobeBackground.rect.height
+            : 16f / 9f;
+        if (UnityEngine.EventSystems.EventSystem.current == null)
+        {
+            var events = new GameObject("Wardrobe EventSystem");
+            events.transform.SetParent(transform, false);
+            events.AddComponent<UnityEngine.EventSystems.EventSystem>();
+            events.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>().AssignDefaultActions();
+        }
+        return canvas;
+    }
+
+    private void CreateSkinPanel(Canvas canvas)
+    {
+        RectTransform overlay = SkinRect(canvas.transform, "Wardrobe Overlay", Vector2.zero, Vector2.zero, Vector2.zero);
+        overlay.anchorMax = Vector2.one;
+        overlay.offsetMin = overlay.offsetMax = Vector2.zero;
+        overlay.gameObject.AddComponent<Image>().color = new Color32(8, 6, 19, 210);
+        skinPanel = overlay.gameObject;
+        RectTransform frame = SkinRect(overlay, "Wardrobe Frame", SkinCenter, Vector2.zero, new Vector2(810, 670));
+        frame.gameObject.AddComponent<Image>().color = new Color32(30, 19, 50, 255);
+        var border = frame.gameObject.AddComponent<Outline>();
+        border.effectColor = new Color32(234, 176, 71, 255);
+        border.effectDistance = new Vector2(3, -3);
+        SkinText(frame, "HERO WARDROBE", new Vector2(0, 276), new Vector2(730, 64), 38);
+        RectTransform portrait = SkinRect(frame, "Skin Preview", SkinCenter, new Vector2(0, 63), new Vector2(240, 300));
+        skinPreview = portrait.gameObject.AddComponent<Image>();
+        skinPreview.preserveAspect = true;
+        skinPreview.raycastTarget = false;
+        skinDetails = SkinText(frame, "", new Vector2(0, -149), new Vector2(750, 104), 27);
+        SkinButton(SkinRect(frame, "Previous Skin", SkinCenter, new Vector2(-282, 72), new Vector2(120, 64)), "<", () => ChangeSkin(-1));
+        SkinButton(SkinRect(frame, "Next Skin", SkinCenter, new Vector2(282, 72), new Vector2(120, 64)), ">", () => ChangeSkin(1));
+        skinAction = SkinButton(SkinRect(frame, "Equip Skin", SkinCenter, new Vector2(-133, -252), new Vector2(238, 65)), "", EquipPreviewedSkin);
+        skinActionLabel = skinAction.GetComponentInChildren<TMP_Text>();
+        SkinButton(SkinRect(frame, "Back to Lobby", SkinCenter, new Vector2(133, -252), new Vector2(238, 65)), "BACK TO LOBBY", GoBack);
+        skinPanel.SetActive(false);
+    }
+
+    private static Vector2 SkinCenter => new Vector2(0.5f, 0.5f);
+
+    private void OpenSkinPanel()
+    {
+        if (skinPanel == null) return;
+        string equipped = PlayerSkinCatalog.Get(_SaveSystem.Load().equippedSkinId).Id;
+        skinIndex = 0;
+        for (int i = 0; i < PlayerSkinCatalog.Skins.Count; i++)
+        {
+            if (PlayerSkinCatalog.Skins[i].Id != equipped) continue;
+            skinIndex = i;
+            break;
+        }
+        skinPanel.transform.SetAsLastSibling();
+        skinPanel.SetActive(true);
+        RefreshSkin();
+    }
+
+    private void ChangeSkin(int direction)
+    {
+        int count = PlayerSkinCatalog.Skins.Count;
+        skinIndex = (skinIndex + direction + count) % count;
+        RefreshSkin();
+    }
+
+    private void RefreshSkin(string feedback = null)
+    {
+        PlayerSkinOption skin = PlayerSkinCatalog.Skins[skinIndex];
+        _SaveData save = _SaveSystem.Load();
+        bool owned = PlayerSkinCatalog.Owns(save, skin);
+        bool equipped = PlayerSkinCatalog.Get(save.equippedSkinId).Id == skin.Id;
+        ChaosHeroData baseHero = heroes != null && heroes.Count > 0 ? heroes[0] : null;
+        skinPreview.sprite = wardrobeCharacter != null ? wardrobeCharacter :
+            baseHero != null ? (baseHero.fullArtwork != null ? baseHero.fullArtwork : baseHero.portrait) : null;
+        if (skin.Id == "pyromancer" && pyromancerPreview != null)
+            skinPreview.sprite = pyromancerPreview;
+        skinPreview.enabled = skinPreview.sprite != null;
+        skinPreview.color = skin.Tint;
+        string state = equipped ? "Equipped" : owned ? "Owned" : $"Level {skin.MinimumLevel}   •   {skin.Price:N0} Coin";
+        skinDetails.text = $"{skin.Name}  ·  {state}\nBalance: {save.coin:N0} Coin";
+        if (!string.IsNullOrEmpty(feedback)) skinDetails.text += "\n" + feedback;
+        skinActionLabel.text = equipped ? "EQUIPPED" : owned ? "EQUIP" : "BUY & EQUIP";
+        skinAction.interactable = !equipped && (owned || (save.playerLevel >= skin.MinimumLevel && save.coin >= skin.Price));
+    }
+
+    private void EquipPreviewedSkin()
+    {
+        PlayerSkinCatalog.TryPurchaseOrEquip(PlayerSkinCatalog.Skins[skinIndex], out string feedback);
+        RefreshSkin(feedback);
+    }
+
+    private static RectTransform SkinRect(Transform parent, string itemName, Vector2 anchor, Vector2 position, Vector2 size)
+    {
+        var rect = (RectTransform)new GameObject(itemName, typeof(RectTransform)).transform;
+        rect.SetParent(parent, false);
+        rect.anchorMin = rect.anchorMax = anchor;
+        rect.anchoredPosition = position;
+        rect.sizeDelta = size;
+        return rect;
+    }
+
+    private static TMP_Text SkinText(Transform parent, string label, Vector2 position, Vector2 size, float fontSize)
+    {
+        var text = SkinRect(parent, "Label", SkinCenter, position, size).gameObject.AddComponent<TextMeshProUGUI>();
+        text.text = label;
+        text.fontSize = fontSize;
+        text.enableAutoSizing = true;
+        text.fontSizeMin = 17f;
+        text.fontSizeMax = fontSize;
+        text.color = new Color32(255, 224, 157, 255);
+        text.alignment = TextAlignmentOptions.Center;
+        text.raycastTarget = false;
+        return text;
+    }
+
+    private static Button SkinButton(RectTransform rect, string caption, UnityAction action)
+    {
+        var image = rect.gameObject.AddComponent<Image>();
+        image.color = new Color32(105, 52, 126, 255);
+        var button = rect.gameObject.AddComponent<Button>();
+        button.targetGraphic = image;
+        button.onClick.AddListener(action);
+        SkinText(rect, caption, Vector2.zero, rect.sizeDelta, 24);
+        return button;
     }
 
     void OnDestroy()

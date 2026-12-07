@@ -2980,7 +2980,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 283, y: -279}
+  m_AnchoredPosition: {x: 283, y: -302}
   m_SizeDelta: {x: 200, y: 50}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &622069371
@@ -3306,6 +3306,7 @@ MonoBehaviour:
   killCountText: {fileID: 1760819168}
   goldEarnedText: {fileID: 603313586}
   scoreText: {fileID: 651634911}
+  resultTitleArtwork: {fileID: 1789469392}
   successStars:
   - {fileID: 1265815224}
   - {fileID: 839436834}
@@ -3320,6 +3321,7 @@ MonoBehaviour:
   expRewardText: {fileID: 2052465517}
   goldRewardText: {fileID: 140057843}
   cardRewardText: {fileID: 622069371}
+  gemRewardText: {fileID: 622069371}
   nextButton: {fileID: 186792927}
   againButton: {fileID: 772411416}
   homeButton: {fileID: 532315643}
@@ -8657,6 +8659,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpawner
   enemyPrefabs:
   - {fileID: 3147969075866415859, guid: 66de47a06934ad04e9d39fdee506aca0, type: 3}
+  - {fileID: 2672572222564078080, guid: 4f799e21ae489a0478c36f5aa2f12ff4, type: 3}
   spawnPoint: {fileID: 1805816409}
   cardEffectManager: {fileID: 206061691}
   spawnOnStart: 0

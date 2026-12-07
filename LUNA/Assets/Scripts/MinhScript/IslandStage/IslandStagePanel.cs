@@ -28,8 +28,6 @@ public class IslandStagePanel : MonoBehaviour
     [Header("Chuyển động")]
     [SerializeField] float slideTime = 0.25f;
 
-    static readonly float[] multipliers = { 1f, 1.5f, 2f };
-
     StageData current;
     Difficulty difficulty = Difficulty.Normal;
     float shownX, hiddenX;
@@ -128,12 +126,8 @@ public class IslandStagePanel : MonoBehaviour
         Paint(hardButton, difficulty == Difficulty.Hard);
 
         if (current == null) return;
-        float m = multipliers[(int)difficulty];
-        int coin = Mathf.RoundToInt(current.rewardCoin * m);
-        int exp = Mathf.RoundToInt(current.rewardExp * m);
-        string r = "Thưởng: " + coin + " Coin, " + exp + " EXP";
-        if (current.isBossStage) r += "\nBoss: có cơ hội nhận Card";
-        rewardText.text = r;
+        rewardText.text = current.GetRewardPreview(
+            difficulty, _SaveSystem.Load().Get(current.stageId).cleared);
     }
 
     void StartStage()

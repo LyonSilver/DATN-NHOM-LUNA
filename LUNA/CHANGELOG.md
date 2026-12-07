@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+- Căn hiệu ứng Stone Shield theo sprite người chơi và chuyển hiệu ứng Water Immunity, Wood Immortality và Summon Mephiles về đúng phía người chơi.
+
+- Gán lại hiệu ứng cho 14 thẻ bằng prefab có sẵn, hoàn tất tham chiếu VFX cho 20 thẻ và chỉnh thứ tự vẽ hiệu ứng trước sprite mục tiêu cùng lớp.
+
+- Sửa đường bấm thẻ để kiểm tra và trừ Mana đúng chi phí, đồng thời hoàn Mana nếu cinematic không khởi động.
+
+- Hiển thị tiêu đề thắng/thua và số Gem riêng ở màn kết quả của sáu đấu trường. Kiểm thử các nút Next, Again và Home bằng Unity Play Mode.
+
+- Thêm bài kiểm thử Play Mode cách ly save cho hai vòng LV3, lưu thắng trận, mở vùng băng và kiểm tra ICE2 vẫn khóa sau khi thua ICE1.
+
+- Sửa điều kiện mở vùng băng để chỉ yêu cầu thắng LV1–LV3, giữ vùng băng khi quay lại từ trận tại đó và sửa tổng sao chiến dịch thành 18.
+
+- Điền đội hình từng vòng trên bản đồ, hiển thị Gem thắng lần đầu và đồng bộ công thức thưởng với kết quả trận.
+- Thêm kiểm tra tham chiếu sáu ô đảo trong SelectMap1(n).
+
+- Bổ sung Qua làm vòng mở màn LV3 trước GreenGoblem. Validator yêu cầu đúng sáu đảo theo thứ tự chiến dịch và hai vòng mỗi đảo.
+
+- Bật ICE2 và ICE3, nối Stage 05 và 06 đến hai đấu trường riêng có khung chiến đấu và cấu hình hai round.
+- Căn điểm xuất hiện MechaFrost để địch hiển thị trên tay bài và sửa trigger cho animation đánh thường.
+
 - Sửa bốn đường dẫn scene chiến đấu trong Build Settings theo vị trí hiện tại, giữ nguyên GUID.
 - Thêm bảng nghiệm thu toàn dự án và nhật ký tự quản lý tiến độ.
 - Nối control Mute và FPS trên trang Settings; sửa đường về menu dự phòng.
@@ -12,4 +32,11 @@
 - Giới hạn panel tài khoản vào menu chính để Lobby không hỏi đăng nhập lần hai và kiểm tra đích scene trước khi khóa nút.
 - Xác nhận luồng khách Menu → Lobby trong Unity và làm rõ nút dành cho khách trên panel.
 - Thêm smoke test Auth và save tách hồ sơ chạy từ Unity Editor, xác nhận pass.
+- Thêm Wardrobe, xem trước và mua/trang bị skin màu; Battle đọc skin từ save.
+- Wardrobe mở thẳng từ Lobby và chọn sẵn skin đã trang bị.
+- Thêm lệnh xuất Windows QA build vào thư mục riêng, loại output khỏi Git.
+- Unity đã xuất thành công Windows x64 Development build và executable đã tạo cửa sổ.
+- Tách chọn skin sang scene Wardrobe và gắn nút Btn_Collection có sẵn trong Lobby.
+- Sửa tham chiếu script và sprite preview của Wardrobe. Xác minh chuyển scene hai chiều trong Play Mode.
+- Thêm Pyromancer với sprite và bộ animation riêng vào Wardrobe, giữ hệ thống chiến đấu và save hiện có.
 - Các thay đổi gameplay, Gacha, save, hồ sơ và HUD trước mốc này được tổng hợp trong IMPLEMENTATION_PROGRESS.md.

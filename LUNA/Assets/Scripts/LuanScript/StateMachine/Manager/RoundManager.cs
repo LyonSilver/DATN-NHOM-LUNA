@@ -479,9 +479,7 @@ public class RoundManager : MonoBehaviour
         save.exp = AddReward(save.exp, currentExp);
         if (!save.Get(activeStage.stageId).cleared)
         {
-            EarnedGems = Mathf.Max(0, activeStage.firstClearGem);
-            if (activeStage.isBossStage)
-                EarnedGems = AddReward(EarnedGems, EarnedGems);
+            EarnedGems = activeStage.GetFirstClearGem();
             save.gem = AddReward(save.gem, EarnedGems);
         }
 

@@ -11,6 +11,7 @@ public class CardSkillVFX : MonoBehaviour
 
     private GameObject activeShieldVFX;
     private CardData activeShieldCard;
+    private SpriteRenderer shieldTarget;
 
     // =====================================
     // UPDATE SHIELD VFX
@@ -38,8 +39,7 @@ public class CardSkillVFX : MonoBehaviour
         }
 
         // VFX di chuyển theo Player.
-        activeShieldVFX.transform.position =
-            player.position + activeShieldCard.vfxOffset;
+        activeShieldVFX.transform.position = ShieldPosition(activeShieldCard);
 
         // Không bị ảnh hưởng bởi Scale của Player.
         activeShieldVFX.transform.localScale =
@@ -72,7 +72,7 @@ public class CardSkillVFX : MonoBehaviour
             target.position + card.vfxOffset;
 
         StartCoroutine(
-            PlayEffectSequence(card, spawnPosition)
+            PlayEffectSequence(card, spawnPosition, target.GetComponentInChildren<SpriteRenderer>())
         );
     }
 
@@ -96,9 +96,10 @@ public class CardSkillVFX : MonoBehaviour
 
         // Không đặt Player làm Parent.
         // Tránh kế thừa Scale của Player.
+        shieldTarget = player.GetComponentInChildren<SpriteRenderer>();
         activeShieldVFX = Instantiate(
             card.vfxPrefab,
-            player.position + card.vfxOffset,
+            ShieldPosition(card),
             card.vfxPrefab.transform.rotation
         );
 
@@ -107,6 +108,7 @@ public class CardSkillVFX : MonoBehaviour
         // Áp dụng Scale từ CardData.
         activeShieldVFX.transform.localScale =
             card.vfxScale;
+        PlaceAboveTarget(activeShieldVFX, shieldTarget);
 
         activeShieldVFX.SetActive(true);
 
@@ -131,6 +133,15 @@ public class CardSkillVFX : MonoBehaviour
 
         activeShieldVFX = null;
         activeShieldCard = null;
+        shieldTarget = null;
+    }
+
+    private Vector3 ShieldPosition(CardData card)
+    {
+        Vector3 center = shieldTarget != null && shieldTarget.sprite != null
+            ? shieldTarget.bounds.center
+            : player.position;
+        return center + card.vfxOffset;
     }
 
     // =====================================
@@ -161,7 +172,8 @@ public class CardSkillVFX : MonoBehaviour
 
     private IEnumerator PlayEffectSequence(
         CardData card,
-        Vector3 spawnPosition)
+        Vector3 spawnPosition,
+        SpriteRenderer targetRenderer)
     {
         int count = Mathf.Max(
             1,
@@ -170,7 +182,7 @@ public class CardSkillVFX : MonoBehaviour
 
         for (int i = 0; i < count; i++)
         {
-            SpawnVFX(card, spawnPosition);
+            SpawnVFX(card, spawnPosition, targetRenderer);
 
             if (i < count - 1 &&
                 card.vfxRepeatDelay > 0f)
@@ -188,7 +200,8 @@ public class CardSkillVFX : MonoBehaviour
 
     private void SpawnVFX(
         CardData card,
-        Vector3 spawnPosition)
+        Vector3 spawnPosition,
+        SpriteRenderer targetRenderer)
     {
         if (card == null || card.vfxPrefab == null)
             return;
@@ -206,6 +219,8 @@ public class CardSkillVFX : MonoBehaviour
         instance.transform.localScale =
             card.vfxScale;
 
+        PlaceAboveTarget(instance, targetRenderer);
+
         instance.SetActive(true);
 
         PlayParticles(instance, false);
@@ -214,6 +229,17 @@ public class CardSkillVFX : MonoBehaviour
             instance,
             Mathf.Max(0.1f, card.vfxLifetime)
         );
+    }
+
+    private static void PlaceAboveTarget(GameObject effect, SpriteRenderer target)
+    {
+        if (target == null) return;
+
+        foreach (SpriteRenderer sprite in effect.GetComponentsInChildren<SpriteRenderer>(true))
+        {
+            if (sprite.sortingLayerID == target.sortingLayerID)
+                sprite.sortingOrder = Mathf.Max(sprite.sortingOrder, target.sortingOrder + 1);
+        }
     }
 
     // =====================================
