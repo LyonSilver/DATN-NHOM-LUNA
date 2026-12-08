@@ -545,6 +545,7 @@ internal static class CampaignPlayModeQA
                     break;
                 case 54:
                     if (SceneManager.GetActiveScene().name != "shop" || GameObject.Find("Summon Label") == null) return;
+                    CheckLegendarySale();
                     Require(ClickGachaNavigation("AddCoinsButton"), "Shop opens Coin exchange through the visible plus button");
                     step = 55;
                     break;
@@ -884,6 +885,38 @@ internal static class CampaignPlayModeQA
             return false;
         }
         return ClickGachaNavigation("Btn_Quests");
+    }
+
+    private static void CheckLegendarySale()
+    {
+        var banner = GameObject.Find("Legendary Sale");
+        Require(banner != null, "The Legendary Sale banner exists");
+        var lines = banner.GetComponentsInChildren<TMP_Text>();
+        Require(lines.Length == 2, "The banner has separate title and schedule lines");
+        foreach (TMP_Text label in lines)
+        {
+            label.ForceMeshUpdate();
+            Require(label.textInfo.lineCount == 1 && !label.isTextOverflowing,
+                "Each sale line fits inside the banner");
+        }
+        Require(ClickGachaNavigation("Legendary Sale"), "The visible sale banner opens the legendary catalog");
+        var offers = UnityEngine.Object.FindObjectsByType<ShopCardItem>(FindObjectsSortMode.None);
+        Require(offers.Length == 8 && offers.All(item => item.Card.rarity == CardRarity.Legendary),
+            "The sale lists all eight legendary cards across elements");
+        var store = UnityEngine.Object.FindFirstObjectByType<StoreManager>();
+        var purchase = typeof(StoreManager).GetMethod("BuyCard", BindingFlags.Instance | BindingFlags.NonPublic);
+        var card = offers[0].Card;
+        _SaveData save = _SaveSystem.Load();
+        int coin = save.coin;
+        int gem = save.gem;
+        var closing = new DateTime(2026, 12, 8, 15, 0, 0, DateTimeKind.Utc);
+        Require((PurchaseResult)purchase.Invoke(store, new object[] { card, closing }) == PurchaseResult.EventClosed &&
+            save.coin == coin && save.gem == gem, "Legendary checkout rejects the exact closing time without debit");
+        var opening = closing.AddHours(-4);
+        Require((PurchaseResult)purchase.Invoke(store, new object[] { card, opening }) != PurchaseResult.EventClosed,
+            "Legendary checkout opens at the exact opening time");
+        Require(ClickGachaNavigation("Legendary Sale"), "The same banner exits the event catalog");
+        Debug.Log("[LUNA Campaign QA] Passed Legendary Sale catalog, UTC opening and closing boundaries.");
     }
 
     private static bool ClickGachaNavigation(string name)

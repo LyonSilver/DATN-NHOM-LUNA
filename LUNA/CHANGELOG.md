@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Shop có Legendary Sale mở 18:00–22:00 giờ Việt Nam hằng ngày. Banner đếm ngược và lọc tám thẻ huyền thoại. Shop kiểm tra giờ lúc mua.
+
 - Cân bằng Coin và Gem. Ví mới có 250 Coin và 0 Gem, thắng lại nhận 35% Coin với EXP giữ nguyên, Gem chỉ thưởng lần thắng đầu. Đổi 1 Gem được 8 Coin, thẻ trùng ở giới hạn được bù 15 Coin. Thẻ cấp 2 chỉ dùng Coin và giảm phần giá Gem từ cấp 3 trở lên.
 
 - Hai nút cộng trong Shop mở Treasury. Coin đổi từ Gem theo báo giá và xác nhận. Tab mua Gem có gói thử nghiệm ghi rõ không thu tiền, chỉ bật trên Editor hoặc Development Build cho hồ sơ đã đăng nhập.

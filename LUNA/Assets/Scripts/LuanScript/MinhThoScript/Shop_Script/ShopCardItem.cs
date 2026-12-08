@@ -52,6 +52,7 @@ public class ShopCardItem : MonoBehaviour
 
         int limit = Card.maxQuantity;
         bool full = owned >= limit;
+        bool available = LegendarySale.CanBuy(Card);
 
         if (ownedText != null)
         {
@@ -60,12 +61,12 @@ public class ShopCardItem : MonoBehaviour
 
         if (buyButton != null)
         {
-            buyButton.interactable = !full;
+            buyButton.interactable = !full && available;
         }
 
         if (buyButtonText != null)
         {
-            buyButtonText.text = full ? "MAX" : "BUY";
+            buyButtonText.text = full ? "MAX" : available ? "BUY" : "CLOSED";
         }
     }
 

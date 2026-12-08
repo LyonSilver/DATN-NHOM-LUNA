@@ -7,7 +7,8 @@ public enum PurchaseResult
     InventoryFull,
     NotEnoughMoney,
     NotEnoughGem,
-    NotEnoughMoneyAndGem
+    NotEnoughMoneyAndGem,
+    EventClosed
 }
 
 public class StoreManager : MonoBehaviour
@@ -39,12 +40,17 @@ public class StoreManager : MonoBehaviour
     // BUY CARD
     // =====================================
 
-    public PurchaseResult BuyCard(CardData card)
+    public PurchaseResult BuyCard(CardData card) => BuyCard(card, System.DateTime.UtcNow);
+
+    internal PurchaseResult BuyCard(CardData card, System.DateTime utc)
     {
         ResolveReferences();
 
         if (card == null || !card.IsOfficialCard)
             return PurchaseResult.InvalidCard;
+
+        if (!LegendarySale.CanBuy(card, utc))
+            return PurchaseResult.EventClosed;
 
         if (currencyManager == null ||
             cardInventory == null)

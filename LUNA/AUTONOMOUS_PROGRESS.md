@@ -2,6 +2,8 @@
 
 ## Phiên hiện tại
 
+- Legendary Sale dùng lịch 11:00–15:00 UTC cho mọi hồ sơ. Unity Play Mode xác nhận banner bấm được, lọc đúng tám thẻ, đóng đúng ở biên giờ mà không trừ ví và cho kiểm tra điều kiện mua ở biên mở. Lịch dùng giờ thiết bị vì chưa có backend thời gian.
+
 - Cấu hình kinh tế mới tập trung trong GameEconomy. Ví mới thêm 250 Coin và 0 Gem một lần, giữ cả số dư cũ và thưởng đã kiếm. Thắng lại trả 35% Coin, độc lập với thưởng EXP. Trận thắng đầu của sáu đảo cho 39 Gem, nhiệm vụ chính cho 9 Gem và các mục tiêu phụ ngoài Gacha cho 9 Gem. Đây là mức tối đa từ các nguồn hữu hạn đã liệt kê, chưa trừ chi tiêu. Nhiệm vụ quay không hoàn Gem, Coin đổi còn 8 mỗi Gem và bù thẻ trùng còn 15 Coin. Thẻ cấp 1/2 dùng Coin, cấp 3/4 và Kim lần lượt thêm 8/18/55 Gem. Astral giá 650 Coin, giá các skin đầu giữ nguyên. Play Mode đã qua hồi quy chiến dịch, Shop, Gacha, nhiệm vụ, ví và thắng lại hai vòng LV1 Normal nhận đúng 52 Coin, 0 Gem, khớp bản đồ.
 
 - Thêm scene Wallet nối AddCoinsButton và AddGemsButton trong Shop. Tỷ giá chọn 1 Gem = 10 Coin, có ba mức đổi, xác nhận và số dư dự kiến. Gói Gem 60/300/680 có giá minh họa trong Editor/Development và yêu cầu hồ sơ đăng nhập để mô phỏng. Giao dịch và nhật ký ghi cùng lần lưu theo hồ sơ. Đã xem hai tab trong Game View 1920×1080, qua QA nút thật, số dư, gói thiếu Gem, quay về Shop và ca mô phỏng mua Gems trên tài khoản thử. Chưa có cổng thanh toán thật hoặc backend, nên nút nạp tiền ở bản phát hành báo chưa khả dụng.

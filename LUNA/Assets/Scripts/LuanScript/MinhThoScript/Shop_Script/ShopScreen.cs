@@ -66,6 +66,11 @@ public class ShopScreen : MonoBehaviour
 
     private CardElement currentElement;
     private int currentLevel;
+    private TMP_Text saleLabel;
+    private TMP_Text saleSchedule;
+    private bool legendaryOnly;
+    private bool? saleWasOpen;
+    private float nextSaleRefresh;
     private bool started;
 
     // =====================================================
@@ -97,6 +102,7 @@ public class ShopScreen : MonoBehaviour
             label.raycastTarget = false;
         }
         ConfigureLevelButtons();
+        ConfigureLegendaryEvent();
 
         Bind(metalButton,
             () => SelectElement(CardElement.Metal));
@@ -138,6 +144,67 @@ public class ShopScreen : MonoBehaviour
         RefreshButtonColors();
         UpdateCurrency();
         Rebuild();
+    }
+
+    private void ConfigureLegendaryEvent()
+    {
+        if (gachaButton == null) return;
+        var reference = (RectTransform)gachaButton.transform;
+        Button entry = Instantiate(gachaButton, reference.parent);
+        entry.name = "Legendary Sale";
+        entry.onClick = new Button.ButtonClickedEvent();
+        entry.onClick.AddListener(() =>
+        {
+            legendaryOnly = !legendaryOnly;
+            UpdateLegendaryEvent();
+            RefreshButtonColors();
+            Rebuild();
+        });
+        var rect = (RectTransform)entry.transform;
+        rect.anchoredPosition = reference.anchoredPosition + new Vector2(-299, 0);
+        rect.sizeDelta = new Vector2(328, 64);
+        saleLabel = entry.GetComponentInChildren<TMP_Text>();
+        saleLabel.gameObject.name = "Legendary Sale Label";
+        saleSchedule = Instantiate(saleLabel, rect);
+        saleSchedule.gameObject.name = "Legendary Sale Schedule";
+        FormatSaleLine(saleLabel, 10f, 20f);
+        FormatSaleLine(saleSchedule, -10f, 13f);
+        UpdateLegendaryEvent();
+    }
+
+    private static void FormatSaleLine(TMP_Text label, float y, float fontSize)
+    {
+        RectTransform rect = label.rectTransform;
+        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = new Vector2(0f, y);
+        rect.sizeDelta = new Vector2(242f, 20f);
+        label.alignment = TextAlignmentOptions.Center;
+        label.textWrappingMode = TextWrappingModes.NoWrap;
+        label.fontSize = label.fontSizeMax = fontSize;
+        label.fontSizeMin = 11f;
+        label.enableAutoSizing = true;
+    }
+
+    private void Update()
+    {
+        if (saleLabel == null || Time.unscaledTime < nextSaleRefresh) return;
+        nextSaleRefresh = Time.unscaledTime + 0.25f;
+        UpdateLegendaryEvent();
+    }
+
+    private void UpdateLegendaryEvent()
+    {
+        var utc = System.DateTime.UtcNow;
+        bool open = LegendarySale.IsOpen(utc);
+        var remaining = System.TimeSpan.FromSeconds(System.Math.Ceiling(LegendarySale.UntilChange(utc).TotalSeconds));
+        string status = open ? "Closes in" : "Opens in";
+        saleLabel.text = legendaryOnly ? "SHOW ALL CARDS" : "LEGENDARY SALE";
+        saleSchedule.text = $"18:00–22:00 ICT  ·  {status} {remaining:hh\\:mm\\:ss}";
+        saleSchedule.color = open ? new Color32(170, 246, 203, 255) : new Color32(255, 233, 197, 255);
+        if (saleWasOpen == open) return;
+        saleWasOpen = open;
+        RefreshItems();
     }
 
     private void ConfigureLevelButtons()
@@ -250,10 +317,11 @@ public class ShopScreen : MonoBehaviour
 
     public void SelectElement(CardElement element)
     {
-        if (element == currentElement)
+        if (element == currentElement && !legendaryOnly)
             return;
 
         currentElement = element;
+        legendaryOnly = false;
         currentLevel = 0;
 
         RefreshButtonColors();
@@ -264,10 +332,11 @@ public class ShopScreen : MonoBehaviour
     {
         level = Mathf.Clamp(level, 0, 4);
 
-        if (level == currentLevel)
+        if (level == currentLevel && !legendaryOnly)
             return;
 
         currentLevel = level;
+        legendaryOnly = false;
 
         RefreshButtonColors();
         Rebuild();
@@ -324,10 +393,10 @@ public class ShopScreen : MonoBehaviour
             if (card == null || !card.IsOfficialCard)
                 continue;
 
-            if (card.element != currentElement)
+            if (legendaryOnly ? card.rarity != CardRarity.Legendary : card.element != currentElement)
                 continue;
 
-            if (currentLevel > 0 &&
+            if (!legendaryOnly && currentLevel > 0 &&
                 card.level != currentLevel)
                 continue;
             list.Add(card);
