@@ -8,14 +8,6 @@ public class CurrencyManager : MonoBehaviour
         private set;
     }
 
-    [Header("Player Currency (Coins = money)")]
-    [SerializeField] private int money = 1000;
-    [SerializeField] private int gem = 100;
-
-    [Header("Giá trị mặc định khi Reset")]
-    [SerializeField] private int defaultMoney = 1000;
-    [SerializeField] private int defaultGem = 100;
-
     // =====================================
     // SINGLETON
     // =====================================
@@ -35,13 +27,18 @@ public class CurrencyManager : MonoBehaviour
     private _SaveData Wallet()
     {
         _SaveData save = _SaveSystem.Load();
+        InitializeWallet(save);
+        return save;
+    }
+
+    internal static void InitializeWallet(_SaveData save)
+    {
         if (!save.hasWallet)
         {
-            save.coin = Mathf.Max(save.coin, money);
-            save.gem = (int)System.Math.Min(int.MaxValue, (long)Mathf.Max(0, save.gem) + Mathf.Max(0, gem));
+            save.coin = (int)System.Math.Min(int.MaxValue, (long)Mathf.Max(0, save.coin) + GameEconomy.StartingCoins);
+            save.gem = (int)System.Math.Min(int.MaxValue, (long)Mathf.Max(0, save.gem) + GameEconomy.StartingGems);
             save.hasWallet = true;
         }
-        return save;
     }
 
     private void OnDestroy()
@@ -139,8 +136,8 @@ public class CurrencyManager : MonoBehaviour
     public void ResetToDefault()
     {
         _SaveData save = Wallet();
-        save.coin = Mathf.Max(0, defaultMoney);
-        save.gem = Mathf.Max(0, defaultGem);
+        save.coin = GameEconomy.StartingCoins;
+        save.gem = GameEconomy.StartingGems;
         _SaveSystem.Save();
     }
 

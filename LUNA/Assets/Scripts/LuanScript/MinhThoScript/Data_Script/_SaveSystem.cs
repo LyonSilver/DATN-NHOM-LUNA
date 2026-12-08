@@ -34,6 +34,9 @@ public static class _SaveSystem
         cache = ReadSave(FilePath) ?? ReadSave(FilePath + ".bak") ?? new _SaveData();
         if (cache.stages == null) cache.stages = new System.Collections.Generic.List<StageProgress>();
         cache.stages.RemoveAll(stage => stage == null || string.IsNullOrEmpty(stage.stageId));
+        cache.claimedQuestIds ??= new System.Collections.Generic.List<string>();
+        cache.walletReceipts ??= new System.Collections.Generic.List<WalletReceipt>();
+        cache.walletReceipts.RemoveAll(receipt => receipt == null);
         InitializeStarterCards(cache);
         return cache;
     }
@@ -77,6 +80,11 @@ public static class _SaveSystem
 
     public static void Save()
     {
+        TrySave();
+    }
+
+    internal static bool TrySave()
+    {
         if (cache == null) Load();
         try
         {
@@ -87,10 +95,12 @@ public static class _SaveSystem
                 File.Replace(pendingPath, FilePath, ReadSave(FilePath) != null ? FilePath + ".bak" : null);
             else
                 File.Move(pendingPath, FilePath);
+            return true;
         }
         catch (System.Exception e)
         {
             Debug.LogError("SaveSystem: Lưu thất bại. " + e.Message);
+            return false;
         }
     }
 
@@ -257,6 +267,13 @@ public static class LocalPlayerAccount
         const string password = "luna-qa-only-928";
         try
         {
+            var starter = new _SaveData { coin = 45, gem = 5 };
+            CurrencyManager.InitializeWallet(starter);
+            CurrencyManager.InitializeWallet(starter);
+            Require(starter.coin == 295 && starter.gem == 5, "The 250 Coin starter grant preserves earned rewards and is applied once");
+            var existingWallet = new _SaveData { hasWallet = true, coin = 1200, gem = 87 };
+            CurrencyManager.InitializeWallet(existingWallet);
+            Require(existingWallet.coin == 1200 && existingWallet.gem == 87, "Economy changes preserve existing balances");
             testDataRoot = root;
             ActiveId = ActiveName = null;
             _SaveSystem.ReloadProfile();
@@ -297,6 +314,35 @@ public static class LocalPlayerAccount
             Require(PlayerSkinCatalog.TryPurchaseOrEquip(glacier, out _) && alpha.coin == 96, "Owned skin equips for free");
             alpha = _SaveSystem.ReloadFromDisk();
             Require(alpha.equippedSkinId == glacier.Id && PlayerSkinCatalog.Owns(alpha, glacier), "Skin ownership and selection survive reload");
+            Quest firstSummon = QuestLog.Side[0];
+            Require(!QuestLog.TryClaim(firstSummon, out _), "Quest cannot be claimed before completion");
+            alpha.hasWallet = true;
+            alpha.gachaPulls = 1;
+            Require(QuestLog.TryClaim(firstSummon, out _) && !QuestLog.TryClaim(firstSummon, out _),
+                "Quest rewards can only be claimed once");
+            alpha = _SaveSystem.ReloadFromDisk();
+            Require(firstSummon.State(alpha) == QuestState.Claimed && alpha.coin == 136 && alpha.gem == 7,
+                "Quest claim and exact rewards persist together");
+            Require(Enter(second, password, false, out _) &&
+                firstSummon.State(_SaveSystem.Load()) == QuestState.InProgress && _SaveSystem.Load().coin == 12,
+                "Quest claims and wallet remain isolated between accounts");
+            SignOut();
+            Require(firstSummon.State(_SaveSystem.Load()) == QuestState.InProgress && _SaveSystem.Load().coin == 47,
+                "Guest quest progress and wallet remain separate");
+            Require(Enter(first, password, false, out _) && firstSummon.State(_SaveSystem.Load()) == QuestState.Claimed,
+                "Quest claim returns with its original account");
+            Require(!WalletStore.TryComplete(false, 2, alphaPath, out _), "Unfunded exchanges are rejected");
+            Require(WalletStore.TryComplete(false, 0, alphaPath, out _) &&
+                WalletStore.TryComplete(true, 0, alphaPath, out _), "Exchange and test purchase succeed for the signed-in profile");
+            alpha = _SaveSystem.ReloadFromDisk();
+            Require(alpha.coin == 176 && alpha.gem == 62 && alpha.walletReceipts.Count == 2 &&
+                alpha.walletReceipts[0].simulated && !alpha.walletReceipts[1].simulated,
+                "Wallet balances and the distinction between exchange and simulation survive reload");
+            Require(Enter(second, password, false, out _) && _SaveSystem.Load().walletReceipts.Count == 0 &&
+                !WalletStore.TryComplete(false, 0, alphaPath, out _), "Wallet history and pending offers cannot cross profiles");
+            SignOut();
+            Require(!WalletStore.TryComplete(true, 0, _SaveSystem.FilePath, out _) &&
+                _SaveSystem.Load().walletReceipts.Count == 0, "Guest cannot simulate a Gem purchase");
             string accountJson = File.ReadAllText(Path.Combine(root, "local-accounts", "account_" + first + ".json"));
             Require(!accountJson.Contains(password) && accountJson.Contains("passwordHash") &&
                 accountJson.Contains("salt"), "Stored credential uses salt and hash only");

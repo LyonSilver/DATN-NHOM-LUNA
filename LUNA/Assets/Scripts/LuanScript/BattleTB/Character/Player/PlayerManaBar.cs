@@ -1,136 +1,94 @@
-
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 public class PlayerManaBar : MonoBehaviour
 {
-    [Header("Mana UI")]
     [SerializeField] private Image manaImage;
-
-    [Header("Turn Manager")]
     [SerializeField] private TurnManager turnManager;
-
-    [Header("Mana Sprites")]
-    [Tooltip("Sắp xếp từ hết Mana đến đầy Mana")]
     [SerializeField] private Sprite[] manaSprites;
 
-    private int currentMana = -1;
-    private int maxMana = -1;
+    // The blue channel starts after the droplet and ends before the right ornament.
+    private const float ChannelStart = 0.145f;
+    private const float ChannelEnd = 0.95f;
 
-    // =====================================
-    // AWAKE
-    // =====================================
+    private Image manaFill;
+    private TMP_Text manaLabel;
+    private int currentMana;
+    private int maxMana = 1;
 
     private void Awake()
     {
         if (manaImage == null)
-        {
             manaImage = GetComponent<Image>();
-        }
-    }
 
-    // =====================================
-    // UPDATE
-    // =====================================
-
-    private void LateUpdate()
-    {
         if (turnManager == null)
+            turnManager = FindFirstObjectByType<TurnManager>();
+
+        if (manaImage == null || manaSprites == null || manaSprites.Length < 2)
             return;
 
-        // Mana sử dụng chung Energy.
-        // Chỉ cập nhật Sprite khi giá trị đổi.
-        SetMana(
-            turnManager.CurrentEnergy,
-            turnManager.MaxEnergy
-        );
+        manaImage.sprite = manaSprites[0];
+        manaImage.raycastTarget = false;
+
+        var fillObject = new GameObject("Mana Fill", typeof(RectTransform), typeof(Image));
+        manaFill = fillObject.GetComponent<Image>();
+        Stretch(manaFill.rectTransform);
+        manaFill.sprite = manaSprites[manaSprites.Length - 1];
+        manaFill.color = manaImage.color;
+        manaFill.type = Image.Type.Filled;
+        manaFill.fillMethod = Image.FillMethod.Horizontal;
+        manaFill.fillOrigin = (int)Image.OriginHorizontal.Left;
+        manaFill.raycastTarget = false;
+
+        var labelObject = new GameObject("Mana Value", typeof(RectTransform), typeof(TextMeshProUGUI));
+        manaLabel = labelObject.GetComponent<TextMeshProUGUI>();
+        Stretch(manaLabel.rectTransform);
+        manaLabel.alignment = TextAlignmentOptions.Center;
+        manaLabel.fontSize = 24f;
+        manaLabel.fontStyle = FontStyles.Bold;
+        manaLabel.raycastTarget = false;
     }
 
-    // =====================================
-    // SET MANA
-    // =====================================
+    private void Stretch(RectTransform rect)
+    {
+        rect.SetParent(manaImage.rectTransform, false);
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
+    }
+
+    private void OnEnable()
+    {
+        if (turnManager == null) return;
+        turnManager.OnEnergyChanged += RefreshMana;
+        RefreshMana();
+    }
+
+    private void OnDisable()
+    {
+        if (turnManager != null)
+            turnManager.OnEnergyChanged -= RefreshMana;
+    }
+
+    private void RefreshMana()
+    {
+        SetMana(turnManager.CurrentEnergy, turnManager.MaxEnergy);
+    }
 
     public void SetMana(int mana, int max)
     {
-        max = Mathf.Max(1, max);
-        mana = Mathf.Clamp(mana, 0, max);
+        maxMana = Mathf.Max(1, max);
+        currentMana = Mathf.Clamp(mana, 0, maxMana);
 
-        // Tránh cập nhật UI không cần thiết.
-        if (currentMana == mana &&
-            maxMana == max)
-        {
-            return;
-        }
+        if (manaFill == null) return;
 
-        currentMana = mana;
-        maxMana = max;
-
-        UpdateManaUI();
+        manaFill.enabled = currentMana > 0;
+        manaFill.fillAmount = currentMana == maxMana ? 1f :
+            Mathf.Lerp(ChannelStart, ChannelEnd, (float)currentMana / maxMana);
+        manaLabel.text = $"{currentMana}/{maxMana}";
     }
 
-    // =====================================
-    // UPDATE MANA UI
-    // =====================================
-
-    private void UpdateManaUI()
-    {
-        if (manaImage == null)
-        {
-            Debug.LogWarning(
-                "PlayerManaBar: Chưa gán Mana Image!"
-            );
-            return;
-        }
-
-        if (manaSprites == null ||
-            manaSprites.Length == 0)
-        {
-            Debug.LogWarning(
-                "PlayerManaBar: Chưa gán Mana Sprites!"
-            );
-            return;
-        }
-
-        float manaPercent =
-            (float)currentMana / maxMana;
-
-        // Quy đổi % Mana thành vị trí Sprite.
-        int spriteIndex = Mathf.RoundToInt(
-            manaPercent * (manaSprites.Length - 1)
-        );
-
-        spriteIndex = Mathf.Clamp(
-            spriteIndex,
-            0,
-            manaSprites.Length - 1
-        );
-
-        Sprite selectedSprite =
-            manaSprites[spriteIndex];
-
-        if (selectedSprite != null)
-        {
-            manaImage.type = Image.Type.Simple;
-
-            // Không sử dụng Fill Amount,
-            // vì dễ làm mất cả viền Mana.
-            manaImage.fillAmount = 1f;
-
-            manaImage.sprite = selectedSprite;
-        }
-    }
-
-    // =====================================
-    // GETTERS
-    // =====================================
-
-    public int GetCurrentMana()
-    {
-        return Mathf.Max(0, currentMana);
-    }
-
-    public int GetMaxMana()
-    {
-        return Mathf.Max(1, maxMana);
-    }
+    public int GetCurrentMana() => currentMana;
+    public int GetMaxMana() => maxMana;
 }

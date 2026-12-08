@@ -191,9 +191,8 @@ public static class OfficialCardGenerator
     private static void ApplyEconomy(CardData card)
     {
         int[] coins = { 0, 200, 500, 900, 1500 };
-        int[] gems = { 0, 0, 5, 15, 40 };
         card.moneyCost = coins[card.level];
-        card.gemCost = card.element == CardElement.Metal ? 80 : gems[card.level];
+        card.gemCost = GameEconomy.CardGemPrice(card);
         card.purchaseType = card.gemCost > 0 ? PurchaseType.MoneyAndGem : PurchaseType.Money;
         card.quantityLimit = card.level == 1 ? Quantity.Max5 :
             card.level == 2 ? Quantity.Max4 :
@@ -324,11 +323,11 @@ public sealed class LunaBuildValidation : IPreprocessBuildWithReport
         Debug.Log($"[LUNA] Windows QA build succeeded: {executable} ({report.summary.totalSize:N0} bytes).");
     }
 
-    [MenuItem("Chaos Card/Game Completion/Test Local Account Saves")]
+    [MenuItem("Chaos Card/Game Completion/Test Local Account Saves %#F8")]
     public static void TestLocalAccountSaves()
     {
         LocalPlayerAccount.RunIsolatedEditorSmokeTest();
-        Debug.Log("[LUNA] Local account smoke test passed: registration, duplicate and password rejection, sign-out, isolated saves and credential hashing.");
+        Debug.Log("[LUNA] Local account smoke test passed: isolated wallet exchanges, test Gem purchases, quest claims and account authentication.");
     }
 
     public void OnPreprocessBuild(BuildReport report)

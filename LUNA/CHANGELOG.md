@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- Cân bằng Coin và Gem. Ví mới có 250 Coin và 0 Gem, thắng lại nhận 35% Coin với EXP giữ nguyên, Gem chỉ thưởng lần thắng đầu. Đổi 1 Gem được 8 Coin, thẻ trùng ở giới hạn được bù 15 Coin. Thẻ cấp 2 chỉ dùng Coin và giảm phần giá Gem từ cấp 3 trở lên.
+
+- Hai nút cộng trong Shop mở Treasury. Coin đổi từ Gem theo báo giá và xác nhận. Tab mua Gem có gói thử nghiệm ghi rõ không thu tiền, chỉ bật trên Editor hoặc Development Build cho hồ sơ đã đăng nhập.
+
+- Btn_Quests ở sảnh mở Quest Journal. Sáu nhiệm vụ chính theo chiến dịch và bảy nhiệm vụ phụ đọc tiến độ từ hồ sơ, hiển thị điều kiện và ghi phần thưởng Coin/Gem cùng trạng thái đã nhận.
+
+- Gacha có scene Metal Summon riêng. Nút Summon Cards mở từ Shop và Back to Shop quay lại. Bố cục mới tách bộ thẻ, thông tin và nút quay, với viền theo hệ và hai dòng riêng cho thao tác và giá Gem.
+
+- Làm lại bảng Gacha với khung và nút fantasy của Shop, hiệu ứng lật thẻ, lưới x10 và khung xem hình, hệ, độ hiếm, cấp, Mana cùng mô tả. Thẻ trùng hiện số Coin được bù.
+
+- Thanh Mana giữ khung xanh hiện có, hiển thị số điểm trên 10 và rút phần màu xanh theo chi phí thẻ. Đã nối lại TurnManager bị thiếu ở LV1.
+
+- Stone Shield hiển thị lượng khiên nhận được. Minor Heal báo HP FULL khi HP đã tối đa.
+
 - Dọn tám component trỏ tới script cũ đã xóa trong sáu scene chiến đấu. Chạy lại Pause QA trên cả sáu đảo.
 
 - Gacha hiển thị tỷ lệ rơi cùng kết quả và giữ lần mở thẻ gần nhất khi mở lại bảng trong Shop. Thông báo thiếu Gem hiển thị chi phí và số dư.

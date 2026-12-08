@@ -118,7 +118,7 @@ public static class PlayerSkinCatalog
             new PlayerSkinOption(DefaultId, "Origin", Color.white, 1, 0),
             new PlayerSkinOption("glacier", "Glacier", new Color32(133, 210, 255, 255), 2, 150),
             new PlayerSkinOption("ember", "Ember", new Color32(255, 151, 116, 255), 3, 250),
-            new PlayerSkinOption("astral", "Astral", new Color32(210, 148, 255, 255), 5, 400),
+            new PlayerSkinOption("astral", "Astral", new Color32(210, 148, 255, 255), 5, 650),
             new PlayerSkinOption("warrior", "Warrior", Color.white, 3, 350, "Warrior"),
             new PlayerSkinOption("pyromancer", "Pyromancer", Color.white, 2, 300, "Pyromancer")
         });

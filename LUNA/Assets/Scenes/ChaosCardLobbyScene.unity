@@ -4751,6 +4751,7 @@ GameObject:
   - component: {fileID: 1919051933}
   - component: {fileID: 1919051938}
   - component: {fileID: 1919051937}
+  - component: {fileID: 947200001}
   m_Layer: 0
   m_Name: Btn_Quests
   m_TagString: Untagged
@@ -4820,7 +4821,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 1919051934}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 947200001}
+        m_TargetAssemblyTypeName: SceneNav, Assembly-CSharp
+        m_MethodName: GoBack
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument:
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!114 &1919051934
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5951,6 +5964,19 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 953680494}
   m_SourcePrefab: {fileID: 100100000, guid: 88ce2f07f3fcc534180c51ef7a2e72e8, type: 3}
+--- !u!114 &947200001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1919051931}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4047b0a34eabb0046b17a293e19bae8b, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::SceneNav
+  menuScene: Quests
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

@@ -39,6 +39,8 @@ public class _SaveData
     public string equippedSkinId;
     public List<string> ownedSkinIds = new List<string>();
     public int gachaPulls;
+    public List<string> claimedQuestIds = new List<string>();
+    public List<WalletReceipt> walletReceipts = new List<WalletReceipt>();
     public string pendingReveal = "";
     public List<StageProgress> stages = new List<StageProgress>();
 

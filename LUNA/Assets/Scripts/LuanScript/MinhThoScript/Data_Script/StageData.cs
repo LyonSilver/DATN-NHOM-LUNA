@@ -83,10 +83,10 @@ public class StageData : ScriptableObject
         }
     }
 
-    public int GetRewardCoin(Difficulty difficulty)
+    public int GetRewardCoin(Difficulty difficulty, bool firstClear = true)
     {
         return Mathf.RoundToInt(
-            rewardCoin * GetDifficultyMultiplier(difficulty)
+            rewardCoin * GetDifficultyMultiplier(difficulty) * (firstClear ? 1f : GameEconomy.ReplayCoinMultiplier)
         );
     }
 
@@ -99,8 +99,7 @@ public class StageData : ScriptableObject
 
     public int GetFirstClearGem()
     {
-        long gems = Mathf.Max(0, firstClearGem);
-        return (int)System.Math.Min(int.MaxValue, isBossStage ? gems * 2 : gems);
+        return Mathf.Max(0, firstClearGem);
     }
 
     public static float EnemyHealthMultiplier(Difficulty difficulty) =>
@@ -118,10 +117,11 @@ public class StageData : ScriptableObject
 
     public string GetRewardPreview(Difficulty difficulty, bool cleared)
     {
-        string preview = $"Thưởng: {GetRewardCoin(difficulty)} Coin, {GetRewardExp(difficulty)} EXP";
+        string rewardType = cleared ? "Thắng lại" : "Thắng lần đầu";
+        string preview = $"{rewardType}: {GetRewardCoin(difficulty, !cleared)} Coin, {GetRewardExp(difficulty)} EXP";
         int gems = GetFirstClearGem();
         if (!cleared && gems > 0)
-            preview += $"\nThắng lần đầu: +{gems} Gem";
+            preview += $"\nThưởng thêm: +{gems} Gem";
         return preview;
     }
 }

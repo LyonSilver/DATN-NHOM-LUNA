@@ -650,6 +650,7 @@ public class CardEffectManager : MonoBehaviour
         // Shield được cộng dồn.
         // Không còn cơ chế Shield tạm thời.
         playerShield += amount;
+        ShowCombatPopup(playerAnimation, $"+{amount} SHIELD", new Color32(135, 217, 255, 255));
 
         UpdateUI();
 
@@ -674,9 +675,10 @@ public class CardEffectManager : MonoBehaviour
         if (card.healPercentage > 0f)
             amount = Mathf.Max(amount, Mathf.CeilToInt(maxPlayerHP * card.healPercentage));
 
-        HealPlayer(amount);
-
-        UpdateUI();
+        if (amount > 0 && playerHP >= maxPlayerHP)
+            ShowCombatPopup(playerAnimation, "HP FULL", new Color32(180, 232, 196, 255));
+        else
+            HealPlayer(amount);
     }
 
     public void HealPlayer(int amount)

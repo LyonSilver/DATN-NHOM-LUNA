@@ -440,13 +440,6 @@ public class RoundManager : MonoBehaviour
             );
         }
 
-        // Tính thưởng theo Stage và độ khó.
-        currentCoin =
-            activeStage.GetRewardCoin(activeDifficulty);
-
-        currentExp =
-            activeStage.GetRewardExp(activeDifficulty);
-
         StartCoroutine(ShowVictoryCoroutine());
     }
 
@@ -481,13 +474,16 @@ public class RoundManager : MonoBehaviour
         stageRewardsSaved = true;
 
         _SaveData save = _SaveSystem.Load();
+        bool firstClear = !save.Get(activeStage.stageId).cleared;
+        currentCoin = activeStage.GetRewardCoin(activeDifficulty, firstClear);
+        currentExp = activeStage.GetRewardExp(activeDifficulty);
 
         // Cộng Coin và EXP.
         save.battlesPlayed = AddReward(save.battlesPlayed, 1);
         save.battlesWon = AddReward(save.battlesWon, 1);
         save.coin = AddReward(save.coin, currentCoin);
         save.exp = AddReward(save.exp, currentExp);
-        if (!save.Get(activeStage.stageId).cleared)
+        if (firstClear)
         {
             EarnedGems = activeStage.GetFirstClearGem();
             save.gem = AddReward(save.gem, EarnedGems);

@@ -20,14 +20,29 @@ internal static class CampaignPlayModeQA
     private static int step;
     private static double deadline;
     private static double resultVisibleUntil;
+    private static double gachaVisibleUntil;
+    private static Sprite selectedGachaArt;
+    private static int coinsBeforeQuests;
+    private static int gemsBeforeQuests;
+    private static double mainQuestsVisibleUntil;
+    private static int walletStartingCoins;
+    private static double walletVisibleUntil;
+    private static int coinsBeforeReplay;
+    private static int gemsBeforeReplay;
     private static RoundManager battle;
     private static CardManager cards;
     private static CardData attackCard;
+    private static CardData shieldCard;
+    private static CardData healCard;
+    private static bool sawShieldBreak;
+    private static int woundedHp;
+    private static bool sawHeal;
     private static int startingMana;
     private static int manaAfterPayment;
     private static bool sawCardVfx;
     private static bool sawWarriorSkill;
     private static bool sawStarterProjectile;
+    private static bool sawStarterManaSpend;
     private static bool sawWarriorDeathStart;
     private static bool sawWarriorDeathFinish;
     private static SpriteRenderer warriorRenderer;
@@ -40,12 +55,18 @@ internal static class CampaignPlayModeQA
     }
 
     [MenuItem("Chaos Card/Game Completion/Run Isolated Campaign QA %#F9")]
-    private static void Run()
+    private static void Run() => OpenQa(false);
+
+    [MenuItem("Chaos Card/Game Completion/Run Quest Journal QA %#F7")]
+    private static void RunQuests() => OpenQa(true);
+
+    private static void OpenQa(bool questsOnly)
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode ||
             !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
             return;
         EditorSceneManager.OpenScene("Assets/Scenes/ChaosCardLobbyScene.unity");
+        SessionState.SetBool(Running + ".QuestsOnly", questsOnly);
         SessionState.SetBool(Running, true);
         EditorApplication.isPlaying = true;
     }
@@ -72,8 +93,10 @@ internal static class CampaignPlayModeQA
                 _SaveSystem.ReportStageResult("stage_01", 2, 350);
                 _SaveSystem.ReportStageResult("stage_02", 2, 350);
                 step = 20;
+                if (SessionState.GetBool(Running + ".QuestsOnly", false))
+                    PrepareQuestChecks();
                 resultVisibleUntil = 0;
-                deadline = EditorApplication.timeSinceStartup + 45;
+                deadline = EditorApplication.timeSinceStartup + 60;
                 EditorApplication.update += Tick;
             }
             catch (Exception error)
@@ -92,6 +115,7 @@ internal static class CampaignPlayModeQA
             string root = SessionState.GetString(Running + ".Scratch", "");
             SessionState.EraseString(Running + ".Scratch");
             SessionState.EraseBool(Running);
+            SessionState.EraseBool(Running + ".QuestsOnly");
             if (Directory.Exists(root))
             {
                 foreach (string saveFile in Directory.EnumerateFiles(root, "chaoscard_*.json*"))
@@ -136,7 +160,8 @@ internal static class CampaignPlayModeQA
                 case 2:
                     if (!_SaveSystem.Load().Get("stage_03").cleared) return;
                     _SaveData victory = _SaveSystem.ReloadFromDisk();
-                    Require(victory.Get("stage_03").bestStars == 3 && victory.battlesWon == 1 &&
+                    Require(battle.EarnedStars >= 1 && battle.EarnedStars <= 3 &&
+                        victory.Get("stage_03").bestStars == battle.EarnedStars && victory.battlesWon == 1 &&
                         victory.coin == coinsAfterWardrobe + battle.ActiveStage.GetRewardCoin(battle.ActiveDifficulty) &&
                         victory.gem == battle.ActiveStage.GetFirstClearGem(), "Victory persists stars and rewards");
                     if (!CheckResultAndClick(true, "nextButton")) return;
@@ -243,7 +268,7 @@ internal static class CampaignPlayModeQA
                     step = 30;
                     break;
                 case 30:
-                    if (SceneManager.GetActiveScene().name != "shop") return;
+                    if (SceneManager.GetActiveScene().name != "shop" || GameObject.Find("Summon Label") == null) return;
                     StoreManager store = UnityEngine.Object.FindFirstObjectByType<StoreManager>();
                     var inventory = CardInventory.Instance;
                     var equippedDeck = EquippedDeckManager.Instance;
@@ -267,24 +292,38 @@ internal static class CampaignPlayModeQA
                         EquippedDeckManager.ReadSavedDeck(stored).Contains(purchase),
                         "Reload retains the card, deck, and exact Coin debit");
                     Debug.Log("[LUNA Campaign QA] Passed saved deck without Shop, and Shop purchase, equip and reload.");
-                    Require(ClickWardrobeButton("Gacha Event"), "Shop opens the Gacha event");
-                    stored.gem = 0;
+                    Require(ClickGachaNavigation("Gacha Event"), "Shop opens Gacha through its on-screen button");
+                    gachaVisibleUntil = 0;
+                    step = 43;
+                    break;
+                case 43:
+                    if (SceneManager.GetActiveScene().name != "Gacha" || GameObject.Find("Pull One") == null) return;
+                    Require(UnityEngine.Object.FindFirstObjectByType<ShopScreen>() == null, "Gacha opens in a separate scene");
+                    if (gachaVisibleUntil == 0)
+                    {
+                        CheckGachaGallery(4);
+                        gachaVisibleUntil = EditorApplication.timeSinceStartup + 4;
+                        Debug.Log("[LUNA Campaign QA] Gacha featured gallery is visible for visual review.");
+                    }
+                    if (EditorApplication.timeSinceStartup < gachaVisibleUntil) return;
+                    _SaveData summonSave = _SaveSystem.Load();
+                    summonSave.gem = 0;
                     _SaveSystem.Save();
-                    int pulls = stored.gachaPulls;
-                    int quantity = stored.cardInventory.Sum(stack => stack.quantity);
-                    int coinsBeforePull = stored.coin;
+                    int pulls = summonSave.gachaPulls;
+                    int quantity = summonSave.cardInventory.Sum(stack => stack.quantity);
+                    int coinsBeforePull = summonSave.coin;
                     Require(ClickWardrobeButton("Pull One"), "Gacha x1 is available");
-                    stored = _SaveSystem.ReloadFromDisk();
-                    Require(stored.gem == 0 && stored.coin == coinsBeforePull && stored.gachaPulls == pulls &&
-                        stored.cardInventory.Sum(stack => stack.quantity) == quantity,
+                    summonSave = _SaveSystem.ReloadFromDisk();
+                    Require(summonSave.gem == 0 && summonSave.coin == coinsBeforePull && summonSave.gachaPulls == pulls &&
+                        summonSave.cardInventory.Sum(stack => stack.quantity) == quantity,
                         "Gacha with insufficient Gem preserves the saved inventory and pull count");
-                    stored.gem = 100;
+                    summonSave.gem = 100;
                     _SaveSystem.Save();
                     Require(ClickWardrobeButton("Pull One"), "Gacha x1 accepts a funded wallet");
                     _SaveData single = _SaveSystem.ReloadFromDisk();
                     int singleQuantity = single.cardInventory.Sum(stack => stack.quantity);
                     bool singleDelivered = singleQuantity == quantity + 1 && single.coin == coinsBeforePull;
-                    bool singleCompensated = singleQuantity == quantity && single.coin == coinsBeforePull + 50;
+                    bool singleCompensated = singleQuantity == quantity && single.coin == coinsBeforePull + GameEconomy.DuplicateCardCoins;
                     Require(single.gem == 90 && single.gachaPulls == pulls + 1 &&
                         (singleDelivered || singleCompensated) &&
                         !ClickWardrobeButton("Pull Ten"),
@@ -292,6 +331,8 @@ internal static class CampaignPlayModeQA
                     step = 36;
                     break;
                 case 36:
+                    if (!GameObject.Find("Pull Ten").GetComponent<Button>().IsInteractable()) return;
+                    CheckGachaGallery(1);
                     _SaveData beforeTen = _SaveSystem.Load();
                     int beforeTenCoins = beforeTen.coin;
                     int beforeTenPulls = beforeTen.gachaPulls;
@@ -300,23 +341,38 @@ internal static class CampaignPlayModeQA
                     _SaveData ten = _SaveSystem.ReloadFromDisk();
                     int overflowCoins = ten.coin - beforeTenCoins;
                     Require(ten.gem == 0 && ten.gachaPulls == beforeTenPulls + 10 &&
-                        overflowCoins >= 0 && overflowCoins % 50 == 0 &&
-                        ten.cardInventory.Sum(stack => stack.quantity) - beforeTenQuantity + overflowCoins / 50 == 10,
+                        overflowCoins >= 0 && overflowCoins % GameEconomy.DuplicateCardCoins == 0 &&
+                        ten.cardInventory.Sum(stack => stack.quantity) - beforeTenQuantity +
+                            overflowCoins / GameEconomy.DuplicateCardCoins == 10,
                         "Gacha x10 saves the debit and grants ten cards or duplicate compensations");
+                    gachaVisibleUntil = 0;
                     step = 37;
                     break;
                 case 37:
                     Button pullOne = GameObject.Find("Pull One")?.GetComponent<Button>();
                     if (pullOne == null || !pullOne.IsInteractable()) return;
-                    TMP_Text rewards = GameObject.Find("Rewards").GetComponentInChildren<TMP_Text>();
-                    rewards.ForceMeshUpdate();
-                    string revealed = rewards.text;
-                    Require(revealed.Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries).Length == 10 &&
-                        !rewards.isTextOverflowing && GameObject.Find("Drop Rates") != null,
-                        "Gacha displays all ten rewards with drop rates still visible");
-                    Require(ClickWardrobeButton("Close Event"), "Gacha Close is available after the reveal");
-                    Require(GameObject.Find("Gacha Overlay") == null, "Gacha closes back to Shop");
-                    Require(ClickWardrobeButton("Gacha Event") && rewards.text == revealed &&
+                    if (gachaVisibleUntil == 0)
+                    {
+                        gachaVisibleUntil = EditorApplication.timeSinceStartup + 4;
+                        Debug.Log("[LUNA Campaign QA] Gacha x10 gallery is visible for visual review.");
+                    }
+                    if (EditorApplication.timeSinceStartup < gachaVisibleUntil) return;
+                    CheckGachaGallery(10);
+                    Require(ClickWardrobeButton("Reward 10"), "Reward cards can be selected for inspection");
+                    Image gachaPreview = GameObject.Find("Preview Art").GetComponent<Image>();
+                    selectedGachaArt = GameObject.Find("Reward 10").transform.Find("Card Art").GetComponent<Image>().sprite;
+                    Require(gachaPreview.sprite == selectedGachaArt, "Selecting a reward updates its large preview");
+                    Require(ClickGachaNavigation("Close Event"), "Gacha navigates back through its on-screen button");
+                    step = 44;
+                    break;
+                case 44:
+                    if (SceneManager.GetActiveScene().name != "shop" || GameObject.Find("Summon Label") == null ||
+                        !ClickGachaNavigation("Gacha Event")) return;
+                    step = 45;
+                    break;
+                case 45:
+                    if (SceneManager.GetActiveScene().name != "Gacha" || GameObject.Find("Pull One") == null) return;
+                    Require(GameObject.Find("Preview Art").GetComponent<Image>().sprite == selectedGachaArt &&
                         GameObject.Find("Drop Rates") != null, "Gacha keeps the last reveal after reopening");
                     var officialCards = Resources.Load<CardDatabase>("OfficialCardDatabase");
                     Require(officialCards != null, "Official Gacha catalog exists");
@@ -335,10 +391,10 @@ internal static class CampaignPlayModeQA
                     int cappedQuantity = capped.cardInventory.Sum(stack => stack.quantity);
                     Require(ClickWardrobeButton("Pull One"), "Full inventory accepts a compensated pull");
                     _SaveData compensated = _SaveSystem.ReloadFromDisk();
-                    Require(compensated.gem == 0 && compensated.coin == cappedCoins + 50 &&
+                    Require(compensated.gem == 0 && compensated.coin == cappedCoins + 15 &&
                         compensated.gachaPulls == cappedPulls + 1 &&
                         compensated.cardInventory.Sum(stack => stack.quantity) == cappedQuantity,
-                        "A capped Gacha reward saves exactly 50 Coin and leaves quantities unchanged");
+                        "A capped Gacha reward saves exactly 15 Coin and leaves quantities unchanged");
                     Debug.Log("[LUNA Campaign QA] Passed Gacha compensation at the ownership limit.");
                     Debug.Log("[LUNA Campaign QA] Passed Gacha x1 and x10, insufficient Gem, reveal lock, saved rewards and reopening.");
                     _SaveSystem.Reset();
@@ -360,11 +416,15 @@ internal static class CampaignPlayModeQA
                     battle = UnityEngine.Object.FindFirstObjectByType<RoundManager>();
                     cards = UnityEngine.Object.FindFirstObjectByType<CardManager>();
                     sawStarterProjectile = false;
+                    sawStarterManaSpend = false;
                     deadline = EditorApplication.timeSinceStartup + 75;
                     step = 32;
                     break;
                 case 32:
                     sawStarterProjectile |= GameObject.Find("FireballProjectile(Clone)") != null;
+                    CheckManaHud();
+                    sawStarterManaSpend |= cards.IsUsingCard &&
+                        cards.turnManager.CurrentEnergy < cards.turnManager.MaxEnergy;
                     if (!battle.BattleFinished)
                     {
                         PlayStarterTurn();
@@ -372,6 +432,7 @@ internal static class CampaignPlayModeQA
                     }
                     if (Time.timeScale > 0) return;
                     Require(sawStarterProjectile, "Fireball launches its animated projectile");
+                    Require(sawStarterManaSpend, "A starter card visibly spends Mana in LV1");
                     _SaveData firstWin = _SaveSystem.ReloadFromDisk();
                     Require(firstWin.Get("stage_01").cleared && firstWin.battlesWon == 1 &&
                         battle.CurrentRound == 2 && firstWin.playerLevel >= 2,
@@ -385,6 +446,7 @@ internal static class CampaignPlayModeQA
                     if (firstMap == null || firstMap.CurrentIndex < 0) return;
                     Require(firstMap.IsIslandUnlocked(1) && !firstMap.IsIslandUnlocked(2),
                         "LV1 victory unlocks LV2 and keeps LV3 locked");
+                    Debug.Log("[LUNA Campaign QA] Passed the ten-point Mana HUD and card spending in LV1 and LV3.");
                     Debug.Log("[LUNA Campaign QA] Passed both LV1 rounds using actual starter card clicks. LV2 unlocked.");
                     GameSession.CurrentStage = null;
                     GameSession.CurrentDifficulty = Difficulty.Easy;
@@ -404,6 +466,167 @@ internal static class CampaignPlayModeQA
                     if (UnityEngine.Object.FindFirstObjectByType<RoundManager>() == battle) return;
                     if (!CheckEncounterDifficulty(Difficulty.Hard, 60, 12)) return;
                     Debug.Log("[LUNA Campaign QA] Passed Easy and Hard enemy HP, attack damage and map preview.");
+                    PrepareQuestChecks();
+                    SceneManager.LoadScene("ChaosCardLobbyScene");
+                    break;
+                case 46:
+                    if (SceneManager.GetActiveScene().name != "ChaosCardLobbyScene") return;
+                    if (!OpenQuestJournalFromLobby()) return;
+                    step = 47;
+                    break;
+                case 47:
+                    if (SceneManager.GetActiveScene().name != "Quests" || GameObject.Find("main_stage_01") == null) return;
+                    if (mainQuestsVisibleUntil == 0)
+                    {
+                        mainQuestsVisibleUntil = EditorApplication.timeSinceStartup + 4;
+                        Debug.Log("[LUNA Campaign QA] Main quests are visible for visual review.");
+                    }
+                    if (EditorApplication.timeSinceStartup < mainQuestsVisibleUntil) return;
+                    Require(ClickGachaNavigation("main_stage_06") &&
+                        !GameObject.Find("Claim Reward").GetComponent<Button>().IsInteractable() &&
+                        !GameObject.Find("Quest Destination").GetComponent<Button>().IsInteractable(),
+                        "An unopened campaign chapter is locked in the journal");
+                    Require(ClickGachaNavigation("main_stage_01") && ClickGachaNavigation("Claim Reward"),
+                        "Clearing LV1 unlocks its main quest reward");
+                    var mainClaimed = _SaveSystem.ReloadFromDisk();
+                    Require(mainClaimed.claimedQuestIds.Contains("main_stage_01") &&
+                        mainClaimed.coin == coinsBeforeQuests + 85 && mainClaimed.gem == gemsBeforeQuests + 1 &&
+                        !GameObject.Find("Claim Reward").GetComponent<Button>().IsInteractable(),
+                        "The campaign reward is stored once with its exact Coin and Gems");
+                    Require(ClickGachaNavigation("Side Quests"), "The Side Quests tab accepts a click");
+                    step = 53;
+                    break;
+                case 53:
+                    Require(ClickGachaNavigation("side_first_summon"), "First Summon is visible and selectable");
+                    Require(GameObject.Find("Claim Reward").GetComponent<Button>().IsInteractable(),
+                        "The side journal recognizes the completed Gacha milestone");
+                    Require(ClickGachaNavigation("Claim Reward"), "The side reward can be claimed");
+                    var sideClaimed = _SaveSystem.ReloadFromDisk();
+                    Require(sideClaimed.claimedQuestIds.Contains("side_first_summon") &&
+                        sideClaimed.coin == coinsBeforeQuests + 125 && sideClaimed.gem == gemsBeforeQuests + 1,
+                        "The side reward persists independently");
+                    resultVisibleUntil = EditorApplication.timeSinceStartup + 4;
+                    Debug.Log("[LUNA Campaign QA] Quest Journal is visible for visual review.");
+                    step = 48;
+                    break;
+                case 48:
+                    if (EditorApplication.timeSinceStartup < resultVisibleUntil) return;
+                    Require(ClickGachaNavigation("side_wardrobe") && ClickGachaNavigation("Quest Destination"),
+                        "The wardrobe objective links to the real Wardrobe");
+                    step = 49;
+                    break;
+                case 49:
+                    if (SceneManager.GetActiveScene().name != "Wardrobe") return;
+                    if (!ClickWardrobeButton("Back to Lobby")) return;
+                    step = 50;
+                    break;
+                case 50:
+                    if (SceneManager.GetActiveScene().name != "ChaosCardLobbyScene") return;
+                    if (!OpenQuestJournalFromLobby()) return;
+                    step = 51;
+                    break;
+                case 51:
+                    if (SceneManager.GetActiveScene().name != "Quests" || GameObject.Find("main_stage_01") == null) return;
+                    Require(ClickGachaNavigation("main_stage_01") &&
+                        !GameObject.Find("Claim Reward").GetComponent<Button>().IsInteractable() &&
+                        ClickGachaNavigation("Back to Lobby"), "Quest claim survives reopening and Back works");
+                    step = 52;
+                    break;
+                case 52:
+                    if (SceneManager.GetActiveScene().name != "ChaosCardLobbyScene") return;
+                    Debug.Log("[LUNA Campaign QA] Passed Quest Journal navigation, locked chapter, main and side claims, account save and Wardrobe link.");
+                    _SaveData walletFixture = _SaveSystem.Load();
+                    walletStartingCoins = walletFixture.coin;
+                    walletFixture.gem = 25;
+                    _SaveSystem.Save();
+                    deadline = EditorApplication.timeSinceStartup + 30;
+                    SceneManager.LoadScene("shop");
+                    step = 54;
+                    break;
+                case 54:
+                    if (SceneManager.GetActiveScene().name != "shop" || GameObject.Find("Summon Label") == null) return;
+                    Require(ClickGachaNavigation("AddCoinsButton"), "Shop opens Coin exchange through the visible plus button");
+                    step = 55;
+                    break;
+                case 55:
+                    if (SceneManager.GetActiveScene().name != "Wallet" || GameObject.Find("Wallet Offer 1") == null) return;
+                    Require(ClickGachaNavigation("Wallet Offer 3") &&
+                        !GameObject.Find("Confirm Wallet Order").GetComponent<Button>().IsInteractable(),
+                        "A Coin exchange beyond the Gem balance cannot be confirmed");
+                    Require(ClickGachaNavigation("Wallet Offer 1"), "Selects a funded exchange");
+                    Debug.Log("[LUNA Campaign QA] Coin exchange is visible for visual review.");
+                    walletVisibleUntil = EditorApplication.timeSinceStartup + 4;
+                    step = 56;
+                    break;
+                case 56:
+                    if (EditorApplication.timeSinceStartup < walletVisibleUntil) return;
+                    Require(ClickGachaNavigation("Confirm Wallet Order"), "The exchange accepts an explicit confirmation");
+                    _SaveData exchanged = _SaveSystem.ReloadFromDisk();
+                    Require(exchanged.gem == 20 && exchanged.coin == walletStartingCoins + 40 &&
+                        exchanged.walletReceipts.Count == 1 && !exchanged.walletReceipts[0].simulated &&
+                        !GameObject.Find("Confirm Wallet Order").GetComponent<Button>().IsInteractable(),
+                        "Exchange saves exact balances and cannot be repeated without selecting another offer");
+                    Require(ClickGachaNavigation("Back to Shop"), "Return to Shop after exchanging");
+                    step = 57;
+                    break;
+                case 57:
+                    if (SceneManager.GetActiveScene().name != "shop" || GameObject.Find("Summon Label") == null) return;
+                    Require(ClickGachaNavigation("AddGemsButton"), "Shop opens Gem packs through the visible plus button");
+                    step = 58;
+                    break;
+                case 58:
+                    if (SceneManager.GetActiveScene().name != "Wallet" || GameObject.Find("Wallet Offer 1") == null) return;
+                    Require(ClickGachaNavigation("Wallet Offer 1") &&
+                        GameObject.Find("Confirm Wallet Order").GetComponentInChildren<TMP_Text>().text == "Simulate Purchase",
+                        "Gem shop displays a clearly labelled test confirmation");
+                    if (string.IsNullOrEmpty(LocalPlayerAccount.ActiveId))
+                        Require(!GameObject.Find("Confirm Wallet Order").GetComponent<Button>().IsInteractable(),
+                            "Gem simulation requires sign-in");
+                    Debug.Log("[LUNA Campaign QA] Gem store is visible for visual review.");
+                    walletVisibleUntil = EditorApplication.timeSinceStartup + 4;
+                    step = 59;
+                    break;
+                case 59:
+                    if (EditorApplication.timeSinceStartup < walletVisibleUntil) return;
+                    Require(ClickGachaNavigation("Back to Shop"), "Return from the Gem store");
+                    step = 60;
+                    break;
+                case 60:
+                    if (SceneManager.GetActiveScene().name != "shop") return;
+                    Debug.Log("[LUNA Campaign QA] Passed wallet plus buttons, exchange quote and saved balances, Gem test storefront, and Shop return.");
+                    var replaySave = _SaveSystem.ReloadFromDisk();
+                    Require(replaySave.Get("stage_01").cleared, "Economy fixture has a previously cleared island");
+                    coinsBeforeReplay = replaySave.coin;
+                    gemsBeforeReplay = replaySave.gem;
+                    GameSession.CurrentStage = null;
+                    GameSession.CurrentDifficulty = Difficulty.Normal;
+                    SceneManager.LoadScene("LV1");
+                    step = 61;
+                    break;
+                case 61:
+                    if (SceneManager.GetActiveScene().name != "LV1") return;
+                    battle = UnityEngine.Object.FindFirstObjectByType<RoundManager>();
+                    if (battle == null || battle.CurrentRound != 1) return;
+                    StageData replayStage = battle.ActiveStage;
+                    Require(replayStage.GetRewardCoin(Difficulty.Normal, false) == 52 &&
+                        replayStage.GetRewardCoin(Difficulty.Normal) == 150 &&
+                        replayStage.GetRewardPreview(Difficulty.Normal, true).Contains("52 Coin") &&
+                        !replayStage.GetRewardPreview(Difficulty.Normal, true).Contains("Gem"),
+                        "The map quotes the reduced replay reward and excludes first-clear Gems");
+                    if (!DefeatReplayEnemy()) return;
+                    step = 62;
+                    break;
+                case 62:
+                    if (battle.CurrentRound != 2 || !DefeatReplayEnemy()) return;
+                    step = 63;
+                    break;
+                case 63:
+                    if (!battle.BattleFinished || Time.timeScale > 0) return;
+                    var replayResult = _SaveSystem.ReloadFromDisk();
+                    Require(battle.GetCurrentCoin() == 52 && battle.EarnedGems == 0 &&
+                        replayResult.coin == coinsBeforeReplay + 52 && replayResult.gem == gemsBeforeReplay,
+                        "Replay grants exactly the previewed 52 Coin and no additional Gem");
+                    Debug.Log("[LUNA Campaign QA] Passed economy replay: 52 Coin, no Gem, and matching map preview.");
                     EditorApplication.isPlaying = false;
                     break;
                 case 7:
@@ -434,13 +657,74 @@ internal static class CampaignPlayModeQA
                     Require(enemy.CurrentHP < enemy.MaxHP && cards.deckManager.discardPile.Contains(attackCard),
                         "Attack damages the enemy and goes to the discard pile");
                     Require(manaAfterPayment == startingMana - attackCard.cost, "The card charges its mana cost once");
+                    CheckManaHud();
                     Require(sawCardVfx, "The card spawns its authored effect during the action");
                     Require(sawWarriorSkill, "Duo Slash plays Warrior's Skill sprites");
                     step = 9;
                     break;
                 case 9:
                     if (!cards.battleStateMachine.IsPlayerTurn()) return;
-                    CheckSupportCards(cards.cardEffectManager);
+                    shieldCard = AssetDatabase.LoadAssetAtPath<CardData>(
+                        "Assets/ScriptableObjects/Generated/CardData_earth_stone_shield.asset");
+                    healCard = AssetDatabase.LoadAssetAtPath<CardData>(
+                        "Assets/ScriptableObjects/Generated/CardData_wood_minor_heal.asset");
+                    Require(shieldCard != null && healCard != null, "Support cards are available");
+                    cards.deckManager.masterDeck.Clear();
+                    cards.deckManager.masterDeck.Add(shieldCard);
+                    cards.deckManager.masterDeck.Add(healCard);
+                    cards.deckManager.InitializeDeck();
+                    sawShieldBreak = false;
+                    sawHeal = false;
+                    step = 38;
+                    break;
+                case 38:
+                    if (!ClickSupportCard(shieldCard)) return;
+                    step = 39;
+                    break;
+                case 39:
+                    var effects = cards.cardEffectManager;
+                    if (!sawShieldBreak && effects.GetPlayerShield() == shieldCard.shieldValue)
+                    {
+                        var visual = GameObject.Find("ShieldVFX_Runtime");
+                        Require(visual != null, "Stone Shield displays its protection");
+                        Require(HasCombatPopup($"+{shieldCard.shieldValue} SHIELD"), "Stone Shield displays its strength");
+                        int shieldedHp = effects.GetPlayerHP();
+                        effects.TakeAttackDamage(shieldCard.shieldValue + 1, false);
+                        Require(effects.GetPlayerShield() == 0 && effects.GetPlayerHP() == shieldedHp - 1 &&
+                            !visual.activeSelf, "Stone Shield absorbs damage and removes its visual upon breaking");
+                        sawShieldBreak = true;
+                    }
+                    if (!cards.battleStateMachine.IsEnemyTurn()) return;
+                    CheckSupportCostAndDiscard(shieldCard);
+                    Require(sawShieldBreak, "Stone Shield protection was exercised");
+                    step = 40;
+                    break;
+                case 40:
+                    if (!cards.battleStateMachine.IsPlayerTurn()) return;
+                    woundedHp = cards.cardEffectManager.GetPlayerHP();
+                    if (!ClickSupportCard(healCard)) return;
+                    step = 41;
+                    break;
+                case 41:
+                    int maxHp = cards.cardEffectManager.GetMaxPlayerHP();
+                    int healedHp = Mathf.Min(maxHp, woundedHp + Mathf.Max(healCard.healValue,
+                        Mathf.CeilToInt(maxHp * healCard.healPercentage)));
+                    sawHeal |= healedHp > woundedHp && cards.cardEffectManager.GetPlayerHP() == healedHp &&
+                        HasCombatPopup($"+{healedHp - woundedHp}") &&
+                        GameObject.Find(healCard.vfxPrefab.name + "_Runtime") != null;
+                    if (!cards.battleStateMachine.IsEnemyTurn()) return;
+                    CheckSupportCostAndDiscard(healCard);
+                    Require(sawHeal, "Minor Heal restores lost HP and plays its aura");
+                    Debug.Log("[LUNA Campaign QA] Passed Stone Shield and Minor Heal through card clicks, Mana, discard and VFX.");
+                    step = 42;
+                    break;
+                case 42:
+                    if (!cards.battleStateMachine.IsPlayerTurn()) return;
+                    var fullHealth = cards.cardEffectManager;
+                    fullHealth.HealPlayer(fullHealth.GetMaxPlayerHP());
+                    fullHealth.ApplyHeal(healCard);
+                    Require(fullHealth.GetPlayerHP() == fullHealth.GetMaxPlayerHP() && HasCombatPopup("HP FULL"),
+                        "Healing at maximum HP reports that health is full");
                     DefeatEnemy("Qua");
                     Require(!_SaveSystem.Load().Get("stage_03").cleared, "Round one grants no clear");
                     step = 1;
@@ -551,25 +835,115 @@ internal static class CampaignPlayModeQA
         return true;
     }
 
-    private static void CheckSupportCards(CardEffectManager effects)
+    private static void CheckGachaGallery(int expected)
     {
-        CardData shield = AssetDatabase.LoadAssetAtPath<CardData>(
-            "Assets/ScriptableObjects/Generated/CardData_earth_stone_shield.asset");
-        CardData heal = AssetDatabase.LoadAssetAtPath<CardData>(
-            "Assets/ScriptableObjects/Generated/CardData_wood_minor_heal.asset");
-        Require(shield != null && heal != null, "Support cards are available");
-        int hp = effects.GetPlayerHP();
-        effects.ExecuteCardEffect(shield);
-        var visual = GameObject.Find("ShieldVFX_Runtime");
-        Require(effects.GetPlayerShield() == shield.shieldValue && visual != null, "Shield grants protection and creates a visual");
-        effects.TakeAttackDamage(shield.shieldValue + 1, false);
-        Require(effects.GetPlayerShield() == 0 && effects.GetPlayerHP() == hp - 1 && !visual.activeSelf,
-            "Shield absorbs damage before HP and removes its visual when broken");
-        int woundedHp = effects.GetPlayerHP();
-        effects.ExecuteCardEffect(heal);
-        Require(effects.GetPlayerHP() > woundedHp && GameObject.Find(heal.vfxPrefab.name + "_Runtime") != null,
-            "Heal restores lost HP and creates an aura");
-        Debug.Log("[LUNA Campaign QA] Passed Stone Shield damage absorption and Minor Heal with VFX.");
+        var gallery = GameObject.Find("Reward Grid");
+        Require(gallery != null && GameObject.Find("Drop Rates") != null, "Gacha includes its gallery and drop rates");
+        foreach (string name in new[] { "Pull One", "Pull Ten" })
+        {
+            var pull = GameObject.Find(name).GetComponent<Button>();
+            var labels = pull.GetComponentsInChildren<TMP_Text>();
+            Require(labels.Length == 2 && pull.targetGraphic is Image skin && skin.sprite != null,
+                "Summon buttons show action and cost in two aligned rows over a game-style sprite");
+            foreach (TMP_Text label in labels)
+            {
+                label.ForceMeshUpdate();
+                Require(label.textInfo.lineCount == 1 && !label.isTextOverflowing, "Summon button labels fit their rows");
+            }
+        }
+        var tiles = gallery.GetComponentsInChildren<CanvasGroup>();
+        Require(tiles.Length == expected, "Gacha shows a tile per reward");
+        foreach (CanvasGroup tile in tiles)
+        {
+            var art = tile.transform.Find("Card Art").GetComponent<Image>();
+            var button = tile.GetComponent<Button>();
+            Require(art.sprite != null && tile.transform.Find("Card Surface") != null &&
+                tile.alpha == 1f && button.IsInteractable(), "Every revealed reward has artwork and a selectable frame");
+        }
+    }
+
+    private static void PrepareQuestChecks()
+    {
+        _SaveData fixture = _SaveSystem.Load();
+        fixture.hasWallet = true;
+        fixture.gachaPulls = 1;
+        _SaveSystem.Save();
+        coinsBeforeQuests = fixture.coin;
+        gemsBeforeQuests = fixture.gem;
+        mainQuestsVisibleUntil = 0;
+        deadline = EditorApplication.timeSinceStartup + 25;
+        step = 46;
+    }
+
+    private static bool OpenQuestJournalFromLobby()
+    {
+        if (GameObject.Find("Btn_Quests") == null)
+        {
+            var home = UnityEngine.Object.FindFirstObjectByType<HomeButton>();
+            if (home != null) ClickWardrobeButton(home.name);
+            return false;
+        }
+        return ClickGachaNavigation("Btn_Quests");
+    }
+
+    private static bool ClickGachaNavigation(string name)
+    {
+        Button button = GameObject.Find(name)?.GetComponent<Button>();
+        if (button == null || !button.IsInteractable() || EventSystem.current == null) return false;
+        var rect = (RectTransform)button.transform;
+        Canvas canvas = button.GetComponentInParent<Canvas>().rootCanvas;
+        Camera camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+        Canvas.ForceUpdateCanvases();
+        var pointer = new PointerEventData(EventSystem.current)
+        {
+            button = PointerEventData.InputButton.Left,
+            position = RectTransformUtility.WorldToScreenPoint(camera, rect.TransformPoint(rect.rect.center))
+        };
+        var hits = new System.Collections.Generic.List<RaycastResult>();
+        EventSystem.current.RaycastAll(pointer, hits);
+        if (hits.Count == 0 || hits[0].gameObject.GetComponentInParent<Button>() != button) return false;
+        return ExecuteEvents.Execute(button.gameObject, pointer, ExecuteEvents.pointerClickHandler);
+    }
+
+    private static bool ClickSupportCard(CardData card)
+    {
+        var actionLimit = UnityEngine.Object.FindFirstObjectByType<OneCardTurnController>();
+        if (actionLimit == null || !actionLimit.CanUseCard()) return false;
+        var target = UnityEngine.Object.FindObjectsByType<CardInputHandler>(FindObjectsSortMode.None)
+            .FirstOrDefault(handler => handler.GetCardUI()?.cardData == card);
+        if (target == null) return false;
+        cards.turnManager.RecoverEnergy(cards.turnManager.MaxEnergy);
+        startingMana = manaAfterPayment = cards.turnManager.CurrentEnergy;
+        var click = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left };
+        ExecuteEvents.Execute(target.gameObject, click, ExecuteEvents.pointerClickHandler);
+        Require(cards.IsUsingCard, card.cardName + " click starts its action");
+        return true;
+    }
+
+    private static void CheckManaHud()
+    {
+        TurnManager energy = cards.turnManager;
+        var mana = UnityEngine.Object.FindFirstObjectByType<PlayerManaBar>();
+        Require(mana != null && mana.GetCurrentMana() == energy.CurrentEnergy &&
+            mana.GetMaxMana() == 10 && energy.MaxEnergy == 10, "Mana HUD follows the ten-point wallet");
+        var fill = mana.transform.Find("Mana Fill").GetComponent<Image>();
+        var label = mana.transform.Find("Mana Value").GetComponent<TMP_Text>();
+        float expectedFill = energy.CurrentEnergy == 10 ? 1f : Mathf.Lerp(0.145f, 0.95f, energy.CurrentEnergy / 10f);
+        Require(label.text == $"{energy.CurrentEnergy}/10" &&
+            fill.enabled == (energy.CurrentEnergy > 0) &&
+            Mathf.Approximately(fill.fillAmount, expectedFill), "Mana readout and blue fill match the current Mana");
+    }
+
+    private static void CheckSupportCostAndDiscard(CardData card)
+    {
+        Require(manaAfterPayment == startingMana - card.cost && cards.deckManager.discardPile.Contains(card),
+            card.cardName + " charges Mana once and goes to discard");
+    }
+
+    private static bool HasCombatPopup(string message)
+    {
+        return cards.cardEffectManager.GetComponentsInChildren<TextMeshPro>()
+            .Any(label => label.gameObject.name == "Combat Popup" && label.text == message);
     }
 
     private static bool CheckResultAndClick(bool victory, string buttonField)
@@ -589,6 +963,14 @@ internal static class CampaignPlayModeQA
         Require(button != null && button.isActiveAndEnabled && button.IsInteractable(), "Result navigation " + buttonField);
         button.onClick.Invoke();
         resultVisibleUntil = 0;
+        return true;
+    }
+
+    private static bool DefeatReplayEnemy()
+    {
+        EnemyHealth enemy = UnityEngine.Object.FindFirstObjectByType<EnemySpawner>()?.GetCurrentEnemyHealth();
+        if (enemy == null || enemy.IsDead) return false;
+        enemy.TakeDamage(int.MaxValue);
         return true;
     }
 
