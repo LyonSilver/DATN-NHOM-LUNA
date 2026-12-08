@@ -935,6 +935,8 @@ public class CardEffectManager : MonoBehaviour
         }
 
         string hitText = critical ? $"CRIT -{actualDamage}" : $"-{actualDamage}";
+        ArenaEffects.Burst(playerAnimation, critical ? new Color32(255, 203, 100, 255)
+            : new Color32(255, 110, 142, 255));
         ShowCombatPopup(playerAnimation, hitText,
             critical ? new Color32(255, 214, 105, 255) : new Color32(255, 130, 150, 255));
         playerHP = nextHP;

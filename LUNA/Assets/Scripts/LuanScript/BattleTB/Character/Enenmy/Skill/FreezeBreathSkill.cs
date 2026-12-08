@@ -64,6 +64,7 @@ public class FreezeBreathSkill : EnemySkillBase
         CardEffectManager effectManager)
     {
         isAttacking = true;
+        ArenaEffects.IceStrike(this, playerTarget, hitDelay, IceAttackVisual.Breath);
 
         // Chờ Animation Skill.
         yield return new WaitForSeconds(hitDelay);

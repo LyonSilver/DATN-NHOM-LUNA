@@ -20,6 +20,7 @@ public static class _SaveSystem
     {
         cache = null;
         ReloadFromDisk();
+        GameSession.CurrentDifficulty = GameSession.SavedDifficulty;
         ProfileChanged?.Invoke();
     }
 
@@ -105,12 +106,13 @@ public static class _SaveSystem
     }
 
     // Gọi khi người chơi kết thúc một trận thắng
-    public static void ReportStageResult(string stageId, int stars, int score)
+    public static bool ReportStageResult(string stageId, int stars, int score, Difficulty difficulty = Difficulty.Normal)
     {
         _SaveData data = Load();
         StageProgress p = data.GetOrCreate(stageId);
 
         stars = Mathf.Clamp(stars, 0, 3);
+        p.RecordStars(difficulty, stars);
         bool firstClear = !p.cleared && stars >= 1;
         bool improved = stars > p.bestStars;
 
@@ -121,7 +123,7 @@ public static class _SaveSystem
         // Đánh dấu để map chiếu hiệu ứng khi mở lại
         if (firstClear || improved) data.pendingReveal = stageId;
 
-        Save();
+        return TrySave();
     }
 
     public static void Reset()
@@ -281,6 +283,7 @@ public static class LocalPlayerAccount
             _SaveSystem.Save();
 
             Require(Enter(first, password, true, out _), "First account registration");
+            GameSession.RememberDifficulty(Difficulty.Hard);
             string alphaPath = _SaveSystem.FilePath;
             _SaveData alpha = _SaveSystem.Load();
             alpha.coin = 246;
@@ -289,6 +292,8 @@ public static class LocalPlayerAccount
             alpha.equippedCardIds.Clear();
             alpha.equippedCardIds.Add("fire_flame_slash");
             _SaveSystem.ReportStageResult("stage_01", 2, 310);
+            _SaveSystem.ReportStageResult("stage_01", 3, 450, Difficulty.Easy);
+            Require(!_SaveSystem.Load().Get("stage_01").CanPlay(Difficulty.Hard), "Easy stars do not unlock Hard");
             Require(!Enter(first.ToUpperInvariant(), password, true, out _), "Duplicate username rejection");
             Require(!Enter(first, "invalid-password", false, out _) && _SaveSystem.FilePath == alphaPath,
                 "Wrong password preserves active account");
@@ -296,6 +301,8 @@ public static class LocalPlayerAccount
             Require(_SaveSystem.Load().coin == 47 && ActiveId == null, "Guest data survives sign-out");
 
             Require(Enter(second, password, true, out _), "Second account registration");
+            Require(GameSession.CurrentDifficulty == Difficulty.Normal, "New account starts on Normal");
+            GameSession.RememberDifficulty(Difficulty.Easy);
             _SaveData beta = _SaveSystem.Load();
             Require(_SaveSystem.FilePath != alphaPath && beta.coin == 0 && beta.gem == 0 &&
                 beta.equippedCardIds.Count == 4 && beta.cardInventory.Count == 4 &&
@@ -304,8 +311,10 @@ public static class LocalPlayerAccount
             SignOut();
 
             Require(Enter(first, password, false, out _), "Return sign-in");
+            Require(GameSession.CurrentDifficulty == Difficulty.Hard, "Difficulty is restored per profile");
             alpha = _SaveSystem.Load();
-            Require(alpha.coin == 246 && alpha.gem == 7 && alpha.Get("stage_01").bestStars == 2 &&
+            Require(alpha.coin == 246 && alpha.gem == 7 && alpha.Get("stage_01").bestStars == 3 &&
+                alpha.Get("stage_01").normalStars == 2 && alpha.Get("stage_01").easyStars == 3 &&
                 alpha.equippedCardIds.Contains("fire_flame_slash"), "Restore currency, deck and stage progress");
             PlayerSkinOption glacier = PlayerSkinCatalog.Get("glacier");
             Require(!PlayerSkinCatalog.TryPurchaseOrEquip(glacier, out _), "Skin level lock");

@@ -795,6 +795,7 @@ MonoBehaviour:
   maxHP: 100
   currentHP: 100
   hpImage: {fileID: 150778892}
+  healthReadout: {fileID: 0}
   fullHP: {fileID: 21300000, guid: c72aadd8c672b824788b1c68634f56b0, type: 3}
   highHP: {fileID: 21300000, guid: 05d17ee75303b5c41b2f326055cd3ede, type: 3}
   midHP: {fileID: 21300000, guid: 6f88b08f8c9d74a438f4da4bb1cc77e9, type: 3}
@@ -1050,12 +1051,17 @@ MonoBehaviour:
   roundManager: {fileID: 1318517196}
   battleStateMachine: {fileID: 1597766295}
   battleStats: {fileID: 179796638}
+  playerStatusController: {fileID: 0}
   playerHPBar: {fileID: 1854580007}
   enemyHPBar: {fileID: 150778894}
   playerAnimation: {fileID: 1388592526}
   deathAnimationDuration: 1
+  popupHeight: 1.75
+  popupDuration: 0.7
+  showCombatPopups: 1
   cardSkillVFX: {fileID: 1824936156}
   poisonDamagePerTurn: 2
+  multiHitInterval: 0.18
   negativeEffectChance: 30
   negativeEffectDamage: 3
 --- !u!114 &268970060
@@ -2481,6 +2487,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DeckManager
   masterDeck: []
   useEquippedDeck: 1
+  levelWeights: {fileID: 0}
+  metalDrawChance: 0.2
   handLimit: 4
   drawPile:
   - {fileID: 11400000, guid: 0c6ca0636dce3d443b7efaaf95c90a81, type: 2}
@@ -2493,6 +2501,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 820e6d5ae07308d4abbd808aa0997def, type: 2}
   - {fileID: 11400000, guid: 502065cb19b102d4bbcd1aae6e7b7d90, type: 2}
   discardPile: []
+  exhaustedCards: []
 --- !u!4 &567991110
 Transform:
   m_ObjectHideFlags: 0
@@ -2629,6 +2638,7 @@ MonoBehaviour:
   dashOnNormalAttack: 1
   dashOnSkill: 1
   skipTurnDelay: 0.5
+  cardEffects: {fileID: 0}
 --- !u!114 &610902574
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6305,15 +6315,15 @@ MonoBehaviour:
   playerCardCinematic: {fileID: 1814685827}
   battleStats: {fileID: 179796638}
   testStage: {fileID: 11400000, guid: e660e0f08f1b6064fa0b8f25bf767bee, type: 2}
-  battleMusic: {fileID: 8300000, guid: 261608c3fa83dc849a038d3045378997, type: 3}
-  pauseClick: {fileID: 8300000, guid: e8e3722663dd5bf428d3f200cc5fef74, type: 3}
-  battleHit: {fileID: 8300000, guid: 456e3133ac38faa4a8c95ea7c8c2b754, type: 3}
   spawnDelay: 2
   roundText: {fileID: 1514021087}
   battleHUD: {fileID: 1634544374}
   finishPanel: {fileID: 826849340}
   resultTitleText: {fileID: 0}
   resultRewardUI: {fileID: 826849342}
+  battleMusic: {fileID: 8300000, guid: 261608c3fa83dc849a038d3045378997, type: 3}
+  pauseClick: {fileID: 8300000, guid: e8e3722663dd5bf428d3f200cc5fef74, type: 3}
+  battleHit: {fileID: 8300000, guid: 456e3133ac38faa4a8c95ea7c8c2b754, type: 3}
 --- !u!4 &1318517197
 Transform:
   m_ObjectHideFlags: 0
@@ -8536,6 +8546,7 @@ MonoBehaviour:
   buffTrigger: 
   attackDuration: 0.8
   buffDuration: 0.7
+  projectileTravelTime: 0.35
 --- !u!4 &1814685828
 Transform:
   m_ObjectHideFlags: 0
@@ -8989,6 +9000,7 @@ MonoBehaviour:
   maxHP: 100
   currentHP: 100
   hpImage: {fileID: 1854580005}
+  healthReadout: {fileID: 0}
   fullHP: {fileID: 21300000, guid: c72aadd8c672b824788b1c68634f56b0, type: 3}
   highHP: {fileID: 21300000, guid: 05d17ee75303b5c41b2f326055cd3ede, type: 3}
   midHP: {fileID: 21300000, guid: 6f88b08f8c9d74a438f4da4bb1cc77e9, type: 3}

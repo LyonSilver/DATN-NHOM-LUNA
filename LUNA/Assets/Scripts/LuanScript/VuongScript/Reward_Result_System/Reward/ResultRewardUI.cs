@@ -109,23 +109,25 @@ public class ResultRewardUI : MonoBehaviour
         // =====================================
 
         bool showRewards = isVictory;
+        bool gemUsesCardSlot = gemRewardText != null && cardRewardObject != null &&
+            gemRewardText.transform.IsChildOf(cardRewardObject.transform);
 
         UpdateRewardObjects(
             showRewards,
             showRewards,
-            false
+            showRewards && gemUsesCardSlot
         );
 
         if (expRewardText != null)
         {
             expRewardText.text =
-                "x" + (isVictory ? expCollected : 0);
+                (isVictory ? expCollected : 0).ToString("N0");
         }
 
         if (goldRewardText != null)
         {
             goldRewardText.text =
-                "x" + (isVictory ? goldCollected : 0);
+                (isVictory ? goldCollected : 0).ToString("N0");
             if (gemRewardText == null && isVictory && roundManager.EarnedGems > 0)
                 goldRewardText.text += $"  +{roundManager.EarnedGems} Gem";
         }
@@ -133,7 +135,7 @@ public class ResultRewardUI : MonoBehaviour
         if (gemRewardText != null)
         {
             gemRewardText.gameObject.SetActive(isVictory);
-            gemRewardText.text = $"×{roundManager.EarnedGems}";
+            gemRewardText.text = roundManager.EarnedGems.ToString("N0");
         }
 
         if (cardRewardText != null && cardRewardText != gemRewardText)
@@ -146,6 +148,8 @@ public class ResultRewardUI : MonoBehaviour
         // =====================================
 
         UpdateButtons(isVictory);
+        if (isVictory && roundManager.EarnedCard != null)
+            ShowCardDrop(roundManager.EarnedCard);
 
         Debug.Log(
             $"Result: {(isVictory ? "WIN" : "LOSE")} | " +
@@ -155,6 +159,68 @@ public class ResultRewardUI : MonoBehaviour
             $"Gold: {goldCollected} | " +
             $"EXP: {expCollected}"
         );
+    }
+
+    private void ShowCardDrop(CardData card)
+    {
+        RectTransform parent = (RectTransform)GetComponentInParent<Canvas>().rootCanvas.transform;
+        RectTransform popup = DropRect(parent, "Card Drop Notification", new Vector2(0.5f, 0.5f),
+            new Vector2(570, 86), new Vector2(347, 209));
+        var edge = popup.gameObject.AddComponent<Image>();
+        edge.color = new Color32(201, 153, 79, 255);
+        edge.raycastTarget = false;
+        RectTransform body = DropRect(popup, "Inset", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(339, 201));
+        var background = body.gameObject.AddComponent<Image>();
+        background.color = new Color32(33, 22, 49, 252);
+        background.raycastTarget = false;
+
+        RectTransform art = DropRect(body, "Card Artwork", new Vector2(0.5f, 0.5f),
+            new Vector2(-99, -2), new Vector2(114, 146));
+        var artwork = art.gameObject.AddComponent<Image>();
+        artwork.sprite = card.cardSprite != null ? card.cardSprite : card.artwork;
+        artwork.preserveAspect = true;
+        artwork.raycastTarget = false;
+        DropLabel(body, "CARD RECEIVED", 20, 63, new Color32(255, 218, 139, 255));
+        DropLabel(body, card.cardName, 29, 12, Color.white);
+        DropLabel(body, "Added to Collection", 18, -62, new Color32(179, 233, 205, 255));
+        StartCoroutine(AnimateDrop(popup));
+    }
+
+    private void DropLabel(Transform parent, string value, int size, float y, Color color)
+    {
+        RectTransform rect = DropRect(parent, value, new Vector2(0.5f, 0.5f), new Vector2(62, y), new Vector2(180, 54));
+        var label = rect.gameObject.AddComponent<TextMeshProUGUI>();
+        if (scoreText != null) label.font = scoreText.font;
+        label.text = value;
+        label.color = color;
+        label.alignment = TextAlignmentOptions.Center;
+        label.enableAutoSizing = true;
+        label.fontSizeMin = 13;
+        label.fontSizeMax = size;
+        label.raycastTarget = false;
+    }
+
+    private static RectTransform DropRect(Transform parent, string name, Vector2 anchor, Vector2 position, Vector2 size)
+    {
+        var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
+        rect.SetParent(parent, false);
+        rect.anchorMin = rect.anchorMax = anchor;
+        rect.anchoredPosition = position;
+        rect.sizeDelta = size;
+        return rect;
+    }
+
+    private static System.Collections.IEnumerator AnimateDrop(RectTransform popup)
+    {
+        Vector2 target = popup.anchoredPosition;
+        Vector2 start = target + Vector2.down * 45f;
+        const float duration = 0.3f;
+        for (float elapsed = 0; elapsed < duration; elapsed += Time.unscaledDeltaTime)
+        {
+            popup.anchoredPosition = Vector2.Lerp(start, target, Mathf.SmoothStep(0f, 1f, elapsed / duration));
+            yield return null;
+        }
+        popup.anchoredPosition = target;
     }
 
     private void ShowOutcomeLabel(bool isVictory)

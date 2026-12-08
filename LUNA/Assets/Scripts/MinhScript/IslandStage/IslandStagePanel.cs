@@ -80,16 +80,13 @@ public class IslandStagePanel : MonoBehaviour
         current = data;
         isOpen = true;
         openFrame = Time.frameCount;
-        difficulty = GameSession.CurrentDifficulty;
+        difficulty = GameSession.SavedDifficulty;
+        if (!_SaveSystem.Load().Get(data.stageId).CanPlay(difficulty))
+            difficulty = Difficulty.Normal;
 
         if (selector != null) selector.InputLocked = true;
 
         titleText.text = data.displayName + (data.isBossStage ? "  [BOSS]" : "");
-
-        StageProgress p = _SaveSystem.Load().Get(data.stageId);
-        bestText.text = p.cleared
-            ? "Tốt nhất: " + p.bestStars + "/3 sao   |   Điểm cao: " + p.highScore
-            : "Chưa hoàn thành";
 
         Refresh();
         StartSlide(true);
@@ -105,8 +102,9 @@ public class IslandStagePanel : MonoBehaviour
 
     void SetDifficulty(Difficulty d)
     {
+        if (current == null || !_SaveSystem.Load().Get(current.stageId).CanPlay(d)) return;
         difficulty = d;
-        GameSession.CurrentDifficulty = d;
+        GameSession.RememberDifficulty(d);
         Refresh();
     }
 
@@ -125,16 +123,22 @@ public class IslandStagePanel : MonoBehaviour
         Paint(hardButton, difficulty == Difficulty.Hard);
 
         if (current == null) return;
+        StageProgress progress = _SaveSystem.Load().Get(current.stageId);
+        bool hardUnlocked = progress.CanPlay(Difficulty.Hard);
+        hardButton.interactable = hardUnlocked;
+        TMP_Text hardLabel = hardButton.GetComponentInChildren<TMP_Text>();
+        if (hardLabel != null) hardLabel.text = "Hard";
+        bestText.text = $"Easy {progress.easyStars}/3   •   Normal {progress.normalStars}/3   •   Hard {progress.hardStars}/3";
         descriptionText.text = current.GetEncounterPreview(difficulty);
-        rewardText.text = current.GetRewardPreview(
-            difficulty, _SaveSystem.Load().Get(current.stageId).cleared);
+        rewardText.text = current.GetRewardPreview(difficulty, progress.cleared, progress.hardStars > 0) +
+            (hardUnlocked ? "" : "\nHard locked: earn 3 stars on Normal");
     }
 
     void StartStage()
     {
-        if (current == null) return;
+        if (current == null || !_SaveSystem.Load().Get(current.stageId).CanPlay(difficulty)) return;
         GameSession.CurrentStage = current;
-        GameSession.CurrentDifficulty = difficulty;
+        GameSession.RememberDifficulty(difficulty);
 
         string scene = current.sceneToLoad;
         if (Application.CanStreamedLevelBeLoaded(scene))

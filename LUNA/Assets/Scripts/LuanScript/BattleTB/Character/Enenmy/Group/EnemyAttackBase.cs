@@ -157,12 +157,16 @@ public abstract class EnemyAttackBase : MonoBehaviour
     private IEnumerator NormalAttackRoutine()
     {
         isAttacking = true;
+        float hitDelay = firstHitDelay;
+        if (this is EnemyAttack attack && ArenaEffects.IceStrike(attack, null,
+            Mathf.Max(firstHitDelay, 0.26f), attack.IsRanged ? IceAttackVisual.Bolt : IceAttackVisual.Blade))
+            hitDelay = Mathf.Max(firstHitDelay, 0.26f);
 
         // Chờ Animation tới đòn đánh đầu tiên.
-        if (firstHitDelay > 0f)
+        if (hitDelay > 0f)
         {
             yield return new WaitForSeconds(
-                firstHitDelay
+                hitDelay
             );
         }
 

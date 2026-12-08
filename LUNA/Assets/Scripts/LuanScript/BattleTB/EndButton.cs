@@ -268,6 +268,17 @@ public class EndButton : MonoBehaviour
         {
             currentSkill = actingEnemy.SelectedSkill;
         }
+        if (ArenaEffects.TelegraphIceAttack(actingEnemy, currentSkill, isAttack))
+            yield return new WaitForSeconds(0.42f);
+        else
+            ArenaEffects.Burst(actingEnemy, isAttack ? new Color32(255, 164, 99, 255)
+                : new Color32(231, 127, 255, 255), charge: true);
+
+        if (!CanAct(actingEnemy))
+        {
+            FinishTurn();
+            yield break;
+        }
 
         // Skeleton.
         ArrowRainSkill arrowRain =
@@ -388,6 +399,8 @@ public class EndButton : MonoBehaviour
         // EXECUTE ACTION
         // =================================
 
+        if (currentSkill is CriticalStrikeSkill)
+            ArenaEffects.IceStrike(actingEnemy, playerTarget, 0.3f, IceAttackVisual.Blade);
         if (isAttack)
         {
             actingEnemy.AttackWithoutTiming();

@@ -234,6 +234,7 @@
 
             // Đánh dấu Cinematic đang chạy.
             IsPlaying = true;
+            ArenaEffects.Burst(player, ArenaEffects.ElementColor(card.element), charge: true);
 
             Debug.Log(
                 $"PlayerCardCinematic: {card.cardName} | Zoom: {zoomThisCard}",

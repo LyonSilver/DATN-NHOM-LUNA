@@ -320,7 +320,13 @@ public class EnemyAttack : EnemyAttackBase
 
         phaseBurnRolled = false;
 
-        PlayAttackAnimation();
+        if (animator != null && System.Array.Exists(animator.parameters,
+            parameter => parameter.name == "Skill" && parameter.type == AnimatorControllerParameterType.Trigger))
+            animator.SetTrigger("Skill");
+        else
+            PlayAttackAnimation();
+
+        ArenaEffects.IceStrike(this, null, alternateHitDelay, IceAttackVisual.Cannon);
 
         yield return new WaitForSeconds(
             alternateHitDelay

@@ -243,6 +243,10 @@ internal static class CampaignPlayModeQA
                         !battle.BattleFinished && !_SaveSystem.Load().Get("stage_06").cleared,
                         "First lethal hit awakens Elsa without awarding victory");
                     Require(phaseLabel.text == "PHASE:\n2/2", "Finale HUD updates when Elsa awakens");
+                    var arenaFx = battle.GetComponents<MonoBehaviour>().FirstOrDefault(component => component.GetType().Name == "ArenaEffects");
+                    Require(arenaFx != null && (bool)arenaFx.GetType().GetField("awakened",
+                        BindingFlags.Instance | BindingFlags.NonPublic).GetValue(arenaFx),
+                        "Elsa awakening strengthens the arena blizzard");
                     resultVisibleUntil = EditorApplication.timeSinceStartup + 1;
                     step = 29;
                     break;
@@ -435,8 +439,12 @@ internal static class CampaignPlayModeQA
                     Require(sawStarterManaSpend, "A starter card visibly spends Mana in LV1");
                     _SaveData firstWin = _SaveSystem.ReloadFromDisk();
                     Require(firstWin.Get("stage_01").cleared && firstWin.battlesWon == 1 &&
-                        battle.CurrentRound == 2 && firstWin.playerLevel >= 2,
-                        "Starter cards win both LV1 rounds and reach level two");
+                        battle.CurrentRound == 2 && firstWin.playerLevel == 2 && firstWin.exp == 25 &&
+                        firstWin.coin == 150 && firstWin.gem == 5,
+                        "Starter cards win LV1 and the profile stores exact Coin, Gem and remaining EXP");
+                    Require(firstWin.Get("stage_01").normalStars == battle.EarnedStars &&
+                        firstWin.Get("stage_01").easyStars == 0 && firstWin.Get("stage_01").hardStars == 0,
+                        "Normal victory records only Normal stars");
                     if (!CheckResultAndClick(true, "nextButton")) return;
                     step = 33;
                     break;
@@ -455,8 +463,15 @@ internal static class CampaignPlayModeQA
                     break;
                 case 34:
                     if (SceneManager.GetActiveScene().name != "LV1") return;
-                    if (!CheckEncounterDifficulty(Difficulty.Easy, 42, 8)) return;
+                    if (!CheckEncounterDifficulty(Difficulty.Easy, 40, 8)) return;
                     battle = UnityEngine.Object.FindFirstObjectByType<RoundManager>();
+                    var difficultyFixture = _SaveSystem.Load().Get("stage_01");
+                    bool wasUnlocked = difficultyFixture.CanPlay(Difficulty.Hard);
+                    difficultyFixture.RecordStars(Difficulty.Easy, 3);
+                    Require(difficultyFixture.CanPlay(Difficulty.Hard) == wasUnlocked, "Easy stars cannot change the Hard unlock");
+                    _SaveSystem.ReportStageResult("stage_01", 3, 450);
+                    Require(_SaveSystem.ReloadFromDisk().Get("stage_01").CanPlay(Difficulty.Hard),
+                        "Three Normal stars unlock Hard after reload");
                     GameSession.CurrentDifficulty = Difficulty.Hard;
                     SceneManager.LoadScene("LV1");
                     step = 35;
@@ -464,7 +479,7 @@ internal static class CampaignPlayModeQA
                 case 35:
                     if (SceneManager.GetActiveScene().name != "LV1") return;
                     if (UnityEngine.Object.FindFirstObjectByType<RoundManager>() == battle) return;
-                    if (!CheckEncounterDifficulty(Difficulty.Hard, 60, 12)) return;
+                    if (!CheckEncounterDifficulty(Difficulty.Hard, 62, 12)) return;
                     Debug.Log("[LUNA Campaign QA] Passed Easy and Hard enemy HP, attack damage and map preview.");
                     PrepareQuestChecks();
                     SceneManager.LoadScene("ChaosCardLobbyScene");
@@ -609,11 +624,13 @@ internal static class CampaignPlayModeQA
                     battle = UnityEngine.Object.FindFirstObjectByType<RoundManager>();
                     if (battle == null || battle.CurrentRound != 1) return;
                     StageData replayStage = battle.ActiveStage;
+                    typeof(RoundManager).GetField("rewardRollForEditorQa", BindingFlags.Instance | BindingFlags.NonPublic)
+                        .SetValue(battle, (float?)0f);
                     Require(replayStage.GetRewardCoin(Difficulty.Normal, false) == 52 &&
                         replayStage.GetRewardCoin(Difficulty.Normal) == 150 &&
                         replayStage.GetRewardPreview(Difficulty.Normal, true).Contains("52 Coin") &&
-                        !replayStage.GetRewardPreview(Difficulty.Normal, true).Contains("Gem"),
-                        "The map quotes the reduced replay reward and excludes first-clear Gems");
+                        replayStage.GetRewardPreview(Difficulty.Normal, true).Contains("Gem: 0"),
+                        "The map quotes the reduced replay reward and zero Gems");
                     if (!DefeatReplayEnemy()) return;
                     step = 62;
                     break;
@@ -627,6 +644,16 @@ internal static class CampaignPlayModeQA
                     Require(battle.GetCurrentCoin() == 52 && battle.EarnedGems == 0 &&
                         replayResult.coin == coinsBeforeReplay + 52 && replayResult.gem == gemsBeforeReplay,
                         "Replay grants exactly the previewed 52 Coin and no additional Gem");
+                    var replayPanel = UnityEngine.Object.FindFirstObjectByType<ResultRewardUI>();
+                    Require(replayPanel != null, "Replay result is visible");
+                    CheckRewardTile(new SerializedObject(replayPanel), "gemRewardText", true, 0);
+                    CardData dropped = battle.EarnedCard;
+                    var notice = GameObject.Find("Card Drop Notification");
+                    Require(dropped != null && replayResult.cardInventory.Any(stack => stack.cardId == dropped.cardID) &&
+                        notice != null && notice.GetComponentsInChildren<TMP_Text>().Any(label => label.text == dropped.cardName) &&
+                        notice.GetComponentsInChildren<Image>().Any(image => image.sprite != null),
+                        "Victory displays artwork and name for a drop that survived a disk reload");
+                    Debug.Log("[LUNA Campaign QA] Passed card drop, notification and saved difficulty stars.");
                     Debug.Log("[LUNA Campaign QA] Passed economy replay: 52 Coin, no Gem, and matching map preview.");
                     EditorApplication.isPlaying = false;
                     break;
@@ -799,7 +826,7 @@ internal static class CampaignPlayModeQA
         effects.TakeAttackDamage(10, false);
         Require(hp - effects.GetPlayerHP() == expectedDamage, "Difficulty scales incoming attacks");
         string preview = manager.ActiveStage.GetEncounterPreview(difficulty);
-        Require(preview.Contains(difficulty == Difficulty.Easy ? "85% HP · 80%" : "120% HP · 115%"),
+        Require(preview.Contains(difficulty == Difficulty.Easy ? "80% HP · 75%" : "125% HP · 120%"),
             "Map preview matches combat multipliers");
         return true;
     }
@@ -991,6 +1018,10 @@ internal static class CampaignPlayModeQA
         TMP_Text heading = panel.transform.Find("Battle Outcome")?.GetComponent<TMP_Text>();
         Require(heading != null && heading.text == (victory ? "VICTORY" : "DEFEAT"), "Correct outcome heading");
         var fields = new SerializedObject(panel);
+        var rewardsSource = UnityEngine.Object.FindFirstObjectByType<RoundManager>();
+        CheckRewardTile(fields, "goldRewardText", victory, rewardsSource.GetCurrentCoin());
+        CheckRewardTile(fields, "expRewardText", victory, rewardsSource.GetCurrentExp());
+        CheckRewardTile(fields, "gemRewardText", victory, rewardsSource.EarnedGems);
         var buttonObject = fields.FindProperty(buttonField).objectReferenceValue as GameObject;
         Button button = buttonObject != null ? buttonObject.GetComponent<Button>() : null;
         Require(button != null && button.isActiveAndEnabled && button.IsInteractable(), "Result navigation " + buttonField);
@@ -1005,6 +1036,13 @@ internal static class CampaignPlayModeQA
         if (enemy == null || enemy.IsDead) return false;
         enemy.TakeDamage(int.MaxValue);
         return true;
+    }
+
+    private static void CheckRewardTile(SerializedObject panel, string field, bool victory, int amount)
+    {
+        var text = panel.FindProperty(field).objectReferenceValue as TMP_Text;
+        Require(text != null && text.gameObject.activeInHierarchy == victory &&
+            (!victory || text.text == amount.ToString("N0")), field + " is visible on victory and matches the reward");
     }
 
     private static void DefeatEnemy(string expectedName)
@@ -1042,13 +1080,16 @@ internal static class BattlePausePlayModeQA
     private static Matrix4x4 cameraAtRest;
     private static int originalShake;
     private static double shakeCheckUntil;
+    private static double arenaPreviewUntil;
+    private static bool sawIceTrail;
+    private static int iceHpBefore;
 
     static BattlePausePlayModeQA()
     {
         EditorApplication.playModeStateChanged += OnPlayMode;
     }
 
-    [MenuItem("Chaos Card/Game Completion/Run Pause QA")]
+    [MenuItem("Chaos Card/Game Completion/Run Pause QA %#F5")]
     private static void Run()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode ||
@@ -1106,6 +1147,28 @@ internal static class BattlePausePlayModeQA
                     battle = UnityEngine.Object.FindFirstObjectByType<RoundManager>();
                     var pause = FindControl<Button>(Arenas[arena], "PauseGame");
                     if (battle == null || !battle.CanPauseBattle || pause == null || !pause.IsInteractable()) return;
+                    Check(battle.GetComponentsInChildren<SpriteRenderer>().Count(sprite => sprite.name == "Arena Mote") == 28,
+                        "Each campaign arena loads its ambient VFX");
+                    string expectedScenery = Arenas[arena] switch
+                    {
+                        "LV3" => "Chaos Gate Sunset Arena",
+                        "ICE2" => "Frostworks Forge Arena",
+                        _ => null
+                    };
+                    if (expectedScenery != null)
+                        Check(UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None)
+                            .Any(sprite => sprite.sprite != null && sprite.sprite.name == expectedScenery),
+                            Arenas[arena] + " loads its unique campaign artwork");
+                    if (Arenas[arena] == "LV2")
+                    {
+                        var scenery = GameObject.Find("Graveyard Dusk Arena")?.GetComponent<SpriteRenderer>();
+                        Check(scenery != null && scenery.sprite != null && scenery.sprite.name == "Graveyard Dusk Arena",
+                            "LV2 loads the graveyard artwork");
+                        arenaPreviewUntil = EditorApplication.timeSinceStartup + 4;
+                        Debug.Log("[LUNA Pause QA] LV2 graveyard and ambient VFX ready for visual review.");
+                        step = 16;
+                        break;
+                    }
                     if (arena == 0)
                     {
                         shakeCamera = Camera.main;
@@ -1114,10 +1177,68 @@ internal static class BattlePausePlayModeQA
                         originalShake = PlayerPrefs.GetInt(Prefs + "Shake", 1);
                         PlayerPrefs.SetInt(Prefs + "Shake", 0);
                         UnityEngine.Object.FindFirstObjectByType<CardEffectManager>().TakeAttackDamage(1, false);
+                        Check(battle.GetComponentsInChildren<SpriteRenderer>().Any(sprite =>
+                            sprite.name == "Battle Spark" && sprite.enabled), "A hit spawns visible combat sparks");
                         shakeCheckUntil = EditorApplication.timeSinceStartup + 0.2;
                         step = 10;
                         return;
                     }
+                    if (arena >= 3)
+                    {
+                        var spawner = UnityEngine.Object.FindFirstObjectByType<EnemySpawner>();
+                        var enemy = spawner.GetCurrentEnemyAttack();
+                        var intent = UnityEngine.Object.FindFirstObjectByType<EnemyIntentManager>();
+                        var breath = enemy.GetComponentInChildren<FreezeBreathSkill>();
+                        bool useSkill = arena != 4 && breath != null;
+                        typeof(EnemyIntentManager).GetField("preparedIsAttack", BindingFlags.Instance | BindingFlags.NonPublic)
+                            .SetValue(intent, !useSkill);
+                        if (useSkill)
+                            typeof(EnemyAttack).GetField("selectedSkill", BindingFlags.Instance | BindingFlags.NonPublic)
+                                .SetValue(enemy, breath);
+
+                        iceHpBefore = UnityEngine.Object.FindFirstObjectByType<CardEffectManager>().GetPlayerHP();
+                        UnityEngine.Object.FindFirstObjectByType<EndButton>().EndTurn();
+                        Check(GameObject.Find("Ice Enemy Telegraph") != null, "Enemy announces the move before the hit");
+                        Check(UnityEngine.Object.FindFirstObjectByType<CardEffectManager>().GetPlayerHP() == iceHpBefore,
+                            "Enemy warning precedes damage");
+                        sawIceTrail = false;
+                        step = 17;
+                        break;
+                    }
+                    step = 12;
+                    break;
+                case 17:
+                    sawIceTrail |= GameObject.Find("Ice Attack Trail") != null;
+                    if (!battle.CanPauseBattle ||
+                        UnityEngine.Object.FindFirstObjectByType<EndButton>().IsResolvingTurn) return;
+                    Check(sawIceTrail && UnityEngine.Object.FindFirstObjectByType<CardEffectManager>().GetPlayerHP() < iceHpBefore,
+                        "The ice action visibly travels and damages the player");
+                    Debug.Log($"[LUNA Pause QA] {Arenas[arena]} passed enemy warning, moving VFX and impact.");
+                    if (arena == 4 && battle.CurrentRound == 1)
+                    {
+                        var medusa = UnityEngine.Object.FindFirstObjectByType<EnemySpawner>().GetCurrentEnemyHealth();
+                        medusa.TakeDamage(medusa.CurrentHP);
+                        step = 18;
+                        break;
+                    }
+                    step = 12;
+                    break;
+                case 18:
+                    if (battle.CurrentRound != 2 || !battle.CanPauseBattle) return;
+                    var mecha = UnityEngine.Object.FindFirstObjectByType<EnemySpawner>().GetCurrentEnemyAttack();
+                    Check(mecha != null && mecha.IsRanged, "Frostworks round two spawns the ranged enemy");
+                    var cannonIntent = UnityEngine.Object.FindFirstObjectByType<EnemyIntentManager>();
+                    typeof(EnemyIntentManager).GetField("preparedIsAttack", BindingFlags.Instance | BindingFlags.NonPublic)
+                        .SetValue(cannonIntent, false);
+                    iceHpBefore = UnityEngine.Object.FindFirstObjectByType<CardEffectManager>().GetPlayerHP();
+                    UnityEngine.Object.FindFirstObjectByType<EndButton>().EndTurn();
+                    Check(GameObject.Find("Ice Enemy Telegraph")?.GetComponent<TMP_Text>()?.text == "FROST CANNON",
+                        "Mecha Frost announces its cannon attack");
+                    sawIceTrail = false;
+                    step = 17;
+                    break;
+                case 16:
+                    if (EditorApplication.timeSinceStartup < arenaPreviewUntil) return;
                     step = 12;
                     break;
                 case 12:

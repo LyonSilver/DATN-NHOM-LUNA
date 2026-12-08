@@ -1,0 +1,324 @@
+using System.Collections;
+using TMPro;
+using UnityEngine;
+
+internal enum IceAttackVisual { Blade, Bolt, Breath, Cannon }
+
+internal sealed class ArenaEffects : MonoBehaviour
+{
+    private const int AmbientCount = 28;
+    private const int SparkCount = 60;
+    private static readonly Color[] StageColors =
+    {
+        new Color32(220, 254, 131, 255), new Color32(182, 140, 255, 255),
+        new Color32(255, 205, 132, 255), new Color32(222, 247, 255, 255),
+        new Color32(113, 231, 255, 255), new Color32(172, 153, 255, 255)
+    };
+    private readonly System.Random random = new System.Random();
+    private readonly Spark[] sparks = new Spark[SparkCount];
+    private readonly SpriteRenderer[] motes = new SpriteRenderer[AmbientCount];
+    private readonly Vector4[] paths = new Vector4[AmbientCount];
+    private Sprite softLight;
+    private Texture2D texture;
+    private Camera arenaCamera;
+    private Vector3 cameraCenter;
+    private float arenaHeight;
+    private float age;
+    private Vector2 driftOffset;
+    private int theme;
+    private int nextSpark;
+    private float intensity = 1f;
+    private float targetIntensity = 1f;
+    private bool awakened;
+
+    private struct Spark
+    {
+        public SpriteRenderer Renderer;
+        public Vector3 Origin;
+        public Vector2 Velocity;
+        public Color Tint;
+        public float Age;
+        public float Life;
+        public float Size;
+        public float Stretch;
+    }
+
+    public static void Attach(RoundManager battle, int stageOrder)
+    {
+        Camera camera = Camera.main;
+        if (camera == null || !camera.orthographic || stageOrder < 1 || stageOrder > StageColors.Length) return;
+        var effects = battle.gameObject.AddComponent<ArenaEffects>();
+        effects.Build(camera, stageOrder - 1);
+    }
+
+    public static Color ElementColor(CardElement element) => element switch
+    {
+        CardElement.Fire => new Color32(255, 153, 75, 255),
+        CardElement.Water => new Color32(112, 218, 255, 255),
+        CardElement.Wood => new Color32(145, 251, 159, 255),
+        CardElement.Earth => new Color32(240, 183, 109, 255),
+        _ => new Color32(255, 223, 142, 255)
+    };
+
+    public static void Burst(Component actor, Color color, bool charge = false)
+    {
+        if (actor == null) return;
+        var effects = FindFirstObjectByType<ArenaEffects>();
+        if (effects == null) return;
+        var sprite = actor.GetComponentInChildren<SpriteRenderer>();
+        if (sprite == null) sprite = actor.GetComponentInParent<SpriteRenderer>();
+        if (sprite == null) return;
+        effects.Emit(sprite, color, charge);
+    }
+
+    private static SpriteRenderer ActorSprite(Component actor)
+    {
+        if (actor == null) return null;
+        foreach (var sprite in actor.GetComponentsInChildren<SpriteRenderer>())
+            if (sprite.enabled && sprite.sprite != null) return sprite;
+        return actor.GetComponentInParent<SpriteRenderer>();
+    }
+
+    public static bool TelegraphIceAttack(EnemyAttack enemy, EnemySkillBase skill, bool normal)
+    {
+        var arena = FindFirstObjectByType<ArenaEffects>();
+        if (arena == null || arena.theme < 3) return false;
+        var sprite = ActorSprite(enemy);
+        if (sprite == null) return false;
+        string action = normal ? enemy.IsRanged ? "FROST SHOT" : "ATTACK"
+            : skill is FreezeBreathSkill ? "FREEZE BREATH"
+            : skill is CriticalStrikeSkill ? "FROST COMBO"
+            : skill == null && enemy.IsRanged ? "FROST CANNON" : "SPECIAL ATTACK";
+        Color tint = normal ? new Color32(177, 229, 255, 255) : new Color32(128, 248, 238, 255);
+        var cue = new GameObject("Ice Enemy Telegraph");
+        cue.transform.SetParent(arena.transform, false);
+        cue.transform.position = sprite.bounds.center + Vector3.up * (sprite.bounds.extents.y + 0.48f);
+        var label = cue.AddComponent<TextMeshPro>();
+        label.text = action;
+        label.fontSize = 5;
+        label.fontStyle = FontStyles.Bold;
+        label.alignment = TextAlignmentOptions.Center;
+        label.color = tint;
+        label.rectTransform.sizeDelta = new Vector2(5.6f, 0.65f);
+        label.renderer.sortingLayerID = sprite.sortingLayerID;
+        label.renderer.sortingOrder = sprite.sortingOrder + 20;
+        Destroy(cue, 0.85f);
+        arena.Emit(sprite, tint, true);
+        return true;
+    }
+
+    public static bool IceStrike(Component attacker, Transform target, float travelTime, IceAttackVisual style)
+    {
+        var arena = FindFirstObjectByType<ArenaEffects>();
+        if (arena == null || arena.theme < 3) return false;
+        var source = ActorSprite(attacker);
+        var player = ActorSprite(target != null ? target : FindFirstObjectByType<PlayerAnimationController>()?.transform);
+        if (source == null || player == null) return false;
+        arena.StartCoroutine(arena.FrostTrail(source, player, Mathf.Max(0.08f, travelTime), style));
+        return true;
+    }
+
+    private IEnumerator FrostTrail(SpriteRenderer source, SpriteRenderer target, float travelTime, IceAttackVisual style)
+    {
+        bool blade = style == IceAttackVisual.Blade;
+        bool breath = style == IceAttackVisual.Breath;
+        bool cannon = style == IceAttackVisual.Cannon;
+        int count = blade ? 8 : breath ? 16 : cannon ? 12 : 7;
+        Color tint = cannon ? new Color32(82, 224, 255, 255)
+            : awakened ? new Color32(172, 178, 255, 255) : new Color32(164, 239, 255, 255);
+        var streaks = new SpriteRenderer[count];
+        for (int i = 0; i < count; i++)
+        {
+            streaks[i] = MakeSprite("Ice Attack Trail");
+            streaks[i].sortingLayerID = target.sortingLayerID;
+            streaks[i].sortingOrder = target.sortingOrder + 4;
+        }
+        Vector3 origin = source.bounds.center + Vector3.up * source.bounds.extents.y * 0.18f;
+        Vector3 impact = target.bounds.center;
+        Vector3 axis = (impact - origin).normalized;
+        Vector3 across = new Vector3(-axis.y, axis.x, 0);
+        float heading = Mathf.Atan2(axis.y, axis.x) * Mathf.Rad2Deg;
+        if (blade) origin = impact - axis * 1.5f + across * 0.85f;
+
+        for (float elapsed = 0f; elapsed < travelTime && target != null && source != null; elapsed += Time.deltaTime)
+        {
+            float progress = Mathf.Clamp01(elapsed / travelTime);
+            for (int i = 0; i < count; i++)
+            {
+                float fraction = i / (float)(count - 1);
+                float head = Mathf.Clamp01(progress - fraction * (breath ? 0.40f : 0.30f));
+                float spread = breath ? Mathf.Sin(i * 4.2f) * head * 1.5f : 0f;
+                Vector3 location = Vector3.Lerp(origin, impact, head) + across *
+                    (spread + (blade ? Mathf.Sin(head * Mathf.PI) * 0.7f : 0f));
+                float width = breath ? Mathf.Lerp(0.45f, 1.05f, head) : cannon ? 0.62f : 0.35f;
+                streaks[i].transform.SetPositionAndRotation(location, Quaternion.Euler(0, 0, heading + (blade ? 35f : 0f)));
+                streaks[i].transform.localScale = new Vector3(width * (breath ? 2.4f : 3.8f), width, 1);
+                Color color = Color.Lerp(Color.white, tint, fraction);
+                color.a = (1f - fraction * 0.67f) * Mathf.Clamp01(progress * 7f);
+                streaks[i].color = color;
+            }
+            yield return null;
+        }
+
+        foreach (var streak in streaks)
+            if (streak != null) Destroy(streak.gameObject);
+        if (source != null && target != null) Emit(target, tint, false);
+    }
+
+    public void AdvanceRound()
+    {
+        targetIntensity = 1.25f;
+    }
+
+    public static void Awaken(Component boss)
+    {
+        var effects = FindFirstObjectByType<ArenaEffects>();
+        if (effects == null || effects.theme != 5) return;
+        effects.awakened = true;
+        effects.targetIntensity = 1.85f;
+        Burst(boss, new Color32(119, 236, 255, 255), charge: true);
+    }
+
+    private void Build(Camera camera, int stageTheme)
+    {
+        arenaCamera = camera;
+        cameraCenter = camera.transform.position;
+        cameraCenter.z = 0;
+        arenaHeight = camera.orthographicSize * 2f;
+        theme = stageTheme;
+        const int size = 32;
+        texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        texture.wrapMode = TextureWrapMode.Clamp;
+        texture.filterMode = FilterMode.Bilinear;
+        var pixels = new Color32[size * size];
+        for (int y = 0; y < size; y++)
+        for (int x = 0; x < size; x++)
+        {
+            float radius = new Vector2((x + 0.5f) / size - 0.5f, (y + 0.5f) / size - 0.5f).magnitude * 2;
+            float falloff = Mathf.Clamp01(1f - radius);
+            pixels[y * size + x] = new Color32(255, 255, 255, (byte)(255 * falloff * falloff));
+        }
+        texture.SetPixels32(pixels);
+        texture.Apply(false, true);
+        softLight = Sprite.Create(texture, new Rect(0, 0, size, size), Vector2.one * 0.5f, size);
+
+        for (int i = 0; i < motes.Length; i++)
+        {
+            motes[i] = MakeSprite("Arena Mote");
+            motes[i].sortingOrder = 1;
+            paths[i] = new Vector4(Sample(), Sample(), Sample(), Sample());
+        }
+
+        for (int i = 0; i < sparks.Length; i++)
+        {
+            sparks[i].Renderer = MakeSprite("Battle Spark");
+            sparks[i].Renderer.enabled = false;
+        }
+    }
+
+    private SpriteRenderer MakeSprite(string name)
+    {
+        var item = new GameObject(name);
+        item.transform.SetParent(transform, false);
+        var renderer = item.AddComponent<SpriteRenderer>();
+        renderer.sprite = softLight;
+        return renderer;
+    }
+
+    private float Sample() => (float)random.NextDouble();
+
+    private void Emit(SpriteRenderer actor, Color color, bool charge)
+    {
+        Bounds bounds = actor.bounds;
+        float unit = Mathf.Clamp(bounds.size.y, 0.3f, 7f);
+        int count = charge ? 9 : 14;
+        for (int i = 0; i <= count; i++)
+        {
+            ref Spark spark = ref sparks[nextSpark++ % sparks.Length];
+            float angle = Sample() * Mathf.PI * 2f;
+            Vector2 direction = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+            bool flash = i == count;
+            Vector3 center = bounds.center + (charge ? Vector3.down * unit * 0.34f : Vector3.zero);
+            spark.Origin = center + (charge && !flash ? (Vector3)direction * unit * 0.18f : Vector3.zero);
+            spark.Velocity = flash ? Vector2.zero : direction * unit * (0.55f + Sample()) + Vector2.up * (charge ? unit : 0f);
+            spark.Tint = Color.Lerp(color, Color.white, flash ? 0f : Sample() * 0.55f);
+            spark.Age = 0;
+            spark.Life = flash ? 0.23f : 0.24f + Sample() * 0.28f;
+            spark.Size = flash ? unit * 0.68f : unit * (0.07f + Sample() * 0.09f);
+            spark.Stretch = flash ? 1f : charge ? 1.45f : 2.6f;
+            spark.Renderer.sortingLayerID = actor.sortingLayerID;
+            spark.Renderer.sortingOrder = actor.sortingOrder + 1;
+            spark.Renderer.transform.position = spark.Origin;
+            spark.Renderer.transform.rotation = Quaternion.Euler(0, 0, flash ? 0 : angle * Mathf.Rad2Deg);
+            spark.Renderer.transform.localScale = new Vector3(spark.Size * spark.Stretch, spark.Size, 1);
+            spark.Renderer.color = spark.Tint;
+            spark.Renderer.enabled = true;
+        }
+    }
+
+    private void LateUpdate()
+    {
+        if (arenaCamera == null) return;
+        float delta = Mathf.Min(Time.deltaTime, 0.05f);
+        intensity = Mathf.MoveTowards(intensity, targetIntensity, delta * 0.8f);
+        age += delta;
+        float width = arenaHeight * arenaCamera.aspect;
+        Vector2 flow = theme switch
+        {
+            0 => new Vector2(0.015f, 0.003f),   // pollen
+            1 => new Vector2(-0.019f, 0.024f),  // wisps
+            2 => new Vector2(0.066f, 0.035f),   // embers
+            3 => new Vector2(0.031f, -0.059f),  // snow
+            4 => new Vector2(-0.068f, 0.014f),  // ice dust
+            _ => awakened ? new Vector2(0.106f, -0.091f) : new Vector2(0.024f, -0.037f)
+        };
+        driftOffset += flow * (delta * intensity);
+        bool streak = theme == 2 || theme == 4 || awakened;
+        Quaternion direction = streak ? Quaternion.Euler(0, 0, Mathf.Atan2(flow.y, flow.x) * Mathf.Rad2Deg)
+            : Quaternion.identity;
+        for (int i = 0; i < motes.Length; i++)
+        {
+            Vector4 path = paths[i];
+            float speed = 0.45f + path.z;
+            float u = Mathf.Repeat(path.x + driftOffset.x * speed, 1f);
+            float drift = Mathf.Sin(age * 0.6f + path.w * 8f) * (theme == 0 ? 0.044f : 0.015f);
+            float v = Mathf.Repeat(path.y + driftOffset.y * speed + drift, 1f);
+            var mote = motes[i];
+            mote.transform.position = cameraCenter + new Vector3((u - 0.5f) * width, (v - 0.42f) * arenaHeight * 0.76f);
+            float size = arenaHeight * (0.012f + path.z * 0.028f);
+            mote.transform.localScale = new Vector3(size * (streak ? 2.3f : 1f), size, 1f);
+            mote.transform.rotation = direction;
+            Color tint = awakened ? Color.Lerp(StageColors[5], new Color32(134, 244, 255, 255), path.z) : StageColors[theme];
+            float edgeFade = Mathf.Clamp01(Mathf.Min(u, 1f - u, v, 1f - v) * 12f);
+            float glimmer = Mathf.Sin(age * 1.4f + path.w * 20);
+            tint.a = Mathf.Clamp01(edgeFade * (0.35f + 0.4f * glimmer * glimmer) * intensity);
+            mote.color = tint;
+        }
+
+        for (int i = 0; i < sparks.Length; i++)
+        {
+            ref Spark spark = ref sparks[i];
+            if (!spark.Renderer.enabled) continue;
+            spark.Age += delta;
+            float progress = spark.Age / spark.Life;
+            if (progress >= 1f)
+            {
+                spark.Renderer.enabled = false;
+                continue;
+            }
+
+            spark.Renderer.transform.position = spark.Origin + (Vector3)(spark.Velocity * spark.Age);
+            Color tint = spark.Tint;
+            tint.a = 1f - progress;
+            spark.Renderer.color = tint;
+            float size = spark.Size * Mathf.Lerp(1f, 0.45f, progress);
+            spark.Renderer.transform.localScale = new Vector3(size * spark.Stretch, size, 1f);
+        }
+    }
+
+    private void OnDestroy()
+    {
+        if (softLight != null) Destroy(softLight);
+        if (texture != null) Destroy(texture);
+    }
+}

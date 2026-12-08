@@ -98,6 +98,7 @@ public class EnemyHealth : MonoBehaviour
         if (damage <= 0 || IsDead)
             return;
 
+        ArenaEffects.Burst(this, new Color32(255, 202, 121, 255));
         currentHP = Mathf.Max(
             0,
             currentHP - damage

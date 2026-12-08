@@ -98,6 +98,7 @@ public class ElsaBossHealth : MonoBehaviour
         {
             transformationVFX.SetActive(true);
         }
+        ArenaEffects.Awaken(enemyHealth);
 
         Debug.Log(
             $"[ElsaBossHealth] Awakening!" +

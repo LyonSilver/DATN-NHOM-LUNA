@@ -47,6 +47,10 @@ public class RoundManager : MonoBehaviour
     private int currentCoin;
     private int currentExp;
     public int EarnedGems { get; private set; }
+    public CardData EarnedCard { get; private set; }
+#if UNITY_EDITOR
+    private float? rewardRollForEditorQa;
+#endif
     public int EarnedStars { get; private set; }
     public int BattleScore { get; private set; }
 
@@ -95,6 +99,7 @@ public class RoundManager : MonoBehaviour
         currentCoin = 0;
         currentExp = 0;
         EarnedGems = 0;
+        EarnedCard = null;
         EarnedStars = 0;
         BattleScore = 0;
 
@@ -106,6 +111,8 @@ public class RoundManager : MonoBehaviour
             activeStage = testStage;
 
         activeDifficulty = GameSession.CurrentDifficulty;
+        if (activeStage != null && !_SaveSystem.Load().Get(activeStage.stageId).CanPlay(activeDifficulty))
+            activeDifficulty = Difficulty.Normal;
 
         if (activeStage == null)
         {
@@ -152,6 +159,7 @@ public class RoundManager : MonoBehaviour
 
         battleStateMachine.StartPlayerTurn();
         PrepareEnemyIntent();
+        ArenaEffects.Attach(this, activeStage.order);
         BattlePauseView.Attach(this, battleMusic, pauseClick, battleHit);
 
         Debug.Log(
@@ -371,6 +379,7 @@ public class RoundManager : MonoBehaviour
         }
 
         currentRound = nextRound;
+        GetComponent<ArenaEffects>()?.AdvanceRound();
 
         UpdateRoundUI();
 
@@ -474,8 +483,10 @@ public class RoundManager : MonoBehaviour
         stageRewardsSaved = true;
 
         _SaveData save = _SaveSystem.Load();
-        bool firstClear = !save.Get(activeStage.stageId).cleared;
-        currentCoin = activeStage.GetRewardCoin(activeDifficulty, firstClear);
+        StageProgress progress = save.Get(activeStage.stageId);
+        bool firstClear = !progress.cleared;
+        currentCoin = activeStage.GetRewardCoin(activeDifficulty,
+            firstClear || activeDifficulty == Difficulty.Hard && progress.hardStars == 0);
         currentExp = activeStage.GetRewardExp(activeDifficulty);
 
         // Cộng Coin và EXP.
@@ -513,14 +524,26 @@ public class RoundManager : MonoBehaviour
         int damageTaken = battleStats != null ? battleStats.DamageReceived : 50;
         BattleScore = Mathf.Clamp(600 - Mathf.Clamp(damageTaken, 0, 200) * 3, 0, 600);
         EarnedStars = BattleScore >= 450 ? 3 : BattleScore >= 250 ? 2 : 1;
+        float roll = Random.value;
+#if UNITY_EDITOR
+        roll = rewardRollForEditorQa ?? roll;
+#endif
+        EarnedCard = BattleCardDrop.TryGrant(save, activeDifficulty, roll);
 
         // ReportStageResult đã gọi Save()
         // bên trong _SaveSystem.
-        _SaveSystem.ReportStageResult(
+        bool saved = _SaveSystem.ReportStageResult(
             activeStage.stageId,
             EarnedStars,
-            BattleScore
+            BattleScore,
+            activeDifficulty
         );
+        if (!saved && EarnedCard != null)
+        {
+            SavedCardStack stack = save.cardInventory.Find(item => item != null && item.cardId == EarnedCard.cardID);
+            if (--stack.quantity == 0) save.cardInventory.Remove(stack);
+            EarnedCard = null;
+        }
 
         Debug.Log(
             $"SAVED STAGE: {activeStage.stageId} | " +
@@ -551,6 +574,8 @@ public class RoundManager : MonoBehaviour
         }
 
         resultPanelShown = true;
+        SetGameplayUI(false);
+        finishPanel.SetActive(true);
 
         // Tiêu đề.
         if (resultTitleText != null)
@@ -571,9 +596,6 @@ public class RoundManager : MonoBehaviour
                 "RoundManager: Chưa gán ResultRewardUI!"
             );
         }
-
-        SetGameplayUI(false);
-        finishPanel.SetActive(true);
 
         Time.timeScale = 0f;
 

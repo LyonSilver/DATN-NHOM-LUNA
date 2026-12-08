@@ -8,6 +8,28 @@ public class StageProgress
     public bool cleared;
     public int bestStars;   // 0 đến 3
     public int highScore;
+    public int easyStars;
+    public int normalStars;
+    public int hardStars;
+
+    public int Stars(Difficulty difficulty) => difficulty switch
+    {
+        Difficulty.Easy => easyStars,
+        Difficulty.Hard => hardStars,
+        _ => normalStars
+    };
+
+    public bool CanPlay(Difficulty difficulty) => difficulty != Difficulty.Hard || normalStars >= 3;
+
+    public void RecordStars(Difficulty difficulty, int stars)
+    {
+        switch (difficulty)
+        {
+            case Difficulty.Easy: easyStars = Math.Max(easyStars, stars); break;
+            case Difficulty.Hard: hardStars = Math.Max(hardStars, stars); break;
+            default: normalStars = Math.Max(normalStars, stars); break;
+        }
+    }
 }
 
 [Serializable]
@@ -34,6 +56,8 @@ public class _SaveData
     public int avatarFrameIndex;
     public int battlesPlayed;
     public int battlesWon;
+    public Difficulty preferredDifficulty = Difficulty.Normal;
+    public bool hasPreferredDifficulty;
     public int selectedHeroIndex = -1;
     public string selectedHeroName;
     public string equippedSkinId;

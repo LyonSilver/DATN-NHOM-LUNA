@@ -76,7 +76,7 @@ public class StageData : ScriptableObject
                 return 1.5f;
 
             case Difficulty.Hard:
-                return 2f;
+                return 1.8f;
 
             default:
                 return 1f;
@@ -103,10 +103,10 @@ public class StageData : ScriptableObject
     }
 
     public static float EnemyHealthMultiplier(Difficulty difficulty) =>
-        difficulty == Difficulty.Easy ? 0.85f : difficulty == Difficulty.Hard ? 1.20f : 1f;
+        difficulty == Difficulty.Easy ? 0.80f : difficulty == Difficulty.Hard ? 1.25f : 1f;
 
     public static float EnemyAttackMultiplier(Difficulty difficulty) =>
-        difficulty == Difficulty.Easy ? 0.80f : difficulty == Difficulty.Hard ? 1.15f : 1f;
+        difficulty == Difficulty.Easy ? 0.75f : difficulty == Difficulty.Hard ? 1.20f : 1f;
 
     public string GetEncounterPreview(Difficulty difficulty)
     {
@@ -115,13 +115,10 @@ public class StageData : ScriptableObject
         return $"{description}\nĐịch: {hp}% HP · {attack}% sát thương";
     }
 
-    public string GetRewardPreview(Difficulty difficulty, bool cleared)
+    public string GetRewardPreview(Difficulty difficulty, bool cleared, bool hardCleared = true)
     {
-        string rewardType = cleared ? "Thắng lại" : "Thắng lần đầu";
-        string preview = $"{rewardType}: {GetRewardCoin(difficulty, !cleared)} Coin, {GetRewardExp(difficulty)} EXP";
-        int gems = GetFirstClearGem();
-        if (!cleared && gems > 0)
-            preview += $"\nThưởng thêm: +{gems} Gem";
-        return preview;
+        bool fullCoin = !cleared || difficulty == Difficulty.Hard && !hardCleared;
+        return $"{GetRewardCoin(difficulty, fullCoin)} Coin  ·  {GetRewardExp(difficulty)} EXP  ·  Gem: {(cleared ? 0 : GetFirstClearGem())}\n" +
+            $"Card drop: {BattleCardDrop.ChancePercent(difficulty)}% per win";
     }
 }

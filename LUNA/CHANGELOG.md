@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- LV3 có cổng thành hoàng hôn, ICE2 có xưởng rèn trong hang băng. Mỗi đảo có hướng chuyển động riêng và bão ICE3 mạnh lên khi Elsa thức tỉnh.
+
+- LV2 dùng nền nghĩa địa lúc chạng vạng. Sáu đảo có hạt môi trường theo tông riêng. Player phát sáng theo hệ khi dùng thẻ, địch có dấu hiệu chuẩn bị đòn và cả hai có tia lửa khi trúng đòn.
+
+- Mỗi đảo lưu riêng số sao Easy, Normal và Hard. Hard mở sau 3 sao Normal ở cùng đảo. Thắng trận có 1%/2%/5% cơ hội rơi thẻ và hiện bảng thông báo có hình khi thẻ đã được lưu.
+
+- Bảng thắng trận hiển thị riêng Coin, EXP và Gem, kể cả 0 Gem khi thắng lại. Độ khó được nhớ theo hồ sơ. Easy giảm còn 80% HP và 75% sát thương, Hard tăng lên 125% HP và 120% sát thương, với thưởng Coin/EXP 180% mức Easy.
+
 - Shop có Legendary Sale mở 18:00–22:00 giờ Việt Nam hằng ngày. Banner đếm ngược và lọc tám thẻ huyền thoại. Shop kiểm tra giờ lúc mua.
 
 - Cân bằng Coin và Gem. Ví mới có 250 Coin và 0 Gem, thắng lại nhận 35% Coin với EXP giữ nguyên, Gem chỉ thưởng lần thắng đầu. Đổi 1 Gem được 8 Coin, thẻ trùng ở giới hạn được bù 15 Coin. Thẻ cấp 2 chỉ dùng Coin và giảm phần giá Gem từ cấp 3 trở lên.
