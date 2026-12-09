@@ -193,7 +193,7 @@ MonoBehaviour:
   masterParameter: MasterVolume
   musicParameter: MusicVolume
   sfxParameter: SFXVolume
-  fallbackSceneName: MENU_GAME
+  fallbackSceneName: ChaosCardLobbyScene
 --- !u!4 &1529415
 Transform:
   m_ObjectHideFlags: 0
@@ -3196,7 +3196,6 @@ GameObject:
   - component: {fileID: 1121467593}
   - component: {fileID: 1121467592}
   - component: {fileID: 1121467594}
-  - component: {fileID: 1121467595}
   m_Layer: 0
   m_Name: Back
   m_TagString: Untagged
@@ -3305,7 +3304,7 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 1121467595}
+      - m_Target: {fileID: 0}
         m_TargetAssemblyTypeName: AutoSceneLoader, Assembly-CSharp
         m_MethodName: LoadScene
         m_Mode: 1
@@ -3317,19 +3316,6 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
---- !u!114 &1121467595
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1121467590}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e5902c01ddd7fee4e86fa5d9fe56e4b5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::AutoSceneLoader
-  sceneName: ChaosCardLobbyScene
 --- !u!1 &1140149087
 GameObject:
   m_ObjectHideFlags: 0
