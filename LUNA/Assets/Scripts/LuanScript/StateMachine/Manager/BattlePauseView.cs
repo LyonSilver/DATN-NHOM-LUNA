@@ -140,17 +140,20 @@ public sealed class BattlePauseView : MonoBehaviour
 
     private void ApplyAudio()
     {
-        float music = Volume("Music");
-        float sfx = Volume("SFX");
+        FantasyAudioChannelSource.SetSettings(
+            PlayerPrefs.GetFloat(Prefs + "Master", 1f),
+            Volume("Music"),
+            Volume("SFX"));
         foreach (AudioSource source in FindObjectsByType<AudioSource>(FindObjectsSortMode.None))
         {
             if (source.gameObject.scene != gameObject.scene) continue;
             if (!baseVolumes.TryGetValue(source, out float baseline))
                 baseVolumes.Add(source, baseline = source.volume);
-            source.volume = baseline * (source.loop ? music : sfx);
+            FantasyAudioChannelSource.Attach(source,
+                source.loop ? FantasyAudioChannelSource.Channel.Music : FantasyAudioChannelSource.Channel.SFX,
+                baseline);
         }
     }
-
     private static float Volume(string key) => Mathf.Clamp01(PlayerPrefs.GetFloat(Prefs + key, 0.8f));
     private static bool Shake => PlayerPrefs.GetInt(Prefs + "Shake", 1) == 1;
 

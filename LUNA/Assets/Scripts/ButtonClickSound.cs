@@ -23,6 +23,7 @@ public class ButtonClickSound : MonoBehaviour
         audioSource.playOnAwake = false;
         audioSource.loop = false;
         audioSource.spatialBlend = 0f;
+        FantasyAudioChannelSource.Attach(audioSource, FantasyAudioChannelSource.Channel.SFX, volume);
 
         button.onClick.AddListener(PlayClickSound);
     }
@@ -31,7 +32,7 @@ public class ButtonClickSound : MonoBehaviour
     {
         if (clickSound == null) return;
 
-        audioSource.PlayOneShot(clickSound, volume);
+        audioSource.PlayOneShot(clickSound);
     }
 
     private void OnDestroy()

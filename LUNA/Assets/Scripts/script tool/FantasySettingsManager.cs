@@ -215,7 +215,6 @@ public class FantasySettingsManager : MonoBehaviour
         if (sfxSlider) PlayerPrefs.SetFloat(Prefix + "SFX", sfxSlider.value);
         if (fullscreenToggle) PlayerPrefs.SetInt(Prefix + "Fullscreen", fullscreenToggle.isOn ? 1 : 0);
         if (muteToggle) PlayerPrefs.SetInt(Prefix + "Mute", muteToggle.isOn ? 1 : 0);
-        PlayerPrefs.SetInt(Prefix + "MusicEnabled", PlayerPrefs.GetInt(Prefix + "MusicEnabled", 1));
         if (fpsDropdown) PlayerPrefs.SetInt(Prefix + "Fps", FrameRates[Mathf.Clamp(fpsDropdown.value, 0, FrameRates.Length - 1)]);
         if (qualityDropdown) PlayerPrefs.SetInt(Prefix + "Quality", qualityDropdown.value);
         if (resolutionDropdown && resolutions.Count > 0)
@@ -233,6 +232,8 @@ public class FantasySettingsManager : MonoBehaviour
         if (masterSlider) masterSlider.value = 1f;
         if (musicSlider) musicSlider.value = 0.8f;
         if (sfxSlider) sfxSlider.value = 0.8f;
+        PlayerPrefs.SetInt(Prefix + "MusicEnabled", 1);
+        FantasyAudioChannelSource.SetMusicEnabled(true);
         if (qualityDropdown && qualityDropdown.options.Count > 0) qualityDropdown.value = Mathf.Clamp(QualitySettings.names.Length - 1, 0, qualityDropdown.options.Count - 1);
         if (fullscreenToggle) fullscreenToggle.isOn = false;
         if (muteToggle) muteToggle.SetIsOnWithoutNotify(false);

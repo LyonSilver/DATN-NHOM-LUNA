@@ -113,24 +113,11 @@ public sealed class ArenaEffects : MonoBehaviour
         if (arena == null || arena.theme < 3) return false;
         var sprite = ActorSprite(enemy);
         if (sprite == null) return false;
-        string action = normal ? enemy.IsRanged ? "FROST SHOT" : "ATTACK"
-            : skill is FreezeBreathSkill ? "FREEZE BREATH"
-            : skill is CriticalStrikeSkill ? "FROST COMBO"
-            : skill == null && enemy.HasAlternateSkill ? enemy.AlternateActionName
-            : skill == null && enemy.IsRanged ? "FROST CANNON" : "SPECIAL ATTACK";
         Color tint = normal ? new Color32(177, 229, 255, 255) : new Color32(128, 248, 238, 255);
-        var cue = new GameObject("Ice Enemy Telegraph");
-        cue.transform.position = sprite.bounds.center + Vector3.up * (sprite.bounds.extents.y + 0.48f);
-        var label = cue.AddComponent<TextMeshPro>();
-        label.text = action;
-        label.fontSize = 5;
-        label.fontStyle = FontStyles.Bold;
-        label.alignment = TextAlignmentOptions.Center;
-        label.color = tint;
-        label.rectTransform.sizeDelta = new Vector2(5.6f, 0.65f);
-        label.renderer.sortingLayerID = sprite.sortingLayerID;
-        label.renderer.sortingOrder = sprite.sortingOrder + 20;
-        Destroy(cue, 0.85f);
+        // Reuse the camera-clamped intent banner for the action wind-up.
+        // A free-floating label above large enemies can leave the Game View
+        // during their dash, hiding the only cue that the enemy is attacking.
+        ShowEnemyIntent(enemy, skill, normal);
         arena.Emit(sprite, tint, true);
         return true;
     }
@@ -255,7 +242,9 @@ public sealed class ArenaEffects : MonoBehaviour
         Vector3 position = actor.bounds.center + Vector3.up * (actor.bounds.extents.y + 0.92f);
         Vector3 viewport = arenaCamera.WorldToViewportPoint(position);
         viewport.x = Mathf.Clamp(viewport.x, 0.24f, 0.76f);
-        viewport.y = Mathf.Clamp(viewport.y, 0.54f, 0.66f);
+        // Keep action text in the upper playfield so large bosses cannot hide
+        // behind it; this band stays below the round/phase HUD.
+        viewport.y = Mathf.Clamp(viewport.y, 0.72f, 0.79f);
         float depth = Mathf.Max(0.01f, position.z - arenaCamera.transform.position.z);
         intentBackdrop.transform.position = arenaCamera.ViewportToWorldPoint(
             new Vector3(viewport.x, viewport.y, depth));

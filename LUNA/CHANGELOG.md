@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Thêm Frost Dragon vào Wardrobe bằng bộ sprite có license cho game thương mại: preview idle riêng, mở khóa từ Level 5 với giá 750 Coin, cùng animation Idle/Attack/Skill/Hurt/Death qua AnimatorOverrideController. Isolated Campaign QA xác nhận mua/equip và lưu hồ sơ, vào LV3 với sprite Dragon và dùng Duo Slash với animation Skill riêng.
+
+- Sửa thanh Music/SFX ở SettingsScene: gỡ viên ngọc bị kéo dãn thành vạch dọc, đồng bộ kiểu thanh với Master và giữ tương tác slider hoạt động. Play Mode xác nhận phần trăm cập nhật khi kéo.
+
+- Chuẩn hóa audio qua Music/SFX channel bridge cho giao diện, âm thanh trận và Pause. Master và slider từng kênh áp dụng đúng nguồn; Music ON/OFF được lưu; Reset trả Music về ON và đồng bộ trạng thái UI. Sửa Pause slider bỏ qua cài đặt chung. Pause Play Mode QA pass đủ sáu đảo, bao gồm kiểm tra Music không đổi SFX và ngược lại.
+
 - Mở rộng Campaign QA cho Immunity và Summon Mephiles: chặn debuff theo thời lượng, chặn đúng một đòn vật lý, vẫn nhận sát thương phép và hiển thị `GUARDED`. Campaign Play Mode QA đã xác nhận các hành vi này.
 
 - Unity Isolated Campaign QA đã chạy trọn lại sau khi sửa fixture Retry, auto-reshuffle và animation rig; status, chiến dịch ICE3/Elsa, thưởng, Gacha, tiền tệ, Quest, shop và economy đều có pass markers.
@@ -109,3 +115,7 @@
 - Thêm Pyromancer với sprite và bộ animation riêng vào Wardrobe, giữ hệ thống chiến đấu và save hiện có.
 - Các thay đổi gameplay, Gacha, save, hồ sơ và HUD trước mốc này được tổng hợp trong IMPLEMENTATION_PROGRESS.md.
 - Làm rõ telegraph ICE1–ICE3 bằng cue hành động có nền/viền tương phản và thông tin damage, hit, freeze; tạo root riêng để VFX không bị biến đổi theo Manager. Bổ sung trail cho từng hit ICE multi-hit. Sửa các race/timeout trong fixture Campaign QA (khởi tạo intent, stage LV3 bị giữ từ scene trước, và cue được xóa sau defeat). Unity Game View đã xem ICE1; isolated Campaign QA hoàn tất các nhóm chiến dịch, player progression, shop/gacha/wallet, nhiệm vụ và drop; compile runtime/editor thành công.
+
+- ICE battle telegraph: thay nhãn hành động nổi dễ tràn khỏi màn hình bằng banner ý định có khung, camera-clamped; giữ hiệu ứng tích năng lượng cho lượt đánh.
+
+- ICE telegraph banners stay in the upper arena band so large bosses remain visible; verified in ICE1–ICE3 Play Mode.

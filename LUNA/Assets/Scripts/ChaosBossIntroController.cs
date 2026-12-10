@@ -39,6 +39,7 @@ namespace ChaosBossIntro
 
         Coroutine running;
         bool finished;
+        public bool IsFinished => finished;
         float clock;
         Color ruinsBase, arenaBase, explosionBase;
         Vector3 explosionScale;

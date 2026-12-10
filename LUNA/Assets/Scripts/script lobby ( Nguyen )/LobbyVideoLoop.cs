@@ -19,6 +19,10 @@ public class LobbyVideoLoop : MonoBehaviour
         videoPlayer.playOnAwake = false;
         videoPlayer.isLooping = true;
         videoPlayer.loopPointReached += OnVideoEnded;
+        AudioSource musicSource = GetComponent<AudioSource>();
+        if (musicSource != null)
+            FantasyAudioChannelSource.Attach(musicSource, FantasyAudioChannelSource.Channel.Music,
+                musicSource.volume);
     }
 
     private void Start()

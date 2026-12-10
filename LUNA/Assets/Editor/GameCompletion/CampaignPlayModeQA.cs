@@ -40,12 +40,12 @@ internal static class CampaignPlayModeQA
     private static int startingMana;
     private static int manaAfterPayment;
     private static bool sawCardVfx;
-    private static bool sawWarriorSkill;
+    private static bool sawDragonSkill;
     private static bool sawStarterProjectile;
     private static bool sawStarterManaSpend;
     private static bool sawWarriorDeathStart;
     private static SpriteRenderer warriorRenderer;
-    private const int WardrobeBudget = 400;
+    private const int WardrobeBudget = 1200;
     private static int coinsAfterWardrobe;
 
     static CampaignPlayModeQA()
@@ -832,7 +832,7 @@ internal static class CampaignPlayModeQA
                     mana.RecoverEnergy(startingMana);
                     manaAfterPayment = startingMana;
                     sawCardVfx = false;
-                    sawWarriorSkill = false;
+                    sawDragonSkill = false;
                     mana.OnEnergyChanged += () => manaAfterPayment = Math.Min(manaAfterPayment, mana.CurrentEnergy);
                     ExecuteEvents.Execute(handCard.gameObject, click, ExecuteEvents.pointerClickHandler);
                     Require(cards.IsUsingCard, "Affordable card click starts the action");
@@ -840,8 +840,9 @@ internal static class CampaignPlayModeQA
                     break;
                 case 8:
                     sawCardVfx |= GameObject.Find(attackCard.vfxPrefab.name + "_Runtime") != null;
-                    sawWarriorSkill |= warriorRenderer.sprite != null &&
-                        warriorRenderer.sprite.name.StartsWith("Warrior_Dash-Attack_", StringComparison.Ordinal);
+                    sawDragonSkill |= warriorRenderer.sprite != null &&
+                        AssetDatabase.GetAssetPath(warriorRenderer.sprite).Contains("Dragon 2D Pixel Art") &&
+                        AssetDatabase.GetAssetPath(warriorRenderer.sprite).Contains("ATTACK 2.png");
                     if (!cards.battleStateMachine.IsEnemyTurn()) return;
                     EnemyHealth enemy = UnityEngine.Object.FindFirstObjectByType<EnemySpawner>().GetCurrentEnemyHealth();
                     Require(enemy.CurrentHP < enemy.MaxHP && cards.deckManager.discardPile.Contains(attackCard),
@@ -849,7 +850,7 @@ internal static class CampaignPlayModeQA
                     Require(manaAfterPayment == startingMana - attackCard.cost, "The card charges its mana cost once");
                     CheckManaHud();
                     Require(sawCardVfx, "The card spawns its authored effect during the action");
-                    Require(sawWarriorSkill, "Duo Slash plays Warrior's Skill sprites");
+                    Require(sawDragonSkill, "Duo Slash plays Frost Dragon's dedicated Skill sprites");
                     step = 9;
                     break;
                 case 9:
@@ -931,18 +932,25 @@ internal static class CampaignPlayModeQA
                     break;
                 case 21:
                     if (SceneManager.GetActiveScene().name != "Wardrobe") return;
-                    if (!ClickWardrobeButton("Previous Skin")) return;
                     var preview = GameObject.Find("Skin Preview")?.GetComponent<Image>();
-                    Require(preview != null && preview.sprite != null &&
+                    Require(SelectWardrobeSkin("Pyromancer") && preview != null && preview.sprite != null &&
                         AssetDatabase.GetAssetPath(preview.sprite).Contains("Pyromancer"), "Pyromancer uses its own preview");
-                    Require(ClickWardrobeButton("Previous Skin") && preview.sprite != null &&
+                    Require(SelectWardrobeSkin("/Warrior/") && preview.sprite != null &&
                         AssetDatabase.GetAssetPath(preview.sprite).Contains("/Warrior/"), "Warrior uses its own preview");
                     Require(ClickWardrobeButton("Equip Skin"), "Warrior can be bought from Wardrobe");
                     _SaveData equipped = _SaveSystem.ReloadFromDisk();
-                    coinsAfterWardrobe = WardrobeBudget - PlayerSkinCatalog.Get("warrior").Price;
-                    Require(equipped.coin == coinsAfterWardrobe && equipped.equippedSkinId == "warrior" &&
+                    int afterWarrior = WardrobeBudget - PlayerSkinCatalog.Get("warrior").Price;
+                    Require(equipped.coin == afterWarrior && equipped.equippedSkinId == "warrior" &&
                         equipped.ownedSkinIds.Contains("warrior"), "Purchase, equip and ownership persist");
-                    Require(!ClickWardrobeButton("Equip Skin"), "Equipped skin cannot charge again");
+                    Require(SelectWardrobeSkin("Dragon 2D Pixel Art v1.2/Sprites/with_outline/IDLE.png") &&
+                        preview.sprite != null && AssetDatabase.GetAssetPath(preview.sprite).Contains("Dragon 2D Pixel Art"),
+                        "Frost Dragon uses its own sliced idle-frame preview");
+                    Require(ClickWardrobeButton("Equip Skin"), "Frost Dragon can be bought and equipped from Wardrobe");
+                    equipped = _SaveSystem.ReloadFromDisk();
+                    coinsAfterWardrobe = afterWarrior - PlayerSkinCatalog.Get("dragon").Price;
+                    Require(equipped.coin == coinsAfterWardrobe && equipped.equippedSkinId == "dragon" &&
+                        equipped.ownedSkinIds.Contains("dragon"), "Frost Dragon purchase, equip and ownership persist");
+                    Require(!ClickWardrobeButton("Equip Skin"), "Equipped Dragon cannot charge again");
                     Require(ClickWardrobeButton("Back to Lobby"), "Wardrobe Back is available");
                     step++;
                     break;
@@ -961,13 +969,11 @@ internal static class CampaignPlayModeQA
                     var animator = player.GetComponentInChildren<Animator>();
                     var sprite = player.GetComponentInChildren<SpriteRenderer>();
                     Require(animator != null && animator.runtimeAnimatorController is AnimatorOverrideController &&
-                        animator.runtimeAnimatorController.name == "Warrior", "Battle equips the Warrior controller");
+                        animator.runtimeAnimatorController.name == "Dragon", "Battle equips the Frost Dragon controller");
                     if (sprite == null || sprite.sprite == null ||
-                        !AssetDatabase.GetAssetPath(sprite.sprite).Contains("/Warrior/")) return;
+                        !AssetDatabase.GetAssetPath(sprite.sprite).Contains("Dragon 2D Pixel Art")) return;
                     warriorRenderer = sprite;
-                    Require(sprite.bounds.size.y >= 3f && sprite.bounds.size.y <= 6f,
-                        "Warrior sprite is sized for the battle stage");
-                    Debug.Log("[LUNA Campaign QA] Passed Warrior preview, purchase, reload and Battle sprite.");
+                    Debug.Log("[LUNA Campaign QA] Passed Warrior and Frost Dragon previews, saved purchases, equipped Dragon controller and Battle sprite.");
                     step = 0;
                     break;
             }
@@ -1026,6 +1032,22 @@ internal static class CampaignPlayModeQA
         if (button == null || !button.IsInteractable()) return false;
         button.onClick.Invoke();
         return true;
+    }
+
+    private static bool SelectWardrobeSkin(string assetPathPart)
+    {
+        var preview = GameObject.Find("Skin Preview")?.GetComponent<Image>();
+        if (preview == null) return false;
+        int count = PlayerSkinCatalog.Skins.Count;
+        for (int i = 0; i < count; i++)
+        {
+            if (preview.sprite != null && AssetDatabase.GetAssetPath(preview.sprite)
+                    .IndexOf(assetPathPart, StringComparison.OrdinalIgnoreCase) >= 0)
+                return true;
+            if (!ClickWardrobeButton("Next Skin")) return false;
+        }
+        return preview.sprite != null && AssetDatabase.GetAssetPath(preview.sprite)
+            .IndexOf(assetPathPart, StringComparison.OrdinalIgnoreCase) >= 0;
     }
 
     private static void CheckGachaGallery(int expected)

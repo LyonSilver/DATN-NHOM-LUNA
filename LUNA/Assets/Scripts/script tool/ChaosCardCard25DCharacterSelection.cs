@@ -61,14 +61,16 @@ public class ChaosCard25DCharacterSelection : MonoBehaviour
     private Sprite wardrobeCharacter;
     private Sprite pyromancerPreview;
     private Sprite warriorPreview;
+    private Sprite dragonPreview;
 
-    public void ShowStandaloneWardrobe(Sprite background, Sprite character, Sprite pyromancer, Sprite warrior)
+    public void ShowStandaloneWardrobe(Sprite background, Sprite character, Sprite pyromancer, Sprite warrior, Sprite dragon)
     {
         standaloneWardrobe = true;
         wardrobeBackground = background;
         wardrobeCharacter = character;
         pyromancerPreview = pyromancer;
         warriorPreview = warrior;
+        dragonPreview = dragon;
         backSceneName = "ChaosCardLobbyScene";
     }
 
@@ -198,6 +200,8 @@ public class ChaosCard25DCharacterSelection : MonoBehaviour
             skinPreview.sprite = pyromancerPreview;
         if (skin.Id == "warrior" && warriorPreview != null)
             skinPreview.sprite = warriorPreview;
+        if (skin.Id == "dragon" && dragonPreview != null)
+            skinPreview.sprite = dragonPreview;
         skinPreview.enabled = skinPreview.sprite != null;
         skinPreview.color = skin.Tint;
         string state = equipped ? "Equipped" : owned ? "Owned" : $"Level {skin.MinimumLevel}   •   {skin.Price:N0} Coin";
@@ -388,65 +392,5 @@ public class ChaosCard25DCharacterSelection : MonoBehaviour
         i.sprite = s;
         i.enabled = s != null;
         i.preserveAspect = true;
-    }
-}
-
-public class ChaosCard25DParallax : MonoBehaviour
-{
-    public float strength = 12f;
-    public float smooth = 4f;
-    RectTransform rect;
-    Vector2 startPos;
-    void Awake() { rect = GetComponent<RectTransform>(); if (rect) startPos = rect.anchoredPosition; }
-    void Update()
-    {
-        if (!rect) return;
-        Vector2 mouse = new Vector2(Input.mousePosition.x / Mathf.Max(1, Screen.width), Input.mousePosition.y / Mathf.Max(1, Screen.height));
-        Vector2 target = startPos + new Vector2((mouse.x - 0.5f) * strength, (mouse.y - 0.5f) * strength);
-        rect.anchoredPosition = Vector2.Lerp(rect.anchoredPosition, target, Time.unscaledDeltaTime * smooth);
-    }
-}
-
-public class ChaosCard25DParticleField : MonoBehaviour
-{
-    public int particleCount = 34;
-    public Color tint = new Color(0.58f, 0.72f, 1f, 0.65f);
-    public float driftSpeed = 18f;
-    readonly List<RectTransform> particles = new List<RectTransform>();
-    readonly List<Vector2> speeds = new List<Vector2>();
-    RectTransform root;
-
-    void Start()
-    {
-        root = transform as RectTransform;
-        if (!root) return;
-        for (int i = 0; i < particleCount; i++)
-        {
-            var go = new GameObject("ArcaneDust", typeof(RectTransform), typeof(Image));
-            go.transform.SetParent(transform, false);
-            var rt = go.GetComponent<RectTransform>();
-            float size = UnityEngine.Random.Range(2.5f, 7f);
-            rt.sizeDelta = new Vector2(size, size);
-            rt.anchorMin = rt.anchorMax = new Vector2(UnityEngine.Random.value, UnityEngine.Random.value);
-            rt.anchoredPosition = Vector2.zero;
-            var image = go.GetComponent<Image>();
-            image.color = new Color(tint.r, tint.g, tint.b, UnityEngine.Random.Range(0.15f, 0.7f));
-            image.raycastTarget = false;
-            particles.Add(rt);
-            speeds.Add(new Vector2(UnityEngine.Random.Range(-0.15f,0.15f), UnityEngine.Random.Range(0.15f,0.7f)));
-        }
-    }
-    void Update()
-    {
-        if (!root) return;
-        for (int i=0;i<particles.Count;i++)
-        {
-            var p=particles[i];
-            p.anchorMin += speeds[i] * (driftSpeed * Time.unscaledDeltaTime / 1000f);
-            if (p.anchorMin.y > 1.05f) p.anchorMin = new Vector2(UnityEngine.Random.value, -0.04f);
-            if (p.anchorMin.x < -0.05f) p.anchorMin = new Vector2(1.04f,p.anchorMin.y);
-            if (p.anchorMin.x > 1.05f) p.anchorMin = new Vector2(-0.04f,p.anchorMin.y);
-            p.anchorMax = p.anchorMin;
-        }
     }
 }

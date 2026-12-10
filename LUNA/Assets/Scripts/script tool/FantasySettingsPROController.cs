@@ -6,15 +6,19 @@ public class FantasySettingsPROController : MonoBehaviour
 {
     public FantasySettingsManager settings;
     public GameObject audioPage, graphicsPage, settingsPanel;
-    public Button save, apply, reset, graphics, audio, music, fullscreen, back, close;
+    public Button save, apply, reset, graphics;
+    public Button audio;
+    public Button music, fullscreen, back, close;
     public TMP_Text musicState;
     bool musicEnabled = true;
 
     void Start()
     {
+        audio = FindButton("Audio") ?? audio;
+        graphics = FindButton("Graphics") ?? graphics;
         if (save) save.onClick.AddListener(() => settings.SaveSettings());
         if (apply) apply.onClick.AddListener(() => { settings.SaveSettings(); ShowAudio(); });
-        if (reset) reset.onClick.AddListener(() => settings.ResetSettings());
+        if (reset) reset.onClick.AddListener(ResetSettings);
         if (graphics) graphics.onClick.AddListener(ShowGraphics);
         if (audio) audio.onClick.AddListener(ShowAudio);
         if (music) music.onClick.AddListener(ToggleMusic);
@@ -24,6 +28,12 @@ public class FantasySettingsPROController : MonoBehaviour
         musicEnabled = PlayerPrefs.GetInt("FantasySettings.MusicEnabled", 1) == 1;
         UpdateMusic(); ShowAudio();
     }
+    Button FindButton(string objectName)
+    {
+        foreach (Button candidate in FindObjectsByType<Button>(FindObjectsSortMode.None))
+            if (candidate.gameObject.name == objectName) return candidate;
+        return null;
+    }
     public void ShowAudio() { if (audioPage) audioPage.SetActive(true); if (graphicsPage) graphicsPage.SetActive(false); }
     public void ShowGraphics() { if (audioPage) audioPage.SetActive(false); if (graphicsPage) graphicsPage.SetActive(true); }
     public void ToggleMusic()
@@ -32,6 +42,12 @@ public class FantasySettingsPROController : MonoBehaviour
         PlayerPrefs.SetInt("FantasySettings.MusicEnabled", musicEnabled ? 1 : 0);
         PlayerPrefs.Save();
         FantasyAudioChannelSource.SetMusicEnabled(musicEnabled);
+        UpdateMusic();
+    }
+    void ResetSettings()
+    {
+        if (settings) settings.ResetSettings();
+        musicEnabled = PlayerPrefs.GetInt("FantasySettings.MusicEnabled", 1) != 0;
         UpdateMusic();
     }
     void UpdateMusic()
