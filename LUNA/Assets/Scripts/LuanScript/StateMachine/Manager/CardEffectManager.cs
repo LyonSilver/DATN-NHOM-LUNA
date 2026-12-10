@@ -507,6 +507,7 @@ public class CardEffectManager : MonoBehaviour
         if (enemyRootTurns > 0 && --enemyRootTurns == 0)
             RestoreBoundEnemy();
         if (enemySkillLockTurns > 0) enemySkillLockTurns--;
+        if (enemyBreakTurns > 0) enemyBreakTurns--;
     }
 
     private void ApplyEnemyStatusCard(CardData card)
@@ -609,6 +610,9 @@ public class CardEffectManager : MonoBehaviour
         if (stage != null && stage.isBossStage && roundManager.CurrentRound == stage.RoundCount)
             amount = Mathf.Min(amount, Mathf.Max(1, Mathf.CeilToInt(currentEnemyHealth.MaxHP * 0.2f)));
         DamageEnemyHP(amount);
+        if (card.statusEffect == StatusEffectType.Break &&
+            (card.effectChance >= 100f || UnityEngine.Random.Range(0f, 100f) < card.effectChance))
+            ApplyBreak(card.statusDuration);
     }
 
     // =====================================
@@ -628,16 +632,6 @@ public class CardEffectManager : MonoBehaviour
         );
 
         UpdateUI();
-    }
-
-    public bool TryConsumeEnemyBreak()
-    {
-        if (enemyDefeated || enemyBreakTurns <= 0)
-            return false;
-
-        enemyBreakTurns--;
-
-        return true;
     }
 
     // =====================================
@@ -801,6 +795,10 @@ public class CardEffectManager : MonoBehaviour
     {
         if (!CanDamageEnemy() || damage <= 0)
             return;
+
+        // Break exposes the enemy to stronger direct card hits for its remaining turns.
+        if (enemyBreakTurns > 0)
+            damage = Mathf.Max(1, Mathf.CeilToInt(damage * 1.25f));
 
         // Shield nhận Damage trước.
         int blocked = Mathf.Min(damage, enemyShield);
@@ -1138,7 +1136,7 @@ public class CardEffectManager : MonoBehaviour
 
         if (enemyHPBar == null) return;
         int enemySignature = System.HashCode.Combine(enemyPoisonTurns, enemyBurnTurns, enemyRootTurns,
-            enemyTimeStopTurns, enemySkillLockTurns);
+            enemyTimeStopTurns, enemySkillLockTurns, enemyBreakTurns);
         if (enemySignature == enemyStatusSignature) return;
         enemyStatusSignature = enemySignature;
         var enemyText = new System.Text.StringBuilder();
@@ -1147,6 +1145,7 @@ public class CardEffectManager : MonoBehaviour
         AppendStatus(enemyText, "Root", enemyRootTurns, "#FFDB7E");
         AppendStatus(enemyText, "Stopped", enemyTimeStopTurns, "#A4DFFF");
         AppendStatus(enemyText, "Skill Lock", enemySkillLockTurns, "#FFDB7E");
+        AppendStatus(enemyText, "Break", enemyBreakTurns, "#FF8C5A");
         enemyHPBar.SetStatusReadout(enemyText.ToString());
     }
 

@@ -155,6 +155,7 @@ public static class OfficialCardGenerator
         card.statusDamagePerTurn = definition.statusPower;
         card.effectChance = definition.chance;
         card.description = definition.description;
+        ApplyCardAudio(card, definition.id);
         card.oneTimeUse = definition.element == CardElement.Metal;
         if (definition.effect == CardEffectType.Shield)
         {
@@ -163,6 +164,16 @@ public static class OfficialCardGenerator
         }
         ApplyEconomy(card);
         EditorUtility.SetDirty(card);
+    }
+
+    private static void ApplyCardAudio(CardData card, string cardId)
+    {
+        string audioPath = cardId == "fire_flame_slash" || cardId == "fire_duo_slash"
+            ? "Assets/VFX/sword-slash-pixel-fx-v1/sword-slash-pixel-fx-v1/sounds/fx-slash-swing.wav"
+            : null;
+        card.audioClip = string.IsNullOrEmpty(audioPath)
+            ? null
+            : AssetDatabase.LoadAssetAtPath<AudioClip>(audioPath);
     }
 
     private static CardData FindVisualSource(Definition definition, List<CardData> cards)
@@ -230,7 +241,7 @@ public static class OfficialCardGenerator
             D("wood_immortality", "Immortality", CardElement.Wood, 4, CardType.Defense, CardEffectType.Immortality, CardTargetType.Self, 0, "Không thể giảm dưới 1 HP trong 1 lượt.", status: StatusEffectType.Immortality, duration: 1),
 
             D("earth_binding", "Earth Binding", CardElement.Earth, 1, CardType.Effect, CardEffectType.EarthBinding, CardTargetType.SingleEnemy, 0, "Kéo và Root Enemy cận chiến trong 1 lượt.", status: StatusEffectType.Root, duration: 1),
-            D("earth_curse", "Earth Curse", CardElement.Earth, 2, CardType.Effect, CardEffectType.HealthReduction, CardTargetType.SingleEnemy, 0, "Giảm trực tiếp 18 HP; không bỏ qua giới hạn cân bằng Boss.", healthReduction: 18),
+            D("earth_curse", "Earth Curse", CardElement.Earth, 2, CardType.Effect, CardEffectType.HealthReduction, CardTargetType.SingleEnemy, 0, "Giảm trực tiếp 18 HP, phá khiên và khiến Enemy nhận thêm 25% sát thương thẻ trong 1 lượt. Sát thương lên Boss vẫn bị giới hạn.", healthReduction: 18, status: StatusEffectType.Break, duration: 1),
             D("earth_rock_throw", "Rock Throw", CardElement.Earth, 3, CardType.Attack, CardEffectType.ProjectileDamage, CardTargetType.SingleEnemy, 26, "Ném đá, gây 26 sát thương khi trúng."),
             D("earth_stone_shield", "Stone Shield", CardElement.Earth, 4, CardType.Defense, CardEffectType.Shield, CardTargetType.Self, 0, "Tạo 35 Shield hấp thụ sát thương.", shield: 35),
 
@@ -375,6 +386,12 @@ public sealed class LunaBuildValidation : IPreprocessBuildWithReport
         string[] campaignScenes = { "LV1", "LV2", "LV3", "ICE1", "ICE2", "ICE3" };
         var campaignOrders = new HashSet<int>();
         var pools = new Dictionary<string, GameObject[]>(StringComparer.OrdinalIgnoreCase);
+        foreach (string campaignScene in campaignScenes)
+        {
+            if (scenes.TryGetValue(campaignScene, out string battleScenePath))
+                ValidateCardSkillVFXBindings(battleScenePath, errors);
+        }
+
         foreach (string guid in AssetDatabase.FindAssets("t:StageData", new[] { "Assets/ScriptableObjects/Stages" }))
         {
             string path = AssetDatabase.GUIDToAssetPath(guid);
@@ -424,19 +441,83 @@ public sealed class LunaBuildValidation : IPreprocessBuildWithReport
 
         CardDatabase database = AssetDatabase.LoadAssetAtPath<CardDatabase>("Assets/Resources/OfficialCardDatabase.asset");
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var elementCounts = new Dictionary<CardElement, int>();
         if (database != null)
         {
             foreach (CardData card in database.GetStoreCards())
             {
                 if (card == null || !card.IsOfficialCard || !seen.Add(card.cardID))
+                {
                     errors.Add("Official database contains a missing, unofficial or duplicate card.");
-                else if (card.level < 1 || card.level > 4 || (card.element == CardElement.Metal && card.level != 4))
-                    errors.Add($"Invalid level for {card.cardID}.");
+                    continue;
+                }
+
+                ValidateOfficialCard(card, errors);
+                elementCounts.TryGetValue(card.element, out int count);
+                elementCounts[card.element] = count + 1;
             }
         }
         if (seen.Count != OfficialCardCatalog.CardCount)
             errors.Add($"Official card database has {seen.Count}/{OfficialCardCatalog.CardCount} unique IDs.");
+
+        foreach (CardElement element in new[] { CardElement.Fire, CardElement.Water, CardElement.Wood, CardElement.Earth, CardElement.Metal })
+        {
+            elementCounts.TryGetValue(element, out int count);
+            if (count != 4)
+                errors.Add($"Official card database has {count}/4 {element} cards.");
+        }
+
+        string[] generatedGuids = AssetDatabase.FindAssets("t:CardData", new[] { "Assets/ScriptableObjects/Generated" });
+        if (generatedGuids.Length != OfficialCardCatalog.CardCount)
+            errors.Add($"Generated catalog has {generatedGuids.Length}/{OfficialCardCatalog.CardCount} CardData assets.");
+
         return errors;
+    }
+
+    private static void ValidateOfficialCard(CardData card, List<string> errors)
+    {
+        string label = string.IsNullOrWhiteSpace(card.cardID) ? card.name : card.cardID;
+        if (!Enum.IsDefined(typeof(CardEffectType), card.effectType) || card.effectType == CardEffectType.LegacyChaos)
+            errors.Add($"{label}: effect '{card.effectType}' is not supported for official battle cards.");
+        if (card.level < 1 || card.level > 4 || (card.element == CardElement.Metal && card.level != 4))
+            errors.Add($"{label}: invalid level {card.level} for {card.element}.");
+        if (card.element == CardElement.None)
+            errors.Add($"{label}: official card has no element.");
+        if (string.IsNullOrWhiteSpace(card.cardName) || string.IsNullOrWhiteSpace(card.description))
+            errors.Add($"{label}: card name or gameplay description is blank.");
+        if (card.cost < 1 || card.cost > 99)
+            errors.Add($"{label}: invalid mana cost {card.cost}.");
+        if (card.artwork == null && card.cardSprite == null)
+            errors.Add($"{label}: card has no artwork or card sprite.");
+        if (card.vfxPrefab == null)
+            errors.Add($"{label}: card has no assigned gameplay VFX prefab.");
+        if (card.hitCount < 1)
+            errors.Add($"{label}: hit count must be at least one.");
+        if (card.effectType == CardEffectType.DoubleHit && card.EffectiveHitCount < 2)
+            errors.Add($"{label}: DoubleHit must define at least two hits.");
+        if (card.effectType == CardEffectType.Shield &&
+            (card.shieldValue <= 0 || card.vfxTarget != CardData.VFXTarget.Player ||
+             card.vfxDurationType != CardData.VFXDurationType.UntilShieldBroken))
+            errors.Add($"{label}: shield value or shield VFX lifetime/target is invalid.");
+        if (card.effectType == CardEffectType.Heal && card.healValue <= 0 && card.healPercentage <= 0f)
+            errors.Add($"{label}: Heal effect has no healing amount.");
+        if (card.effectType == CardEffectType.ProjectileDamage && card.baseDamage <= 0)
+            errors.Add($"{label}: projectile damage must be positive.");
+        if (card.effectType == CardEffectType.ApplyStatus && card.statusEffect == StatusEffectType.None)
+            errors.Add($"{label}: ApplyStatus has no status effect.");
+        if ((card.effectType == CardEffectType.ApplyStatus || card.effectType == CardEffectType.TimeStop ||
+             card.effectType == CardEffectType.Regeneration || card.effectType == CardEffectType.Immortality ||
+             card.effectType == CardEffectType.EarthBinding || card.effectType == CardEffectType.Immunity ||
+             card.effectType == CardEffectType.SummonKuriana) && card.statusDuration < 1)
+            errors.Add($"{label}: effect '{card.effectType}' requires a positive duration.");
+        if (card.effectType == CardEffectType.Regeneration && card.healPercentage <= 0f && card.healValue <= 0)
+            errors.Add($"{label}: Regeneration has no healing amount.");
+        if (card.effectType == CardEffectType.HealthReduction && card.healthReduction <= 0)
+            errors.Add($"{label}: HealthReduction must define a positive value.");
+        if (card.effectType == CardEffectType.DoubleHit && card.baseDamage <= 0)
+            errors.Add($"{label}: DoubleHit must define positive damage per hit.");
+        if (card.element == CardElement.Metal && !card.oneTimeUse)
+            errors.Add($"{label}: Metal summon must be one-time use in battle.");
     }
 
     private static void ValidateCampaignMap(string path, string[] campaignScenes, List<string> errors)
@@ -483,6 +564,38 @@ public sealed class LunaBuildValidation : IPreprocessBuildWithReport
                     firstRegion.GetArrayElementAtIndex(index).objectReferenceValue != island.Data)
                     errors.Add($"{path}: invalid ice unlock prerequisite in map slot {index + 1}.");
             }
+        }
+        finally
+        {
+            EditorSceneManager.ClosePreviewScene(scene);
+        }
+    }
+
+    private static void ValidateCardSkillVFXBindings(string path, List<string> errors)
+    {
+        var scene = EditorSceneManager.OpenPreviewScene(path);
+        try
+        {
+            var bindings = new List<CardSkillVFX>();
+            foreach (GameObject root in scene.GetRootGameObjects())
+                bindings.AddRange(root.GetComponentsInChildren<CardSkillVFX>(true));
+
+            if (bindings.Count != 1)
+            {
+                errors.Add($"{path}: expected one CardSkillVFX component, found {bindings.Count}.");
+                return;
+            }
+
+            SerializedObject serialized = new SerializedObject(bindings[0]);
+            Transform player = serialized.FindProperty("player")?.objectReferenceValue as Transform;
+            EnemySpawner spawner = serialized.FindProperty("enemySpawner")?.objectReferenceValue as EnemySpawner;
+            CardEffectManager effects = serialized.FindProperty("cardEffectManager")?.objectReferenceValue as CardEffectManager;
+            if (player == null || player.GetComponentInChildren<PlayerAnimationController>(true) == null)
+                errors.Add($"{path}: CardSkillVFX has no valid Player target; defense/heal VFX cannot resolve their target.");
+            if (spawner == null)
+                errors.Add($"{path}: CardSkillVFX EnemySpawner reference is missing.");
+            if (effects == null)
+                errors.Add($"{path}: CardSkillVFX CardEffectManager reference is missing.");
         }
         finally
         {

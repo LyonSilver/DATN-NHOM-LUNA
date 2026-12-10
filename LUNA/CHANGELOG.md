@@ -2,7 +2,14 @@
 
 ## Unreleased
 
-- Thêm Frost Dragon vào Wardrobe bằng bộ sprite có license cho game thương mại: preview idle riêng, mở khóa từ Level 5 với giá 750 Coin, cùng animation Idle/Attack/Skill/Hurt/Death qua AnimatorOverrideController. Isolated Campaign QA xác nhận mua/equip và lưu hồ sơ, vào LV3 với sprite Dragon và dùng Duo Slash với animation Skill riêng.
+- Tối ưu project an toàn: thêm Unity asset audit; chuyển hai MP4 trùng hash và một PNG dư không được tham chiếu ra ProjectArchive (giữ .meta và hướng dẫn phục hồi). Giữ PNG Background đang được AUTOSAVE dùng. Audit Unity sau thay đổi: 0 exact duplicate lớn, 0 Console error/warning; chưa build EXE hoặc giảm chất lượng video/texture.
+- Tối ưu `CurvedTMPText`: bỏ mảng `Keyframe[]` cấp phát từ `AnimationCurve.keys` mỗi frame, đọc key bằng indexer và dùng lại signature trong cùng frame. Unity 6.3 compile thành công sau Asset Refresh. Profiler trước đó cho thấy 1.8 KB allocation tại `UpdateScene` nhưng chưa truy được chính xác tới script; cần capture mới để đo. Không build EXE.
+
+
+- Theo yêu cầu mới, Player chỉ còn MainCharacter: vô hiệu hóa chọn hero trong Build Settings, bỏ hệ thống mua/trang bị skin khỏi battle, chuyển Wardrobe thành hồ sơ MainCharacter và đưa controller/clip skin cũ ra khỏi `Resources` để không tự nạp. Giữ field save skin cũ để đọc dữ liệu tài khoản đã có. Unity compile pass sau sửa helper UI; không xuất EXE.
+- Isolated Campaign Play Mode QA pass route Btn_Collection → hồ sơ → Lobby, kiểm tra ảnh hồ sơ và xác nhận legacy skin không thay sprite/controller MainCharacter trong battle. QA toàn chuỗi quest, economy, card drop, gacha, Mana, support card và combat status pass; bỏ dữ liệu fixture đánh dấu ICE stages clear trước bài test khóa chương.
+
+- (Đã thay thế theo yêu cầu chỉ dùng MainCharacter) Trước đây Frost Dragon được thêm làm skin mua/trang bị; hiện luồng skin này đã bị gỡ khỏi game. Ghi lại để lịch sử thay đổi không bị hiểu là chức năng vẫn còn.
 
 - Sửa thanh Music/SFX ở SettingsScene: gỡ viên ngọc bị kéo dãn thành vạch dọc, đồng bộ kiểu thanh với Master và giữ tương tác slider hoạt động. Play Mode xác nhận phần trăm cập nhật khi kéo.
 
@@ -119,3 +126,54 @@
 - ICE battle telegraph: thay nhãn hành động nổi dễ tràn khỏi màn hình bằng banner ý định có khung, camera-clamped; giữ hiệu ứng tích năng lượng cho lượt đánh.
 
 - ICE telegraph banners stay in the upper arena band so large bosses remain visible; verified in ICE1–ICE3 Play Mode.
+
+- CardAnimator ngừng ghi RectTransform khi idle; bật lại cập nhật khi state/slot/target thay đổi. Chưa benchmark bằng Profiler.
+- Đo Profiler trong Editor Play Mode tại LV1: frame cuối CPU 53.89 ms bị EditorLoop chi phối (51.4 ms); PlayerLoop 2.05 ms, UpdateScene 0.66 ms với 1.8 KB GC allocation. Kết quả không đại diện cho FPS của bản build. Không có hotspot gameplay rõ ràng để thay đổi an toàn; không build EXE, thoát Play Mode sau capture.
+- Settings chỉ áp dụng lại quality/FPS/resolution/fullscreen khi giá trị thay đổi; đổi FPS hoặc quality không còn gọi `Screen.SetResolution` dư thừa.
+- Chuyển sáu ảnh source lớn không có GUID reference/runtime load path khỏi `Assets` vào archive có giữ `.meta` và đường dẫn restore (~32.9 MiB import/index bớt trong Editor, không giảm runtime/build size). Giữ lại art có scene tham chiếu, video/scene recovery.
+- Ngăn refresh StageManager trong `OnDisable` lúc scene unload; giữ refresh ở đường hoàn tất reveal.
+- Bỏ cảnh báo lặp cho dash Enemy không có rig/target; thiếu rig không cản đòn đánh.
+- Không tạo EXE trong lượt tối ưu này.
+- Isolated Campaign QA hậu compile pass, kết thúc tại Lobby. Console runtime: 0 error / 0 warning. Unity compiler ghi một warning CS0108 có sẵn (`FantasySettingsPROController.audio` che `Component.audio`); chưa xử lý vì không thuộc phần tối ưu đang làm.
+- Settings audio tab field được đổi tên, giữ lại scene reference và loại warning CS0108; fallback object scan chỉ dùng khi field trống.
+- ICE intent banner chuyển sang góc xa ROUND/PHASE. Pause QA fixture khớp thứ tự chọn intent → preview → EndTurn; test ICE1/Mecha cannon và sáu arena pass.
+- CardAnimator idle-update optimization chưa được benchmark. Không build EXE.
+
+## 2026-12-11 — Runtime allocation review
+
+- Cache SpriteRenderer địch dùng bởi ICE intent banner để `LateUpdate` không quét lại hierarchy hoặc tạo mảng.
+- Cache SpriteRenderer của mỗi đảo trong `IslandDistanceEffect.Awake()` thay vì gọi `GetComponentsInChildren` trong mỗi `Update`. Unity 6.3 compile pass; chưa có benchmark runtime.
+- Giảm refresh Legendary Sale countdown từ 4 Hz xuống 1 Hz; chỉ ghi TMP text khi nội dung thay đổi. Unity compile pass; cần kiểm tra countdown trực quan.
+- Thu một mẫu Profiler LV1 Play Mode mới: PlayerLoop 2.32 ms; UpdateScene 0.79 ms/1.3 KB GC. EditorLoop chiếm 17.76 ms trên tổng CPU 20.58 ms; call tree chưa chỉ được method cấp phát. Không coi là benchmark player và không so chênh với capture khác điều kiện.
+- BattleTurnUIController chỉ cập nhật CanvasGroup khi alpha/interactable/raycast state đổi, tránh ghi lại sáu thuộc tính UI mỗi frame. Unity compile pass; chuyển trạng thái cần kiểm tra trực quan.
+- Không build EXE.
+
+## 2026-12-11 — Profiler allocation follow-up
+
+- Thêm Editor menu `Chaos Card > Game Completion > Optimization > Toggle GC Allocation Call Stacks` và auto-disable sau assembly reload để capture nặng không bị giữ bật thường trực.
+- Capture LV1 frame 8.746 với CPU Editor 19,72 ms, EditorLoop 16,64 ms và GC ~1,3 KB ở UpdateScene. Timeline selection là `Profiler.FlushMemoryCounters`, không xác nhận nguồn allocation C#. Không tuyên bố giảm hiệu năng từ khác biệt giữa các capture.
+- Unity Tundra compile ExitCode 0 và Mono reload pass. Không build executable.
+- `IslandInfoPanel` no longer updates morph transforms/CanvasGroups after opening/closing finishes. Kept the existing interpolation and initialized its closed position explicitly. Unity compile/reload pass; interaction and CPU delta still need a representative play/profile pass.
+- Map hover controllers stop idle transform/color writes after their transition settles while retaining active hover glow and the final fade-to-zero frame. Unity Tundra compile/reload pass; no Play Mode interaction QA or CPU benchmark yet.
+
+## 2026-12-11 — Combat status HUD
+
+- Replaced the small status text strip under each health bar with colored status badges, remaining duration/count, and hover tooltips for Player and Enemy effects.
+- Added Break to the enemy readout and made its duration functional: remove enemy shield, increase direct card damage by 25% until the duration expires at the end of an enemy action. Damage-over-time is unchanged.
+- Assigned Break for one turn to Earth Curse while preserving its 18 direct HP reduction and boss cap; updated both the official card generator and active ScriptableObject.
+- Added a Resource icon catalog backed by the project's existing colored status sprite sheet; badge QA confirms the Break sprite loads into the HUD.
+- Unity Assets Refresh/compile completed with Console 0 errors and 0 warnings. Playable build validator passed. Extended isolated Campaign QA verified Earth Curse removes 20 Shield, applies Break, raises the following Flame Slash hit from 12 to 15, creates the icon badge row, and expires Break at enemy-action end. Campaign QA returned to Lobby; no EXE build.
+
+## 2026-12-11 — Card draw audio feedback
+
+- Added randomized, low-volume book-flip SFX on successful in-battle card draws. The audio uses the existing SFX channel and avoids consecutive repeats.
+- Integrated three CC0 clips from Kenney RPG Audio and retained its license. Added a partial source/license inventory; broader asset provenance still requires review.
+- Unity import/compile and Campaign Play Mode route checks passed; direct listening and in-match SFX slider verification remain open. No EXE build.
+- Unity import/compile pass; Campaign QA đi qua các lần rút bài thật trong LV1 và các lượt chiến dịch khác, chạy xong về Lobby/Edit Mode với 0 lỗi/0 cảnh báo trong Console. Playback route gắn vào SFX bridge; nghe trực tiếp/chỉnh slider SFX trong trận vẫn cần kiểm tra thủ công.
+- Wired authored `CardData.audioClip` into card cinematics via the battle SFX source; Flame Slash and Duo Slash now use the existing CC0 slash whoosh. The official card generator retains these assignments. In-game QA plus listening/SFX slider verification pending.
+
+## 2026-12-11 — Catalog validation strengthened
+
+- `LunaBuildValidation` now checks the 20 official CardData assets more deeply: complete five-element distribution, authored content, usable artwork, assigned VFX, mana range, effect-specific fields, shield VFX lifetime/target, and Metal one-use rules.
+- Open Unity 6.3 Editor validator passed after refresh. Console 0 warnings / 0 errors. No EXE build.
+- Card catalog checks now also reject unsupported legacy combat effects and incomplete positive duration/damage/heal values. Unity validator passed; isolated Campaign QA completed and returned to Lobby with 0 warnings/0 errors. No EXE build.

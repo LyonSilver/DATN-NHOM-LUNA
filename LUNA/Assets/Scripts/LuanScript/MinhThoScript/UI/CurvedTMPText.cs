@@ -76,7 +76,9 @@ public class CurvedTMPText : MonoBehaviour
 
         ApplyCurve();
 
-        lastSignature = ComputeSignature();
+        // ApplyCurve changes TMP's mesh vertices, not the inputs used by this
+        // signature, so reuse the value already computed above.
+        lastSignature = signature;
         hasSignature = true;
     }
 
@@ -100,8 +102,11 @@ public class CurvedTMPText : MonoBehaviour
 
             if (curve != null)
             {
-                foreach (Keyframe key in curve.keys)
+                // AnimationCurve.keys returns a new Keyframe[] each time.
+                // Read keys by index so idle curved labels stay allocation-free.
+                for (int i = 0; i < curve.length; i++)
                 {
+                    Keyframe key = curve[i];
                     h = h * 31 + key.time.GetHashCode();
                     h = h * 31 + key.value.GetHashCode();
                     h = h * 31 + key.inTangent.GetHashCode();

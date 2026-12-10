@@ -3,6 +3,12 @@ using UnityEngine;
 
 public class DeckManager : MonoBehaviour
 {
+    private const string DrawAudioResourcePath = "Audio/KenneyRpgAudio/";
+    private static AudioClip[] drawAudioClips;
+
+    private AudioSource drawAudioSource;
+    private int previousDrawAudioIndex = -1;
+
     [Header("Master Card Pool")]
     [Tooltip("Bộ bài mặc định dùng khi test trực tiếp Scene Battle")]
     public List<CardData> masterDeck = new List<CardData>();
@@ -23,6 +29,24 @@ public class DeckManager : MonoBehaviour
     public List<CardData> exhaustedCards = new List<CardData>();
 
     public event System.Action OnHandChanged;
+
+    private void Awake()
+    {
+        if (drawAudioClips == null)
+        {
+            drawAudioClips = new AudioClip[]
+            {
+                Resources.Load<AudioClip>(DrawAudioResourcePath + "bookFlip1"),
+                Resources.Load<AudioClip>(DrawAudioResourcePath + "bookFlip2"),
+                Resources.Load<AudioClip>(DrawAudioResourcePath + "bookFlip3")
+            };
+        }
+
+        drawAudioSource = gameObject.AddComponent<AudioSource>();
+        drawAudioSource.playOnAwake = false;
+        drawAudioSource.spatialBlend = 0f;
+        FantasyAudioChannelSource.Attach(drawAudioSource, FantasyAudioChannelSource.Channel.SFX, 0.28f);
+    }
 
     // =====================================
     // INITIALIZE DECK
@@ -242,11 +266,50 @@ public class DeckManager : MonoBehaviour
         hand.Add(drawnCard);
 
         OnHandChanged?.Invoke();
+        PlayDrawFeedback();
 
         Debug.Log(
             $"DRAW CARD: {drawnCard.cardName} | " +
             $"Hand: {hand.Count}/{handLimit}"
         );
+    }
+
+    private void PlayDrawFeedback()
+    {
+        if (drawAudioSource == null || drawAudioClips == null || drawAudioClips.Length == 0)
+            return;
+
+        int firstAvailable = -1;
+        int availableCount = 0;
+        for (int i = 0; i < drawAudioClips.Length; i++)
+        {
+            if (drawAudioClips[i] == null) continue;
+            if (firstAvailable < 0) firstAvailable = i;
+            availableCount++;
+        }
+
+        if (availableCount == 0) return;
+
+        bool canAvoidPrevious = availableCount > 1 &&
+            previousDrawAudioIndex >= 0 && previousDrawAudioIndex < drawAudioClips.Length &&
+            drawAudioClips[previousDrawAudioIndex] != null;
+        int pick = Random.Range(0, availableCount - (canAvoidPrevious ? 1 : 0));
+        for (int i = 0; i < drawAudioClips.Length; i++)
+        {
+            if (drawAudioClips[i] == null) continue;
+            if (canAvoidPrevious && i == previousDrawAudioIndex) continue;
+            if (pick-- == 0)
+            {
+                previousDrawAudioIndex = i;
+                drawAudioSource.pitch = Random.Range(0.96f, 1.05f);
+                drawAudioSource.PlayOneShot(drawAudioClips[i]);
+                return;
+            }
+        }
+
+        previousDrawAudioIndex = firstAvailable;
+        drawAudioSource.pitch = 1f;
+        drawAudioSource.PlayOneShot(drawAudioClips[firstAvailable]);
     }
 
     private CardData PickNextCard()

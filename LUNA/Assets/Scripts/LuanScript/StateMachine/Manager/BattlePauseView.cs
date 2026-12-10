@@ -178,6 +178,12 @@ public sealed class BattlePauseView : MonoBehaviour
         PreviewShake(intensity);
     }
 
+    public static void PlayCardSound(AudioClip clip)
+    {
+        if (host == null || host.interactionAudio == null || clip == null) return;
+        host.interactionAudio.PlayOneShot(clip, 0.55f);
+    }
+
     private static void PreviewShake(float intensity)
     {
         if (host == null || host.battleCamera == null || !Shake) return;

@@ -58,6 +58,7 @@ public class _SaveData
     public int battlesWon;
     public Difficulty preferredDifficulty = Difficulty.Normal;
     public bool hasPreferredDifficulty;
+    // Legacy profile fields are retained so older local saves still deserialize. Gameplay always uses MainCharacter.
     public int selectedHeroIndex = -1;
     public string selectedHeroName;
     public string equippedSkinId;

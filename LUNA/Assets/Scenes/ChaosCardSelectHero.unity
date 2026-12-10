@@ -1537,7 +1537,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: HERO READY FOR SELECTION
+  m_text: MAIN CHARACTER READY
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -2079,7 +2079,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: AETHER
+  m_text: MAINCHARACTER
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -2181,78 +2181,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ChaosCard25DCharacterSelection
   heroes:
-  - heroName: Kirito
-    title: Keeper of the Astral Gate
-    description: A champion drawn into the eternal conflict over the Chaos Cards.
-    portrait: {fileID: 21300000, guid: c09d3ba9a01ac934eaa7ad69a3ef2296, type: 3}
-    fullArtwork: {fileID: 21300000, guid: 8168e56eb99dee74dbfbf4ed393cd55a, type: 3}
-    rarity: LEGENDARY
-    level: 1
-    attack: 68
-    defense: 58
-    magic: 75
-    skillName: Astral Nova
-    skillDescription: Unleashes a signature power shaped by this hero's ancient origin.
-  - heroName: Frost Warden
-    title: Guardian of the Frozen Throne
-    description: A champion drawn into the eternal conflict over the Chaos Cards.
-    portrait: {fileID: 0}
-    fullArtwork: {fileID: 0}
-    rarity: EPIC
-    level: 1
-    attack: 73
-    defense: 62
-    magic: 78
-    skillName: Glacial Oath
-    skillDescription: Unleashes a signature power shaped by this hero's ancient origin.
-  - heroName: Crimson Mage
-    title: Master of Ember
-    description: A champion drawn into the eternal conflict over the Chaos Cards.
-    portrait: {fileID: 0}
-    fullArtwork: {fileID: 0}
-    rarity: EPIC
-    level: 1
-    attack: 78
-    defense: 66
-    magic: 81
-    skillName: Inferno Veil
-    skillDescription: Unleashes a signature power shaped by this hero's ancient origin.
-  - heroName: Moon Knight
-    title: Blade of the Eclipse
-    description: A champion drawn into the eternal conflict over the Chaos Cards.
-    portrait: {fileID: 0}
-    fullArtwork: {fileID: 0}
-    rarity: RARE
-    level: 1
-    attack: 83
-    defense: 70
-    magic: 84
-    skillName: Eclipse Slash
-    skillDescription: Unleashes a signature power shaped by this hero's ancient origin.
-  - heroName: Sylvan Oracle
-    title: Voice of the Ancient Grove
-    description: A champion drawn into the eternal conflict over the Chaos Cards.
-    portrait: {fileID: 0}
-    fullArtwork: {fileID: 0}
-    rarity: RARE
-    level: 1
-    attack: 88
-    defense: 74
-    magic: 87
-    skillName: Verdant Echo
-    skillDescription: Unleashes a signature power shaped by this hero's ancient origin.
-  - heroName: Void Reaper
-    title: Harbinger of the Void
-    description: A champion drawn into the eternal conflict over the Chaos Cards.
-    portrait: {fileID: 0}
-    fullArtwork: {fileID: 0}
-    rarity: MYTHIC
+  - heroName: MainCharacter
+    title: LUNA'S CHAMPION
+    description: Your one hero fights with you across all six islands. Build your strength through cards and strategy.
+    portrait: {fileID: 1029498439, guid: e91284e4c7b93be42ad7e8c34d5b9fdd, type: 3}
+    fullArtwork: {fileID: 1029498439, guid: e91284e4c7b93be42ad7e8c34d5b9fdd, type: 3}
+    rarity: MAIN HERO
     level: 1
     attack: 93
     defense: 78
     magic: 90
-    skillName: Void Collapse
-    skillDescription: Unleashes a signature power shaped by this hero's ancient origin.
+    skillName: Card Arts
+    skillDescription: Use your deck, Mana and timing to overcome every encounter.
   selectedIndex: 0
   heroArtwork: {fileID: 929536444}
   heroPortrait: {fileID: 0}
@@ -2742,7 +2682,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: HERO ARCHIVE
+  m_text: MAIN CHARACTER
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -3624,7 +3564,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: SIGNATURE SKILL
+  m_text: CARD ARTS
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -3836,7 +3776,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: CHOOSE YOUR CHAMPION
+  m_text: YOUR MAIN CHARACTER
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -3988,7 +3928,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Choose a legend
+  m_text: The one hero of the LUNA campaign
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -4133,7 +4073,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: LEGENDARY
+  m_text: MAIN HERO
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}

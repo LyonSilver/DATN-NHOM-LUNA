@@ -316,13 +316,6 @@ public static class LocalPlayerAccount
             Require(alpha.coin == 246 && alpha.gem == 7 && alpha.Get("stage_01").bestStars == 3 &&
                 alpha.Get("stage_01").normalStars == 2 && alpha.Get("stage_01").easyStars == 3 &&
                 alpha.equippedCardIds.Contains("fire_flame_slash"), "Restore currency, deck and stage progress");
-            PlayerSkinOption glacier = PlayerSkinCatalog.Get("glacier");
-            Require(!PlayerSkinCatalog.TryPurchaseOrEquip(glacier, out _), "Skin level lock");
-            alpha.playerLevel = 2;
-            Require(PlayerSkinCatalog.TryPurchaseOrEquip(glacier, out _) && alpha.coin == 96, "Skin purchase debits once");
-            Require(PlayerSkinCatalog.TryPurchaseOrEquip(glacier, out _) && alpha.coin == 96, "Owned skin equips for free");
-            alpha = _SaveSystem.ReloadFromDisk();
-            Require(alpha.equippedSkinId == glacier.Id && PlayerSkinCatalog.Owns(alpha, glacier), "Skin ownership and selection survive reload");
             Quest firstSummon = QuestLog.Side[0];
             Require(!QuestLog.TryClaim(firstSummon, out _), "Quest cannot be claimed before completion");
             alpha.hasWallet = true;
@@ -330,7 +323,7 @@ public static class LocalPlayerAccount
             Require(QuestLog.TryClaim(firstSummon, out _) && !QuestLog.TryClaim(firstSummon, out _),
                 "Quest rewards can only be claimed once");
             alpha = _SaveSystem.ReloadFromDisk();
-            Require(firstSummon.State(alpha) == QuestState.Claimed && alpha.coin == 136 && alpha.gem == 7,
+            Require(firstSummon.State(alpha) == QuestState.Claimed && alpha.coin == 286 && alpha.gem == 7,
                 "Quest claim and exact rewards persist together");
             Require(Enter(second, password, false, out _) &&
                 firstSummon.State(_SaveSystem.Load()) == QuestState.InProgress && _SaveSystem.Load().coin == 12,
@@ -344,7 +337,7 @@ public static class LocalPlayerAccount
             Require(WalletStore.TryComplete(false, 0, alphaPath, out _) &&
                 WalletStore.TryComplete(true, 0, alphaPath, out _), "Exchange and test purchase succeed for the signed-in profile");
             alpha = _SaveSystem.ReloadFromDisk();
-            Require(alpha.coin == 176 && alpha.gem == 62 && alpha.walletReceipts.Count == 2 &&
+            Require(alpha.coin == 336 && alpha.gem == 62 && alpha.walletReceipts.Count == 2 &&
                 alpha.walletReceipts[0].simulated && !alpha.walletReceipts[1].simulated,
                 "Wallet balances and the distinction between exchange and simulation survive reload");
             Require(Enter(second, password, false, out _) && _SaveSystem.Load().walletReceipts.Count == 0 &&

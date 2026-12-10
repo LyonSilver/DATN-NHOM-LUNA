@@ -87,6 +87,8 @@ public class IslandHover : MonoBehaviour
     private void AnimateHover()
     {
         float target = isHovering ? 1f : 0f;
+        if (Mathf.Approximately(hoverAmount, target))
+            return;
 
         hoverAmount = Mathf.MoveTowards(
             hoverAmount,

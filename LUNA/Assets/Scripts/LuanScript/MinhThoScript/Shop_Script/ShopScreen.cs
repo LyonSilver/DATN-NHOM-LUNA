@@ -189,7 +189,7 @@ public class ShopScreen : MonoBehaviour
     private void Update()
     {
         if (saleLabel == null || Time.unscaledTime < nextSaleRefresh) return;
-        nextSaleRefresh = Time.unscaledTime + 0.25f;
+        nextSaleRefresh = Time.unscaledTime + 1f;
         UpdateLegendaryEvent();
     }
 
@@ -199,8 +199,13 @@ public class ShopScreen : MonoBehaviour
         bool open = LegendarySale.IsOpen(utc);
         var remaining = System.TimeSpan.FromSeconds(System.Math.Ceiling(LegendarySale.UntilChange(utc).TotalSeconds));
         string status = open ? "Closes in" : "Opens in";
-        saleLabel.text = legendaryOnly ? "SHOW ALL CARDS" : "LEGENDARY SALE";
-        saleSchedule.text = $"18:00–22:00 ICT  ·  {status} {remaining:hh\\:mm\\:ss}";
+        string title = legendaryOnly ? "SHOW ALL CARDS" : "LEGENDARY SALE";
+        if (saleLabel.text != title)
+            saleLabel.text = title;
+
+        string schedule = $"18:00–22:00 ICT  ·  {status} {remaining:hh\\:mm\\:ss}";
+        if (saleSchedule.text != schedule)
+            saleSchedule.text = schedule;
         saleSchedule.color = open ? new Color32(170, 246, 203, 255) : new Color32(255, 233, 197, 255);
         if (saleWasOpen == open) return;
         saleWasOpen = open;

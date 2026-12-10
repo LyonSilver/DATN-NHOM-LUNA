@@ -151,7 +151,7 @@ public class FantasySettingsManager : MonoBehaviour
             int index = Array.IndexOf(FrameRates, PlayerPrefs.GetInt(Prefix + "Fps", 60));
             fpsDropdown.SetValueWithoutNotify(index >= 0 ? index : 1);
         }
-        if (qualityDropdown && qualityDropdown.options.Count > 0)
+        if (qualityDropdown && qualityDropdown.options.Count > 0 && QualitySettings.names.Length > 0)
             qualityDropdown.value = Mathf.Clamp(PlayerPrefs.GetInt(Prefix + "Quality", QualitySettings.GetQualityLevel()), 0, qualityDropdown.options.Count - 1);
         if (resolutionDropdown && resolutions.Count > 0)
         {
@@ -197,15 +197,25 @@ public class FantasySettingsManager : MonoBehaviour
     {
         if (loading) return;
         if (qualityDropdown && qualityDropdown.options.Count > 0)
-            QualitySettings.SetQualityLevel(qualityDropdown.value, true);
-        if (fpsDropdown) ApplyFrameRate(FrameRates[Mathf.Clamp(fpsDropdown.value, 0, FrameRates.Length - 1)]);
+        {
+            int quality = Mathf.Clamp(qualityDropdown.value, 0, QualitySettings.names.Length - 1);
+            if (QualitySettings.GetQualityLevel() != quality)
+                QualitySettings.SetQualityLevel(quality, true);
+        }
+        if (fpsDropdown)
+        {
+            int frameRate = FrameRates[Mathf.Clamp(fpsDropdown.value, 0, FrameRates.Length - 1)];
+            if (Application.targetFrameRate != frameRate || QualitySettings.vSyncCount != 0)
+                ApplyFrameRate(frameRate);
+        }
         bool fullscreen = fullscreenToggle && fullscreenToggle.isOn;
         if (resolutionDropdown && resolutions.Count > 0)
         {
             Resolution r = resolutions[Mathf.Clamp(resolutionDropdown.value, 0, resolutions.Count - 1)];
-            Screen.SetResolution(r.width, r.height, fullscreen);
+            if (Screen.width != r.width || Screen.height != r.height || Screen.fullScreen != fullscreen)
+                Screen.SetResolution(r.width, r.height, fullscreen);
         }
-        else Screen.fullScreen = fullscreen;
+        else if (Screen.fullScreen != fullscreen) Screen.fullScreen = fullscreen;
     }
 
     public void SaveSettings()

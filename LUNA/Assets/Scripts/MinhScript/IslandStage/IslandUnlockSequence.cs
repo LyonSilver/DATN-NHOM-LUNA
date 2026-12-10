@@ -56,8 +56,9 @@ public class IslandUnlockSequence : MonoBehaviour
 
             IsPlaying = false;
 
-            if (manager != null)
-                manager.Refresh();
+            // Do not refresh from OnDisable: Unity can invoke it during scene
+            // teardown while serialized stage references are already invalid.
+            // The normal completion path refreshes in Finish().
 
             if (selector != null)
             {

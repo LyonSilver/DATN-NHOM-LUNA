@@ -50,219 +50,53 @@ public class ChaosCard25DCharacterSelection : MonoBehaviour
     readonly List<Button> spawnedButtons = new List<Button>();
     Vector3 artworkBaseScale = Vector3.one;
     Coroutine introRoutine;
-    GameObject skinPanel;
-    TMP_Text skinDetails;
-    Image skinPreview;
-    Button skinAction;
-    TMP_Text skinActionLabel;
-    int skinIndex;
-    private bool standaloneWardrobe;
-    private Sprite wardrobeBackground;
-    private Sprite wardrobeCharacter;
-    private Sprite pyromancerPreview;
-    private Sprite warriorPreview;
-    private Sprite dragonPreview;
-
-    public void ShowStandaloneWardrobe(Sprite background, Sprite character, Sprite pyromancer, Sprite warrior, Sprite dragon)
-    {
-        standaloneWardrobe = true;
-        wardrobeBackground = background;
-        wardrobeCharacter = character;
-        pyromancerPreview = pyromancer;
-        warriorPreview = warrior;
-        dragonPreview = dragon;
-        backSceneName = "ChaosCardLobbyScene";
-    }
-
     void Start()
     {
-        if (standaloneWardrobe)
-        {
-            CreateSkinPanel(CreateWardrobeCanvas());
-            OpenSkinPanel();
-            return;
-        }
         if (heroArtwork) artworkBaseScale = heroArtwork.rectTransform.localScale;
-        BuildHeroList();
-        if (heroes != null && heroes.Count > 0)
-        {
-            _SaveData save = _SaveSystem.Load();
-            int savedIndex = string.IsNullOrEmpty(save.selectedHeroName)
-                ? LocalPlayerAccount.ActiveId == null
-                    ? PlayerPrefs.GetInt("ChaosCard.SelectedHeroIndex", selectedIndex)
-                    : selectedIndex
-                : heroes.FindIndex(hero => hero != null &&
-                    string.Equals(hero.heroName, save.selectedHeroName, StringComparison.Ordinal));
-            if (savedIndex < 0) savedIndex = save.selectedHeroIndex >= 0 ? save.selectedHeroIndex : selectedIndex;
-            SelectHero(Mathf.Clamp(savedIndex, 0, heroes.Count - 1));
-        }
+        LockToMainCharacter();
+        if (heroes != null && heroes.Count > 0) SelectHero(0);
         if (confirmButton) confirmButton.onClick.AddListener(ConfirmHero);
         if (backButton) backButton.onClick.AddListener(GoBack);
-        if (previousButton) previousButton.onClick.AddListener(SelectPrevious);
-        if (nextButton) nextButton.onClick.AddListener(SelectNext);
         if (heroArtwork) introRoutine = StartCoroutine(ArtworkBreath());
     }
 
-    private Canvas CreateWardrobeCanvas()
+    private void LockToMainCharacter()
     {
-        var root = new GameObject("Wardrobe Canvas", typeof(RectTransform), typeof(Canvas),
-            typeof(CanvasScaler), typeof(GraphicRaycaster));
-        root.transform.SetParent(transform, false);
-        Canvas canvas = root.GetComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        CanvasScaler scaler = root.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920, 1080);
-        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
-        RectTransform background = SkinRect(root.transform, "Wardrobe Background", Vector2.zero, Vector2.zero, Vector2.zero);
-        background.anchorMax = Vector2.one;
-        background.offsetMin = background.offsetMax = Vector2.zero;
-        Image art = background.gameObject.AddComponent<Image>();
-        art.sprite = wardrobeBackground;
-        art.color = wardrobeBackground != null ? Color.white : new Color32(17, 12, 32, 255);
-        art.raycastTarget = false;
-        var fitter = background.gameObject.AddComponent<AspectRatioFitter>();
-        fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
-        fitter.aspectRatio = wardrobeBackground != null && wardrobeBackground.rect.height > 0
-            ? wardrobeBackground.rect.width / wardrobeBackground.rect.height
-            : 16f / 9f;
-        if (UnityEngine.EventSystems.EventSystem.current == null)
+        if (heroes == null) heroes = new List<ChaosHeroData>();
+        if (heroes.Count == 0) heroes.Add(new ChaosHeroData());
+        if (heroes.Count > 1) heroes.RemoveRange(1, heroes.Count - 1);
+        ChaosHeroData main = heroes[0];
+        main.heroName = "MainCharacter";
+        main.title = "LUNA'S CHAMPION";
+        main.description = "Your one hero fights with you across all six islands. Build your strength through cards and strategy.";
+        main.rarity = "MAIN HERO";
+        main.skillName = "Card Arts";
+        main.skillDescription = "Use your deck, Mana and timing to overcome every encounter.";
+        selectedIndex = 0;
+        if (heroListRoot) heroListRoot.gameObject.SetActive(false);
+        if (previousButton) previousButton.gameObject.SetActive(false);
+        if (nextButton) nextButton.gameObject.SetActive(false);
+        if (confirmButton)
         {
-            var events = new GameObject("Wardrobe EventSystem");
-            events.transform.SetParent(transform, false);
-            events.AddComponent<UnityEngine.EventSystems.EventSystem>();
-            events.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>().AssignDefaultActions();
+            TMP_Text label = confirmButton.GetComponentInChildren<TMP_Text>(true);
+            if (label) label.text = "CONTINUE";
         }
-        return canvas;
-    }
-
-    private void CreateSkinPanel(Canvas canvas)
-    {
-        RectTransform overlay = SkinRect(canvas.transform, "Wardrobe Overlay", Vector2.zero, Vector2.zero, Vector2.zero);
-        overlay.anchorMax = Vector2.one;
-        overlay.offsetMin = overlay.offsetMax = Vector2.zero;
-        overlay.gameObject.AddComponent<Image>().color = new Color32(8, 6, 19, 210);
-        skinPanel = overlay.gameObject;
-        RectTransform frame = SkinRect(overlay, "Wardrobe Frame", SkinCenter, Vector2.zero, new Vector2(810, 670));
-        frame.gameObject.AddComponent<Image>().color = new Color32(30, 19, 50, 255);
-        var border = frame.gameObject.AddComponent<Outline>();
-        border.effectColor = new Color32(234, 176, 71, 255);
-        border.effectDistance = new Vector2(3, -3);
-        SkinText(frame, "HERO WARDROBE", new Vector2(0, 276), new Vector2(730, 64), 38);
-        RectTransform portrait = SkinRect(frame, "Skin Preview", SkinCenter, new Vector2(0, 63), new Vector2(240, 300));
-        skinPreview = portrait.gameObject.AddComponent<Image>();
-        skinPreview.preserveAspect = true;
-        skinPreview.raycastTarget = false;
-        skinDetails = SkinText(frame, "", new Vector2(0, -149), new Vector2(750, 104), 27);
-        SkinButton(SkinRect(frame, "Previous Skin", SkinCenter, new Vector2(-282, 72), new Vector2(120, 64)), "<", () => ChangeSkin(-1));
-        SkinButton(SkinRect(frame, "Next Skin", SkinCenter, new Vector2(282, 72), new Vector2(120, 64)), ">", () => ChangeSkin(1));
-        skinAction = SkinButton(SkinRect(frame, "Equip Skin", SkinCenter, new Vector2(-133, -252), new Vector2(238, 65)), "", EquipPreviewedSkin);
-        skinActionLabel = skinAction.GetComponentInChildren<TMP_Text>();
-        SkinButton(SkinRect(frame, "Back to Lobby", SkinCenter, new Vector2(133, -252), new Vector2(238, 65)), "BACK TO LOBBY", GoBack);
-        skinPanel.SetActive(false);
-    }
-
-    private static Vector2 SkinCenter => new Vector2(0.5f, 0.5f);
-
-    private void OpenSkinPanel()
-    {
-        if (skinPanel == null) return;
-        string equipped = PlayerSkinCatalog.Get(_SaveSystem.Load().equippedSkinId).Id;
-        skinIndex = 0;
-        for (int i = 0; i < PlayerSkinCatalog.Skins.Count; i++)
+        foreach (TMP_Text label in GetComponentsInChildren<TMP_Text>(true))
         {
-            if (PlayerSkinCatalog.Skins[i].Id != equipped) continue;
-            skinIndex = i;
-            break;
+            if (label.text.IndexOf("CHOOSE YOUR CHAMPION", StringComparison.OrdinalIgnoreCase) >= 0)
+                label.text = "YOUR MAIN CHARACTER";
         }
-        skinPanel.transform.SetAsLastSibling();
-        skinPanel.SetActive(true);
-        RefreshSkin();
-    }
-
-    private void ChangeSkin(int direction)
-    {
-        int count = PlayerSkinCatalog.Skins.Count;
-        skinIndex = (skinIndex + direction + count) % count;
-        RefreshSkin();
-    }
-
-    private void RefreshSkin(string feedback = null)
-    {
-        PlayerSkinOption skin = PlayerSkinCatalog.Skins[skinIndex];
-        _SaveData save = _SaveSystem.Load();
-        bool owned = PlayerSkinCatalog.Owns(save, skin);
-        bool equipped = PlayerSkinCatalog.Get(save.equippedSkinId).Id == skin.Id;
-        ChaosHeroData baseHero = heroes != null && heroes.Count > 0 ? heroes[0] : null;
-        skinPreview.sprite = wardrobeCharacter != null ? wardrobeCharacter :
-            baseHero != null ? (baseHero.fullArtwork != null ? baseHero.fullArtwork : baseHero.portrait) : null;
-        if (skin.Id == "pyromancer" && pyromancerPreview != null)
-            skinPreview.sprite = pyromancerPreview;
-        if (skin.Id == "warrior" && warriorPreview != null)
-            skinPreview.sprite = warriorPreview;
-        if (skin.Id == "dragon" && dragonPreview != null)
-            skinPreview.sprite = dragonPreview;
-        skinPreview.enabled = skinPreview.sprite != null;
-        skinPreview.color = skin.Tint;
-        string state = equipped ? "Equipped" : owned ? "Owned" : $"Level {skin.MinimumLevel}   •   {skin.Price:N0} Coin";
-        skinDetails.text = $"{skin.Name}  ·  {state}\nBalance: {save.coin:N0} Coin";
-        if (!string.IsNullOrEmpty(feedback)) skinDetails.text += "\n" + feedback;
-        skinActionLabel.text = equipped ? "EQUIPPED" : owned ? "EQUIP" : "BUY & EQUIP";
-        skinAction.interactable = !equipped && (owned || (save.playerLevel >= skin.MinimumLevel && save.coin >= skin.Price));
-    }
-
-    private void EquipPreviewedSkin()
-    {
-        PlayerSkinCatalog.TryPurchaseOrEquip(PlayerSkinCatalog.Skins[skinIndex], out string feedback);
-        RefreshSkin(feedback);
-    }
-
-    private static RectTransform SkinRect(Transform parent, string itemName, Vector2 anchor, Vector2 position, Vector2 size)
-    {
-        var rect = (RectTransform)new GameObject(itemName, typeof(RectTransform)).transform;
-        rect.SetParent(parent, false);
-        rect.anchorMin = rect.anchorMax = anchor;
-        rect.anchoredPosition = position;
-        rect.sizeDelta = size;
-        return rect;
-    }
-
-    private static TMP_Text SkinText(Transform parent, string label, Vector2 position, Vector2 size, float fontSize)
-    {
-        var text = SkinRect(parent, "Label", SkinCenter, position, size).gameObject.AddComponent<TextMeshProUGUI>();
-        text.text = label;
-        text.fontSize = fontSize;
-        text.enableAutoSizing = true;
-        text.fontSizeMin = 17f;
-        text.fontSizeMax = fontSize;
-        text.color = new Color32(255, 224, 157, 255);
-        text.alignment = TextAlignmentOptions.Center;
-        text.raycastTarget = false;
-        return text;
-    }
-
-    private static Button SkinButton(RectTransform rect, string caption, UnityAction action)
-    {
-        var image = rect.gameObject.AddComponent<Image>();
-        image.color = new Color32(105, 52, 126, 255);
-        var button = rect.gameObject.AddComponent<Button>();
-        button.targetGraphic = image;
-        button.onClick.AddListener(action);
-        SkinText(rect, caption, Vector2.zero, rect.sizeDelta, 24);
-        return button;
     }
 
     void OnDestroy()
     {
         if (confirmButton) confirmButton.onClick.RemoveListener(ConfirmHero);
         if (backButton) backButton.onClick.RemoveListener(GoBack);
-        if (previousButton) previousButton.onClick.RemoveListener(SelectPrevious);
-        if (nextButton) nextButton.onClick.RemoveListener(SelectNext);
     }
 
     public void BuildHeroList()
     {
-        if (!heroListRoot || !heroButtonPrefab || heroes == null) return;
+        if (!heroListRoot || !heroButtonPrefab || heroes == null || heroes.Count <= 1) return;
         for (int i = heroListRoot.childCount - 1; i >= 0; i--)
             Destroy(heroListRoot.GetChild(i).gameObject);
         spawnedButtons.Clear();
@@ -290,9 +124,9 @@ public class ChaosCard25DCharacterSelection : MonoBehaviour
 
     public void SelectHero(int index)
     {
-        if (heroes == null || heroes.Count == 0 || index < 0 || index >= heroes.Count) return;
-        selectedIndex = index;
-        ChaosHeroData h = heroes[index];
+        if (heroes == null || heroes.Count == 0 || index != 0) return;
+        selectedIndex = 0;
+        ChaosHeroData h = heroes[0];
         SetImage(heroArtwork, h.fullArtwork ? h.fullArtwork : h.portrait);
         SetImage(heroPortrait, h.portrait);
         SetText(heroNameText, h.heroName.ToUpperInvariant());
@@ -311,14 +145,12 @@ public class ChaosCard25DCharacterSelection : MonoBehaviour
 
     public void SelectPrevious()
     {
-        if (heroes != null && heroes.Count > 0)
-            SelectHero((selectedIndex - 1 + heroes.Count) % heroes.Count);
+        SelectHero(0);
     }
 
     public void SelectNext()
     {
-        if (heroes != null && heroes.Count > 0)
-            SelectHero((selectedIndex + 1) % heroes.Count);
+        SelectHero(0);
     }
 
     public void ConfirmHero()
@@ -328,19 +160,13 @@ public class ChaosCard25DCharacterSelection : MonoBehaviour
             SetText(statusText, "NO HERO DATA");
             return;
         }
-        var hero = heroes[Mathf.Clamp(selectedIndex, 0, heroes.Count - 1)];
-        if (LocalPlayerAccount.ActiveId == null)
-        {
-            PlayerPrefs.SetInt("ChaosCard.SelectedHeroIndex", selectedIndex);
-            PlayerPrefs.SetString("ChaosCard.SelectedHeroName", hero.heroName);
-            PlayerPrefs.Save();
-        }
+        var hero = heroes[0];
         _SaveData save = _SaveSystem.Load();
-        save.selectedHeroIndex = selectedIndex;
-        save.selectedHeroName = hero.heroName;
+        save.selectedHeroIndex = 0;
+        save.selectedHeroName = "MainCharacter";
         _SaveSystem.Save();
-        SetText(statusText, $"SELECTED  •  {hero.heroName.ToUpperInvariant()}");
-        onHeroConfirmed?.Invoke(selectedIndex, hero.heroName);
+        SetText(statusText, "MAIN CHARACTER READY");
+        onHeroConfirmed?.Invoke(0, "MainCharacter");
 
         if (loadSceneOnConfirm && !string.IsNullOrWhiteSpace(confirmSceneName))
         {
