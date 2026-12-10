@@ -45,6 +45,8 @@ public class CriticalStrikeSkill : EnemySkillBase
             baseDamage * criticalMultiplier
         );
 
+    public int HitCount => Mathf.Max(1, hitCount);
+
     public int TotalDamage =>
         CriticalDamage * hitCount;
 
@@ -79,6 +81,8 @@ public class CriticalStrikeSkill : EnemySkillBase
             firstHitDelay
         );
 
+        float iceTravelTime = ArenaEffects.IsIceArenaActive ? 0.16f : 0f;
+
         for (int i = 0; i < hitCount; i++)
         {
             // Dừng Skill nếu trận chiến kết thúc.
@@ -87,6 +91,14 @@ public class CriticalStrikeSkill : EnemySkillBase
                 effectManager.IsEnemyDefeated)
             {
                 break;
+            }
+
+            if (iceTravelTime > 0f)
+            {
+                ArenaEffects.IceStrike(this, null, iceTravelTime, IceAttackVisual.Blade);
+                yield return new WaitForSeconds(iceTravelTime);
+                if (effectManager == null || effectManager.IsPlayerDefeated || effectManager.IsEnemyDefeated)
+                    break;
             }
 
             bool critical = criticalChance >= 100f || Random.value * 100f < criticalChance;
@@ -112,7 +124,7 @@ public class CriticalStrikeSkill : EnemySkillBase
             if (i < hitCount - 1)
             {
                 yield return new WaitForSeconds(
-                    hitInterval
+                    Mathf.Max(0f, hitInterval - iceTravelTime)
                 );
             }
         }

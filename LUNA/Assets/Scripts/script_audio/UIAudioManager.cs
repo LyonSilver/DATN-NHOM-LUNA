@@ -24,6 +24,7 @@ public class UIAudioManager : MonoBehaviour
         audioSource = GetComponent<AudioSource>();
         if (audioSource == null)
             audioSource = gameObject.AddComponent<AudioSource>();
+        FantasyAudioChannelSource.Attach(audioSource, FantasyAudioChannelSource.Channel.SFX);
     }
 
     public void PlayHover()

@@ -2,6 +2,30 @@
 
 ## Phiên hiện tại
 
+- Chạy lại toàn bộ Isolated Campaign QA trong Unity sau khi Editor import assembly mới. Pass các nhóm click Stun Cleanse, Freeze/Stun skip-turn, Immunity chặn debuff và giảm lượt, Mephiles chặn một hit vật lý/không chặn phép, Immortality, Revive, Regen; sau đó pass trận ICE3/Elsa, reward, gacha, wallet, quest, shop, economy và trở về lobby. Fixture được sửa: Retry kiểm tra battle mới; thẻ Stun Cleanse được phép nằm trong draw/hand sau auto-reshuffle; death gate kiểm tra trạng thái death rig thay vì tên frame Warrior không khớp clip MainCharacter. Log kết thúc không có exception.
+
+- Mở rộng QA phòng thủ/hồi máu theo đúng thẻ: Immunity chặn Poison/Stun đúng hạn; Summon Mephiles chặn một hit vật lý, báo `GUARDED` và không chặn phép. Các hành vi này đã pass trong Unity Play Mode Campaign QA.
+
+- Tinh chỉnh popup từ chối thẻ: khung rộng 8.5 units, auto-size không ngắt dòng và thời lượng 1.25 giây để lời giải thích Stun/Freeze đọc được. Build pass; còn bốn warning runtime cũ, Editor không warning.
+
+- Bổ sung UX phản hồi khi Stun/Freeze khóa lá bài: click bị chặn hiện nhãn nổi `STUNNED - USE CLEANSE` hoặc `FROZEN - CANNOT PLAY`; không trừ Mana hay lấy lá khỏi tay. Campaign Play Mode QA dispatch click cho cả hai trường hợp và pass.
+
+- Bổ sung end-to-end QA: bấm Stun Cleanse khi bị Stun; kiểm tra bài trừ Mana, giải Stun và theo dõi thẻ qua discard/reshuffle; Stun + Freeze khiến enemy action skip và tự khôi phục lượt. Unity Campaign QA đã pass.
+
+- Mở rộng Campaign QA trạng thái: Freeze trừ đúng một lượt skip; Stun Cleanse gỡ Stun; Purification gỡ Poison và Burn; Poison/Burn gây đúng 5 HP tổng, bỏ qua Shield rồi hết sau một tick; Time Stop token chỉ chặn một action. Bài kiểm tra còn bao gồm Immortality, Revive và Regen. Unity chạy lại toàn Campaign QA đến lobby, các nhóm trước đó đều báo pass và không có timeout/exception mới; Editor build 0 warning và diff check sạch. Đây là kiểm thử status/controller trong scene battle, chưa thay thế kiểm thử click UI từng lá trong trận thật.
+
+- Rà soát luồng phòng thủ/hồi máu: cú đánh chí mạng được chặn bởi Immortality nay hiện `IMMORTAL` màu xanh và giữ người chơi đúng 1 HP; Revive hiện `REVIVE +N HP`, khôi phục tối thiểu 1 HP theo phần trăm Max HP và chỉ dùng một lần. Campaign QA mở lại scene battle thật, ép lethal hit cho cả hai hiệu ứng, xác nhận popup, HP, cờ tiêu thụ Revive; kiểm tra Regeneration hồi đúng 8% sau Enemy Action và hết đúng một lượt. Unity Campaign QA chạy tới lobby và báo pass; runtime/editor build pass, Editor 0 warning, Runtime giữ 4 warning cũ.
+
+- Kiểm tra lại `Nguyen_Glitch` với origin: local `5c55cb7ef`, remote `a819a055b`, local đang sau 1 commit. Commit remote thêm một actor MechaChaos vào ICE1 cùng clip/controller Idle và rút gọn mạnh hai TMP fallback assets (xóa 1880 và 830 dòng). Hai fallback trong workspace hiện khớp nội dung remote; chưa nhập commit, vẫn giữ nguyên trạng thái nhánh theo yêu cầu trước đó.
+
+- Rà lại cue hành động địch ở ICE1–ICE3. Tạo bảng dự báo ICE có nền xanh đậm, viền sáng, tên hành động và sát thương/số hit/trạng thái; vị trí bám theo enemy nhưng kẹp trong vùng nhìn. Arena VFX được tách khỏi transform của RoundManager để không bị scale lệch. Chụp Game View khi chơi ICE1 xác nhận “ICE STRIKE / 10 DMG” đọc được ngay trên wolf. Tăng VFX nhiều hit để từng cú có đường băng và đợi đúng thời gian bay.
+
+- Audit scene ICE tìm thấy đội hình bị đảo so với mô tả: ICE1 chạy IceWolf trước Medusa; ICE2 chạy MechaFrost trước IceBlizard thay vì FrostMedusa → MechaFrost. Sửa mảng prefab của hai scene để đúng thứ tự chiến dịch. Bổ sung Glacier Pounce có cue riêng cho IceWolf; Frost Cannon của MechaFrost được hạ xuống 18 damage, tỉ lệ dùng 35%, đóng băng 15%, và cue báo tên/damage/hit/freeze. Các projectile băng nhiều hit nay có impact burst cùng tinh thể văng; Freeze Breath có impact lớn hơn.
+
+- Sửa fixture Pause QA đếm ambient mote và Battle Spark theo toàn scene vì ArenaEffects chủ ý tạo chúng dưới root độc lập. Unity Pause QA chạy đến cuối và báo pass đủ LV1–LV3/ICE1–ICE3; kiểm tra enemy đúng thứ tự, Freeze Breath ICE, MechaFrost/Frost Cannon, VFX bay và HP giảm. Unity Validate Playable Build cũng pass sau khi sửa tham chiếu. Runtime/editor C# build pass; runtime còn bốn warning cũ không liên quan, Editor không warning.
+
+- Unity Run Isolated Campaign QA ban đầu lộ ba lỗi trong fixture: thiếu chờ RoundManager tạo intent, stage được giữ từ scene trước khi fixture mở LV3, và cue bị xóa sau Defeat khiến QA không bấm Retry. Sửa fixture để chờ intent thật, nạp Stage_03 rõ ràng và chỉ yêu cầu cue trước khi đánh bại ICE1. Reset timeout khi vào nhánh ICE. Lần chạy cuối vượt qua kiểm tra ICE1/ICE3, LV3, replay/reward, economy, Gacha, nhiệm vụ, wallet, Wardrobe và hoàn tất không có exception; log đánh dấu các nhóm pass. Compile runtime/editor đều thành công. Còn bốn warning C# cũ trong project runtime; bỏ warning dự kiến cho các đảo thường khi bỏ qua cue ICE.
+
 - Tạo hai phông bằng ImageGen tích hợp: Chaos Gate Sunset Arena (LV3) và Frostworks Forge Arena (ICE2). ICE1 dùng tên Frostbound Crossing để phân biệt với LV3. Sáu đảo có hướng và tốc độ hạt riêng, hiệu ứng tăng từ vòng 2 và tuyết chuyển thành bão xanh ở pha thức tỉnh của Elsa. Unity Pause QA tải đủ sáu đảo và xác nhận sprite LV3/ICE2. Đã xem LV3 trong Game View, Campaign QA xác nhận bão đổi ngay khi Elsa vào pha 2.
 
   Prompt LV3: Original widescreen 16:9 2D battle arena background, painterly vivid fantasy JRPG. Chaos Gate on a floating citadel at amber sunset. Monumental broken stone gateway framing a muted violet portal centered in distant middle ground, wind-torn banners and fractured stone arches at sides, distant floating islands beyond. Bottom 38 percent broad solid flat cracked slate dueling courtyard free of all objects for characters and card HUD, top pale dark subdued sky for HUD readability, camera side view with slightly visible floor. No characters, text, UI, logos or borders.

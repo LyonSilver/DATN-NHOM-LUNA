@@ -30,12 +30,14 @@ public class FantasySettingsPROController : MonoBehaviour
     {
         musicEnabled = !musicEnabled;
         PlayerPrefs.SetInt("FantasySettings.MusicEnabled", musicEnabled ? 1 : 0);
-        PlayerPrefs.Save(); UpdateMusic();
+        PlayerPrefs.Save();
+        FantasyAudioChannelSource.SetMusicEnabled(musicEnabled);
+        UpdateMusic();
     }
     void UpdateMusic()
     {
         if (musicState) musicState.text = musicEnabled ? "Music ON" : "Music OFF";
-        // Connect music AudioSources to the Music AudioMixer group to mute them in a real game.
+        FantasyAudioChannelSource.SetMusicEnabled(musicEnabled);
         if (settings && settings.mixer) settings.mixer.SetFloat(settings.musicParameter,
             musicEnabled && settings.musicSlider ? Mathf.Log10(Mathf.Max(0.0001f, settings.musicSlider.value)) * 20f : -80f);
     }

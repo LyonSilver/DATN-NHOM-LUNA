@@ -125,9 +125,16 @@ public class CardManager : MonoBehaviour
             return;
 
         PlayerStatusController statuses = cardEffectManager.GetComponent<PlayerStatusController>();
-        if (statuses != null && (statuses.HasFreeze ||
-            (statuses.HasStun && card.cardID != "water_stun_cleanse")))
+        if (statuses != null && statuses.HasFreeze)
+        {
+            cardEffectManager.ShowStatusRestriction("FROZEN - CANNOT PLAY", true);
             return;
+        }
+        if (statuses != null && statuses.HasStun && card.cardID != "water_stun_cleanse")
+        {
+            cardEffectManager.ShowStatusRestriction("STUNNED - USE CLEANSE", false);
+            return;
+        }
 
         Debug.Log(
             "[CARD MANAGER] Card được chọn: " +

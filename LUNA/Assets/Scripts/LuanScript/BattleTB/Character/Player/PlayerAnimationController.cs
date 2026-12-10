@@ -14,6 +14,8 @@ public class PlayerAnimationController : MonoBehaviour
 
     private bool isDead = false;
 
+    public bool IsDead => isDead;
+
     private void Awake()
     {
         if (animator == null)

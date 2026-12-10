@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- Mở rộng Campaign QA cho Immunity và Summon Mephiles: chặn debuff theo thời lượng, chặn đúng một đòn vật lý, vẫn nhận sát thương phép và hiển thị `GUARDED`. Campaign Play Mode QA đã xác nhận các hành vi này.
+
+- Unity Isolated Campaign QA đã chạy trọn lại sau khi sửa fixture Retry, auto-reshuffle và animation rig; status, chiến dịch ICE3/Elsa, thưởng, Gacha, tiền tệ, Quest, shop và economy đều có pass markers.
+
+- Popup chặn thẻ Stun/Freeze rộng hơn, tự co cỡ chữ, không xuống dòng và tồn tại lâu hơn để người chơi kịp đọc.
+
+- Khi Stun hoặc Freeze khóa hành động, click lá bài giờ hiện lời giải thích nổi trên nhân vật; thao tác bị chặn không tiêu Mana hoặc bỏ lá khỏi tay. Campaign Play Mode QA đã xác minh click checks cho hai trạng thái.
+
+- Phản hồi sống còn rõ ràng trong trận: Immortality hiện nhãn và burst xanh khi chặn lethal hit tại 1 HP; Summon Lisa hiện lượng HP hồi sinh bằng nhãn vàng, giữ mức hồi tối thiểu 1 HP và chỉ kích hoạt một lần. Bài Campaign QA kiểm tra hai tình huống và Regeneration hồi đúng theo lượt.
+
+- Bổ sung kiểm tra status trong battle scene: Freeze tiêu thụ một lượt skip, Stun Cleanse gỡ Stun, Purification gỡ Poison/Burn, DoT tick đúng sát thương qua Shield và tự hết hạn, Time Stop tiêu thụ một action địch.
+
+- Sắp lại đội hình theo mô tả chiến dịch: FrostMedusa mở màn ICE1 và ICE2; round hai lần lượt là IceWolf và MechaFrost. IceWolf có Glacier Pounce với cảnh báo damage/freeze; MechaFrost có Frost Cannon 18 damage, xác suất 35% và 15% cơ hội đóng băng. Cue của chiêu thay thế hiện tên và chỉ số thay vì “ENEMY ACTION”.
+
+- Tăng độ rõ của đòn băng: projectile riêng từng hit, burst impact, tinh thể văng và impact lớn hơn cho chiêu đóng băng. Pause QA đã chạy qua sáu đấu trường và xác nhận cảnh báo, VFX bay và sát thương; kiểm tra ICE1/ICE2 đúng enemy theo thứ tự.
+
 - LV3 có cổng thành hoàng hôn, ICE2 có xưởng rèn trong hang băng. Mỗi đảo có hướng chuyển động riêng và bão ICE3 mạnh lên khi Elsa thức tỉnh.
 
 - LV2 dùng nền nghĩa địa lúc chạng vạng. Sáu đảo có hạt môi trường theo tông riêng. Player phát sáng theo hệ khi dùng thẻ, địch có dấu hiệu chuẩn bị đòn và cả hai có tia lửa khi trúng đòn.
@@ -92,3 +108,4 @@
 - Sửa tham chiếu script và sprite preview của Wardrobe. Xác minh chuyển scene hai chiều trong Play Mode.
 - Thêm Pyromancer với sprite và bộ animation riêng vào Wardrobe, giữ hệ thống chiến đấu và save hiện có.
 - Các thay đổi gameplay, Gacha, save, hồ sơ và HUD trước mốc này được tổng hợp trong IMPLEMENTATION_PROGRESS.md.
+- Làm rõ telegraph ICE1–ICE3 bằng cue hành động có nền/viền tương phản và thông tin damage, hit, freeze; tạo root riêng để VFX không bị biến đổi theo Manager. Bổ sung trail cho từng hit ICE multi-hit. Sửa các race/timeout trong fixture Campaign QA (khởi tạo intent, stage LV3 bị giữ từ scene trước, và cue được xóa sau defeat). Unity Game View đã xem ICE1; isolated Campaign QA hoàn tất các nhóm chiến dịch, player progression, shop/gacha/wallet, nhiệm vụ và drop; compile runtime/editor thành công.

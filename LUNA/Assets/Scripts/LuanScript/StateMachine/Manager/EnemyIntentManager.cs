@@ -86,6 +86,8 @@ public class EnemyIntentManager : MonoBehaviour
             intentIconImage.enabled = icon != null;
         }
 
+        ArenaEffects.ShowEnemyIntent(enemy, isAttack ? null : enemy.SelectedSkill, isAttack);
+
         return true;
     }
 
@@ -142,7 +144,14 @@ public class EnemyIntentManager : MonoBehaviour
         hasPreparedIntent = false;
         preparedIsAttack = false;
 
+        ArenaEffects.ClearEnemyIntent();
+
         HideIntent();
+    }
+
+    private void OnDisable()
+    {
+        ArenaEffects.ClearEnemyIntent();
     }
 
     private void HideIntent()

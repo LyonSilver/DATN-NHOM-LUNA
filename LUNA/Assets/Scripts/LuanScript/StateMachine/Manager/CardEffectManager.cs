@@ -535,14 +535,21 @@ public class CardEffectManager : MonoBehaviour
     private void ApplyCleanse(CardData card)
     {
         if (playerStatusController == null)
+        {
+            Debug.LogWarning("Cleanse card has no PlayerStatusController.");
             return;
+        }
 
         if (card.cardID == "water_stun_cleanse" || card.statusEffect == StatusEffectType.Stun)
+        {
             playerStatusController.RemoveStun();
+            Debug.Log("[STATUS] Stun Cleanse removed Stun.");
+        }
         else if (card.cardID == "water_purification")
         {
             playerStatusController.RemovePoison();
             playerStatusController.RemoveBurn();
+            Debug.Log("[STATUS] Purification removed Poison and Burn.");
         }
     }
 
@@ -928,17 +935,27 @@ public class CardEffectManager : MonoBehaviour
 
         int nextHP = Mathf.Max(0, playerHP - damage);
 
+        PlayerStatusController.FatalProtection fatalProtection = PlayerStatusController.FatalProtection.None;
         if (nextHP <= 0 && playerStatusController != null &&
-            playerStatusController.TryPreventFatalDamage(out int protectedHP))
+            playerStatusController.TryPreventFatalDamage(out int protectedHP, out fatalProtection))
         {
             nextHP = Mathf.Clamp(protectedHP, 1, maxPlayerHP);
         }
 
-        string hitText = critical ? $"CRIT -{actualDamage}" : $"-{actualDamage}";
-        ArenaEffects.Burst(playerAnimation, critical ? new Color32(255, 203, 100, 255)
-            : new Color32(255, 110, 142, 255));
-        ShowCombatPopup(playerAnimation, hitText,
-            critical ? new Color32(255, 214, 105, 255) : new Color32(255, 130, 150, 255));
+        bool protectedFatalHit = fatalProtection != PlayerStatusController.FatalProtection.None;
+        string hitText = fatalProtection == PlayerStatusController.FatalProtection.Revive
+            ? $"REVIVE +{nextHP} HP"
+            : fatalProtection == PlayerStatusController.FatalProtection.Immortality
+                ? "IMMORTAL"
+                : critical ? $"CRIT -{actualDamage}" : $"-{actualDamage}";
+        Color32 hitColor = fatalProtection == PlayerStatusController.FatalProtection.Revive
+            ? new Color32(255, 218, 105, 255)
+            : fatalProtection == PlayerStatusController.FatalProtection.Immortality
+                ? new Color32(130, 225, 255, 255)
+                : critical ? new Color32(255, 214, 105, 255) : new Color32(255, 130, 150, 255);
+        ArenaEffects.Burst(playerAnimation, protectedFatalHit ? hitColor
+            : critical ? new Color32(255, 203, 100, 255) : new Color32(255, 110, 142, 255));
+        ShowCombatPopup(playerAnimation, hitText, hitColor);
         playerHP = nextHP;
         BattlePauseView.Impact(critical ? 0.16f : 0.09f);
 
@@ -960,9 +977,11 @@ public class CardEffectManager : MonoBehaviour
         }
     }
 
-    private void ShowCombatPopup(Component target, string message, Color color)
+    private void ShowCombatPopup(Component target, string message, Color color,
+        float duration = -1f, float width = 5f)
     {
         if (!showCombatPopups || target == null || !isActiveAndEnabled) return;
+        float lifetime = duration > 0f ? duration : popupDuration;
         var visual = new GameObject("Combat Popup");
         visual.transform.SetParent(transform, false);
         Vector3 origin = target.transform.position + Vector3.up * popupHeight;
@@ -972,16 +991,30 @@ public class CardEffectManager : MonoBehaviour
         label.fontSize = 5f;
         label.fontStyle = FontStyles.Bold;
         label.alignment = TextAlignmentOptions.Center;
-        label.rectTransform.sizeDelta = new Vector2(5f, 1f);
+        label.enableAutoSizing = width > 5f;
+        if (label.enableAutoSizing)
+        {
+            label.fontSizeMin = 2.5f;
+            label.fontSizeMax = 5f;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+        }
+        label.rectTransform.sizeDelta = new Vector2(width, width > 5f ? 1.35f : 1f);
         label.color = color;
         label.renderer.sortingOrder = 150;
-        Destroy(visual, Mathf.Max(0.1f, popupDuration));
-        StartCoroutine(AnimateCombatPopup(label, origin, color));
+        Destroy(visual, Mathf.Max(0.1f, lifetime));
+        StartCoroutine(AnimateCombatPopup(label, origin, color, lifetime));
     }
 
-    private IEnumerator AnimateCombatPopup(TextMeshPro label, Vector3 origin, Color color)
+    public void ShowStatusRestriction(string message, bool frozen)
     {
-        float duration = Mathf.Max(0.1f, popupDuration);
+        ShowCombatPopup(playerAnimation, message, frozen
+            ? new Color32(130, 225, 255, 255)
+            : new Color32(255, 219, 126, 255), duration: 1.25f, width: 8.5f);
+    }
+
+    private IEnumerator AnimateCombatPopup(TextMeshPro label, Vector3 origin, Color color, float duration)
+    {
+        duration = Mathf.Max(0.1f, duration);
         for (float elapsed = 0f; elapsed < duration && label != null; elapsed += Time.deltaTime)
         {
             float progress = elapsed / duration;

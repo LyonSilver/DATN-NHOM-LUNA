@@ -26,7 +26,7 @@ public class IndividualAudioPlayer : MonoBehaviour
 
         audioSource.playOnAwake = false;
         audioSource.loop = loop;
-        audioSource.volume = volume;
+        FantasyAudioChannelSource.Attach(audioSource, FantasyAudioChannelSource.Channel.SFX, volume);
         audioSource.pitch = pitch;
 
         if (playOnAwake)
@@ -45,7 +45,6 @@ public class IndividualAudioPlayer : MonoBehaviour
             return;
 
         audioSource.clip = audioClip;
-        audioSource.volume = volume;
         audioSource.pitch = pitch;
         audioSource.loop = loop;
         audioSource.Play();
@@ -56,7 +55,7 @@ public class IndividualAudioPlayer : MonoBehaviour
         if (audioClip == null || audioSource == null)
             return;
 
-        audioSource.PlayOneShot(audioClip, volume);
+        audioSource.PlayOneShot(audioClip);
     }
 
     public void Stop()

@@ -25,6 +25,7 @@ public class AudioButton : MonoBehaviour
         audioSource.loop = false;
         audioSource.volume = 1f;
         audioSource.spatialBlend = 0f;
+        FantasyAudioChannelSource.Attach(audioSource, FantasyAudioChannelSource.Channel.SFX);
 
         foreach (Button button in buttons)
         {

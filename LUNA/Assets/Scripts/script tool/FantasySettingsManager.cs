@@ -31,6 +31,11 @@ public class FantasySettingsManager : MonoBehaviour
     private static void ApplySavedSettings()
     {
         AudioListener.pause = PlayerPrefs.GetInt(Prefix + "Mute", 0) != 0;
+        FantasyAudioChannelSource.SetSettings(
+            PlayerPrefs.GetFloat(Prefix + "Master", 1f),
+            PlayerPrefs.GetFloat(Prefix + "Music", 0.8f),
+            PlayerPrefs.GetFloat(Prefix + "SFX", 0.8f));
+        FantasyAudioChannelSource.SetMusicEnabled(PlayerPrefs.GetInt(Prefix + "MusicEnabled", 1) != 0);
         ApplyFrameRate(PlayerPrefs.GetInt(Prefix + "Fps", 60));
         if (PlayerPrefs.HasKey(Prefix + "Quality") && QualitySettings.names.Length > 0)
             QualitySettings.SetQualityLevel(Mathf.Clamp(PlayerPrefs.GetInt(Prefix + "Quality"),
@@ -176,6 +181,7 @@ public class FantasySettingsManager : MonoBehaviour
         float master = masterSlider ? masterSlider.value : 1f;
         float music = musicSlider ? musicSlider.value : 0.8f;
         float sfx = sfxSlider ? sfxSlider.value : 0.8f;
+        FantasyAudioChannelSource.SetSettings(master, music, sfx);
         if (mixer)
         {
             mixer.SetFloat(masterParameter, ToDb(master));
@@ -209,6 +215,7 @@ public class FantasySettingsManager : MonoBehaviour
         if (sfxSlider) PlayerPrefs.SetFloat(Prefix + "SFX", sfxSlider.value);
         if (fullscreenToggle) PlayerPrefs.SetInt(Prefix + "Fullscreen", fullscreenToggle.isOn ? 1 : 0);
         if (muteToggle) PlayerPrefs.SetInt(Prefix + "Mute", muteToggle.isOn ? 1 : 0);
+        PlayerPrefs.SetInt(Prefix + "MusicEnabled", PlayerPrefs.GetInt(Prefix + "MusicEnabled", 1));
         if (fpsDropdown) PlayerPrefs.SetInt(Prefix + "Fps", FrameRates[Mathf.Clamp(fpsDropdown.value, 0, FrameRates.Length - 1)]);
         if (qualityDropdown) PlayerPrefs.SetInt(Prefix + "Quality", qualityDropdown.value);
         if (resolutionDropdown && resolutions.Count > 0)

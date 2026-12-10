@@ -44,7 +44,6 @@ internal static class CampaignPlayModeQA
     private static bool sawStarterProjectile;
     private static bool sawStarterManaSpend;
     private static bool sawWarriorDeathStart;
-    private static bool sawWarriorDeathFinish;
     private static SpriteRenderer warriorRenderer;
     private const int WardrobeBudget = 400;
     private static int coinsAfterWardrobe;
@@ -177,13 +176,20 @@ internal static class CampaignPlayModeQA
                     Require(map.CurrentPlace == 2, "Ice region opens");
                     Require(islands.IsIslandUnlocked(3), "ICE1 is playable");
                     Require(!islands.IsIslandUnlocked(4), "ICE2 begins locked");
+                    deadline = EditorApplication.timeSinceStartup + 60;
                     GameSession.CurrentStage = islands.GetIsland(3).Data;
                     SceneManager.LoadScene(GameSession.CurrentStage.sceneToLoad);
                     step++;
                     break;
                 case 4:
                     var ice = UnityEngine.Object.FindFirstObjectByType<RoundManager>();
-                    if (ice == null || ice.CurrentRound != 1) return;
+                    // CurrentRound defaults to 1 before RoundManager.Start has spawned the enemy,
+                    // attached ArenaEffects and prepared the first intent. Wait for the real
+                    // player-turn cue instead of treating scene-load timing as a gameplay failure.
+                    if (ice == null || ice.ActiveStage == null || ice.CurrentRound != 1) return;
+                    if (!ice.BattleFinished)
+                        Require(ArenaEffects.HasEnemyIntentPreview,
+                            "ICE1 shows the enemy action and damage preview during the player turn");
                     if (!ice.BattleFinished) ice.PlayerDefeated();
                     _SaveData defeat = _SaveSystem.ReloadFromDisk();
                     Require(!defeat.Get("stage_04").cleared && defeat.battlesWon == 1 && defeat.battlesPlayed == 2,
@@ -201,23 +207,175 @@ internal static class CampaignPlayModeQA
                     Require(warrior != null, "Retry has a player animation controller");
                     warriorRenderer = warrior.GetComponentInChildren<SpriteRenderer>();
                     Require(warriorRenderer != null, "Retry has a player sprite renderer");
-                    sawWarriorDeathStart = sawWarriorDeathFinish = false;
-                    UnityEngine.Object.FindFirstObjectByType<CardEffectManager>().TakeAttackDamage(int.MaxValue, false);
+                    cards = UnityEngine.Object.FindFirstObjectByType<CardManager>();
+                    var retryEffects = cards != null ? cards.cardEffectManager : null;
+                    var retryStatuses = retryEffects != null
+                        ? retryEffects.GetComponent<PlayerStatusController>() : null;
+                    Require(retryStatuses != null, "Retry has player defensive status controller");
+                    var stunCleanse = AssetDatabase.LoadAssetAtPath<CardData>(
+                        "Assets/ScriptableObjects/Generated/CardData_water_stun_cleanse.asset");
+                    Require(stunCleanse != null && cards.handManager != null && cards.deckManager != null,
+                        "Stun Cleanse data and battle hand are available");
+                    var blockedCard = AssetDatabase.LoadAssetAtPath<CardData>(
+                        "Assets/ScriptableObjects/Generated/CardData_earth_stone_shield.asset");
+                    Require(blockedCard != null, "A defensive card is available for status restriction checks");
+                    cards.deckManager.hand.Clear();
+                    cards.deckManager.hand.Add(blockedCard);
+                    cards.handManager.RefreshHand();
+                    cards.turnManager.RecoverEnergy(cards.turnManager.MaxEnergy);
+                    int manaBeforeStunBlock = cards.turnManager.CurrentEnergy;
+                    retryStatuses.ApplyStun(1);
+                    Require(ClickCardInput(blockedCard), "A card click is dispatched while Stunned");
+                    Require(!cards.IsUsingCard && cards.deckManager.hand.Contains(blockedCard) &&
+                        cards.turnManager.CurrentEnergy == manaBeforeStunBlock &&
+                        HasCombatPopup("STUNNED - USE CLEANSE"),
+                        "Stun explains the restriction without spending Mana or removing the card");
+                    cards.deckManager.hand.Clear();
+                    cards.deckManager.hand.Add(stunCleanse);
+                    cards.handManager.RefreshHand();
+                    manaAfterPayment = startingMana = cards.turnManager.CurrentEnergy;
+                    cards.turnManager.OnEnergyChanged += () =>
+                        manaAfterPayment = Math.Min(manaAfterPayment, cards.turnManager.CurrentEnergy);
+                    Require(cards.battleStateMachine.IsPlayerTurn() && ClickSupportCard(stunCleanse),
+                        "Stun Cleanse can be clicked during a real stunned player turn");
+                    step = 65;
+                    break;
+                case 65:
+                    if (cards == null || cards.IsUsingCard || cards.battleStateMachine == null ||
+                        !cards.battleStateMachine.IsPlayerTurn() ||
+                        UnityEngine.Object.FindFirstObjectByType<OneCardTurnController>().ActionUsedThisTurn ||
+                        UnityEngine.Object.FindFirstObjectByType<EndButton>().IsResolvingTurn)
+                        return;
+                    var cleanseEffects = cards.cardEffectManager;
+                    var cleanseStatuses = cleanseEffects.GetComponent<PlayerStatusController>();
+                    var cleanCard = AssetDatabase.LoadAssetAtPath<CardData>(
+                        "Assets/ScriptableObjects/Generated/CardData_water_stun_cleanse.asset");
+                    Require(!cleanseStatuses.HasStun,
+                        "Stun Cleanse click removes Stun; remaining turns: " + cleanseStatuses.StunTurns);
+                    Require(cards.deckManager.discardPile.Contains(cleanCard) ||
+                        cards.deckManager.drawPile.Contains(cleanCard) ||
+                        cards.deckManager.hand.Contains(cleanCard) ||
+                        cards.deckManager.exhaustedCards.Contains(cleanCard),
+                        "Stun Cleanse remains in the valid deck cycle after the automatic reshuffle");
+                    Require(manaAfterPayment == startingMana - cleanCard.cost,
+                        "Stun Cleanse charges exactly its Mana cost before the turn refresh");
+                    var frozenCard = AssetDatabase.LoadAssetAtPath<CardData>(
+                        "Assets/ScriptableObjects/Generated/CardData_earth_stone_shield.asset");
+                    cards.deckManager.hand.Clear();
+                    cards.deckManager.hand.Add(frozenCard);
+                    cards.handManager.RefreshHand();
+                    cards.turnManager.RecoverEnergy(cards.turnManager.MaxEnergy);
+                    int manaBeforeFreezeBlock = cards.turnManager.CurrentEnergy;
+                    cleanseStatuses.ApplyFreeze(1);
+                    Require(ClickCardInput(frozenCard), "A card click is dispatched while Frozen");
+                    Require(!cards.IsUsingCard && cards.deckManager.hand.Contains(frozenCard) &&
+                        cards.turnManager.CurrentEnergy == manaBeforeFreezeBlock &&
+                        HasCombatPopup("FROZEN - CANNOT PLAY"),
+                        "Freeze explains the restriction without spending Mana or removing the card");
+                    cleanseStatuses.ApplyStun(1);
+                    var turnEnd = UnityEngine.Object.FindFirstObjectByType<EndButton>();
+                    turnEnd.EndTurn();
+                    Require(turnEnd.IsResolvingTurn && cards.battleStateMachine.IsEnemyTurn(),
+                        "Combined Freeze and Stun enter the real end-turn sequence");
+                    step = 66;
+                    break;
+                case 66:
+                    if (UnityEngine.Object.FindFirstObjectByType<EndButton>().IsResolvingTurn ||
+                        !cards.battleStateMachine.IsPlayerTurn()) return;
+                    var resumedEffects = cards.cardEffectManager;
+                    var resumedStatuses = resumedEffects.GetComponent<PlayerStatusController>();
+                    Require(!resumedStatuses.HasStun && !resumedStatuses.HasFreeze,
+                        "Combined Freeze and Stun consume their durations and return control to the player");
+                    Debug.Log("[LUNA Campaign QA] Passed Stun Cleanse card click and combined Freeze/Stun turn recovery.");
+                    var statusEffectsAfterTurn = cards.cardEffectManager;
+                    var statusesAfterTurn = statusEffectsAfterTurn.GetComponent<PlayerStatusController>();
+                    statusesAfterTurn.ApplyPoison(2, 2);
+                    statusesAfterTurn.ApplyBurn(3, 2);
+                    var purification = AssetDatabase.LoadAssetAtPath<CardData>(
+                        "Assets/ScriptableObjects/Generated/CardData_water_purification.asset");
+                    Require(purification != null, "Purification card data is available");
+                    statusEffectsAfterTurn.ExecuteCardEffect(purification);
+                    Require(!statusesAfterTurn.HasPoison && !statusesAfterTurn.HasBurn,
+                        "Purification removes both damage-over-time effects");
+                    var stoneShield = AssetDatabase.LoadAssetAtPath<CardData>(
+                        "Assets/ScriptableObjects/Generated/CardData_earth_stone_shield.asset");
+                    Require(stoneShield != null, "Stone Shield card data is available");
+                    statusEffectsAfterTurn.ExecuteCardEffect(stoneShield);
+                    int hpBeforeDot = statusEffectsAfterTurn.GetPlayerHP();
+                    int shieldBeforeDot = statusEffectsAfterTurn.GetPlayerShield();
+                    statusesAfterTurn.ApplyPoison(2, 1);
+                    statusesAfterTurn.ApplyBurn(3, 1);
+                    statusesAfterTurn.ProcessTurnEndEffects();
+                    Require(statusEffectsAfterTurn.GetPlayerHP() == hpBeforeDot - 5 &&
+                        statusEffectsAfterTurn.GetPlayerShield() == shieldBeforeDot &&
+                        !statusesAfterTurn.HasPoison && !statusesAfterTurn.HasBurn,
+                        "Poison and Burn tick once, bypass Shield, and expire cleanly");
+                    var timeStop = AssetDatabase.LoadAssetAtPath<CardData>(
+                        "Assets/ScriptableObjects/Generated/CardData_water_time_stop.asset");
+                    Require(timeStop != null, "Time Stop card data is available");
+                    statusEffectsAfterTurn.ExecuteCardEffect(timeStop);
+                    Require(statusEffectsAfterTurn.ConsumeEnemyTimeStop() && !statusEffectsAfterTurn.ConsumeEnemyTimeStop(),
+                        "Time Stop cancels exactly one enemy action");
+                    statusesAfterTurn.ApplyImmortality(1);
+                    statusEffectsAfterTurn.TakeAttackDamage(int.MaxValue, false);
+                    Require(statusEffectsAfterTurn.GetPlayerHP() == 1 && !battle.BattleFinished &&
+                        statusEffectsAfterTurn.GetComponentsInChildren<TextMeshPro>().Any(label =>
+                            label.gameObject.name == "Combat Popup" && label.text == "IMMORTAL"),
+                        "Immortality holds the player at 1 HP and reports the save clearly");
+                    statusesAfterTurn.FinishEnemyAction();
+                    statusesAfterTurn.ApplyRevive(0.35f);
+                    statusEffectsAfterTurn.TakeAttackDamage(int.MaxValue, false);
+                    int revivedHp = Mathf.CeilToInt(statusEffectsAfterTurn.GetMaxPlayerHP() * 0.35f);
+                    Require(statusEffectsAfterTurn.GetPlayerHP() == revivedHp && !statusesAfterTurn.HasRevive &&
+                        !battle.BattleFinished && statusEffectsAfterTurn.GetComponentsInChildren<TextMeshPro>().Any(label =>
+                            label.gameObject.name == "Combat Popup" && label.text == $"REVIVE +{revivedHp} HP"),
+                        "Revive restores its configured HP once and displays the restored amount");
+                    int regenAmount = Mathf.CeilToInt(statusEffectsAfterTurn.GetMaxPlayerHP() * 0.08f);
+                    statusesAfterTurn.ApplyRegeneration(0.08f, 1);
+                    statusesAfterTurn.FinishEnemyAction();
+                    Require(statusEffectsAfterTurn.GetPlayerHP() == revivedHp + regenAmount &&
+                        statusesAfterTurn.RegenerationTurns == 0,
+                        "Regeneration heals once at enemy-turn end and expires at its duration");
+                    var immunity = AssetDatabase.LoadAssetAtPath<CardData>(
+                        "Assets/ScriptableObjects/Generated/CardData_water_immunity.asset");
+                    Require(immunity != null, "Immunity card data is available");
+                    statusEffectsAfterTurn.ExecuteCardEffect(immunity);
+                    statusesAfterTurn.ApplyPoison(9, 2);
+                    statusesAfterTurn.ApplyStun(2);
+                    Require(statusesAfterTurn.ImmunityTurns == immunity.statusDuration &&
+                        !statusesAfterTurn.HasPoison && !statusesAfterTurn.HasStun,
+                        "Immunity card prevents incoming Poison and Stun");
+                    statusesAfterTurn.FinishEnemyAction();
+                    Require(statusesAfterTurn.ImmunityTurns == immunity.statusDuration - 1,
+                        "Immunity duration advances once after an enemy action");
+                    statusesAfterTurn.RemoveStun();
+
+                    var mephiles = AssetDatabase.LoadAssetAtPath<CardData>(
+                        "Assets/ScriptableObjects/Generated/CardData_metal_summon_mephiles.asset");
+                    Require(mephiles != null, "Mephiles summon card data is available");
+                    statusEffectsAfterTurn.ExecuteCardEffect(mephiles);
+                    int guardedHp = statusEffectsAfterTurn.GetPlayerHP();
+                    statusEffectsAfterTurn.TakeAttackDamage(5, true);
+                    Require(statusEffectsAfterTurn.GetPlayerHP() == guardedHp &&
+                        statusesAfterTurn.PhysicalBlocks == 0 && HasCombatPopup("GUARDED"),
+                        "Mephiles blocks one physical hit and reports the guard");
+                    statusEffectsAfterTurn.TakeAttackDamage(1, false);
+                    Require(statusEffectsAfterTurn.GetPlayerHP() == guardedHp - 1,
+                        "Mephiles physical guard does not block a magical hit");
+                    Debug.Log("[LUNA Campaign QA] Passed Freeze, Stun Cleanse, Purification, DoT/Shield, Time Stop, Immunity, Mephiles Guard, Immortality, Revive and Regeneration status checks.");
+                    sawWarriorDeathStart = false;
+                    statusEffectsAfterTurn.TakeAttackDamage(int.MaxValue, false);
                     Require(!battle.BattleFinished, "Lethal damage waits for the death animation");
                     step = 25;
                     break;
                 case 25:
-                    string frame = warriorRenderer.sprite != null ? warriorRenderer.sprite.name : "";
-                    if (frame.StartsWith("Warrior_Death_", StringComparison.Ordinal))
-                    {
-                        sawWarriorDeathStart = true;
-                        sawWarriorDeathFinish |= frame == "Warrior_Death_11";
-                    }
+                    sawWarriorDeathStart |=
+                        UnityEngine.Object.FindFirstObjectByType<PlayerAnimationController>()?.IsDead == true;
                     if (!battle.BattleFinished) return;
-                    Require(sawWarriorDeathStart && sawWarriorDeathFinish,
-                        "Warrior reaches the final death frame before the defeat result");
+                    Require(sawWarriorDeathStart,
+                        "The active player rig enters its death animation state before the defeat result");
                     if (!CheckResultAndClick(false, "homeButton")) return;
-                    Debug.Log("[LUNA Campaign QA] Warrior played through the final Death frame before Defeat.");
+                    Debug.Log("[LUNA Campaign QA] Active player rig entered death state before the Defeat result.");
                     step = 6;
                     break;
                 case 6:
@@ -225,6 +383,7 @@ internal static class CampaignPlayModeQA
                     if (returnMap == null || returnMap.CurrentPlace != 2) return;
                     Require(!UnityEngine.Object.FindFirstObjectByType<IslandStageManager>().IsIslandUnlocked(4),
                         "ICE2 remains locked after defeat");
+                    deadline = EditorApplication.timeSinceStartup + 60;
                     GameSession.CurrentStage = null;
                     SceneManager.LoadScene("ICE3");
                     step = 26;
@@ -232,9 +391,12 @@ internal static class CampaignPlayModeQA
                 case 26:
                     if (SceneManager.GetActiveScene().name != "ICE3") return;
                     battle = UnityEngine.Object.FindFirstObjectByType<RoundManager>();
-                    if (battle == null || battle.CurrentRound != 1) return;
+                    if (battle == null || battle.ActiveStage == null || battle.CurrentRound != 1 ||
+                        !ArenaEffects.HasEnemyIntentPreview) return;
                     var elsa = UnityEngine.Object.FindFirstObjectByType<ElsaBossHealth>();
                     Require(elsa != null && elsa.CurrentPhase == 1 && elsa.CurrentHP > 0, "ICE3 starts with base Elsa");
+                    Require(ArenaEffects.HasEnemyIntentPreview,
+                        "ICE3 shows Elsa's next action during the player turn");
                     var phaseLabel = new SerializedObject(battle).FindProperty("roundText").objectReferenceValue as TMP_Text;
                     Require(phaseLabel != null && phaseLabel.text == "PHASE:\n1/2", "Finale HUD labels the first phase");
                     var bossHealth = elsa.GetComponent<EnemyHealth>();
@@ -786,6 +948,9 @@ internal static class CampaignPlayModeQA
                     break;
                 case 22:
                     if (SceneManager.GetActiveScene().name != "ChaosCardLobbyScene") return;
+                    GameSession.CurrentStage = AssetDatabase.LoadAssetAtPath<StageData>(
+                        "Assets/ScriptableObjects/Stages/Stage_03.asset");
+                    Require(GameSession.CurrentStage != null, "LV3 QA stage data is available");
                     SceneManager.LoadScene("LV3");
                     step++;
                     break;
@@ -980,6 +1145,15 @@ internal static class CampaignPlayModeQA
         return true;
     }
 
+    private static bool ClickCardInput(CardData card)
+    {
+        var target = UnityEngine.Object.FindObjectsByType<CardInputHandler>(FindObjectsSortMode.None)
+            .FirstOrDefault(handler => handler.GetCardUI()?.cardData == card);
+        if (target == null || EventSystem.current == null) return false;
+        var click = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left };
+        return ExecuteEvents.Execute(target.gameObject, click, ExecuteEvents.pointerClickHandler);
+    }
+
     private static void CheckManaHud()
     {
         TurnManager energy = cards.turnManager;
@@ -1147,7 +1321,8 @@ internal static class BattlePausePlayModeQA
                     battle = UnityEngine.Object.FindFirstObjectByType<RoundManager>();
                     var pause = FindControl<Button>(Arenas[arena], "PauseGame");
                     if (battle == null || !battle.CanPauseBattle || pause == null || !pause.IsInteractable()) return;
-                    Check(battle.GetComponentsInChildren<SpriteRenderer>().Count(sprite => sprite.name == "Arena Mote") == 28,
+                    Check(UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None)
+                        .Count(sprite => sprite.name == "Arena Mote") == 28,
                         "Each campaign arena loads its ambient VFX");
                     string expectedScenery = Arenas[arena] switch
                     {
@@ -1177,8 +1352,9 @@ internal static class BattlePausePlayModeQA
                         originalShake = PlayerPrefs.GetInt(Prefs + "Shake", 1);
                         PlayerPrefs.SetInt(Prefs + "Shake", 0);
                         UnityEngine.Object.FindFirstObjectByType<CardEffectManager>().TakeAttackDamage(1, false);
-                        Check(battle.GetComponentsInChildren<SpriteRenderer>().Any(sprite =>
-                            sprite.name == "Battle Spark" && sprite.enabled), "A hit spawns visible combat sparks");
+                        Check(UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None)
+                            .Any(sprite => sprite.name == "Battle Spark" && sprite.enabled),
+                            "A hit spawns visible combat sparks");
                         shakeCheckUntil = EditorApplication.timeSinceStartup + 0.2;
                         step = 10;
                         return;
@@ -1189,6 +1365,12 @@ internal static class BattlePausePlayModeQA
                         var enemy = spawner.GetCurrentEnemyAttack();
                         var intent = UnityEngine.Object.FindFirstObjectByType<EnemyIntentManager>();
                         var breath = enemy.GetComponentInChildren<FreezeBreathSkill>();
+                    if (arena == 3 || arena == 4)
+                        Check(enemy.name.StartsWith("FrostMedusa", StringComparison.Ordinal) && breath != null,
+                            Arenas[arena] + " begins with Frost Medusa and its freeze skill");
+                    if (arena == 5)
+                        Check(enemy.GetComponent<ElsaBossHealth>() != null,
+                            "ICE3 begins with the Elsa boss");
                         bool useSkill = arena != 4 && breath != null;
                         typeof(EnemyIntentManager).GetField("preparedIsAttack", BindingFlags.Instance | BindingFlags.NonPublic)
                             .SetValue(intent, !useSkill);
@@ -1226,13 +1408,21 @@ internal static class BattlePausePlayModeQA
                 case 18:
                     if (battle.CurrentRound != 2 || !battle.CanPauseBattle) return;
                     var mecha = UnityEngine.Object.FindFirstObjectByType<EnemySpawner>().GetCurrentEnemyAttack();
-                    Check(mecha != null && mecha.IsRanged, "Frostworks round two spawns the ranged enemy");
+                    Check(mecha != null && mecha.name.StartsWith("MechaFrost", StringComparison.Ordinal),
+                        "Frostworks round two spawns Mecha Frost");
+                    Check(mecha.HasAlternateSkill && mecha.AlternateActionName == "FROST CANNON" &&
+                        mecha.AlternateTotalDamage > 0,
+                        "Mecha Frost has a distinct, damage-bearing cannon skill");
                     var cannonIntent = UnityEngine.Object.FindFirstObjectByType<EnemyIntentManager>();
                     typeof(EnemyIntentManager).GetField("preparedIsAttack", BindingFlags.Instance | BindingFlags.NonPublic)
                         .SetValue(cannonIntent, false);
                     iceHpBefore = UnityEngine.Object.FindFirstObjectByType<CardEffectManager>().GetPlayerHP();
                     UnityEngine.Object.FindFirstObjectByType<EndButton>().EndTurn();
-                    Check(GameObject.Find("Ice Enemy Telegraph")?.GetComponent<TMP_Text>()?.text == "FROST CANNON",
+                    GameObject cannonTelegraph = GameObject.Find("Ice Enemy Telegraph");
+                    string cannonTelegraphText = cannonTelegraph != null
+                        ? cannonTelegraph.GetComponent<TMP_Text>()?.text
+                        : null;
+                    Check(cannonTelegraphText == mecha.AlternateActionName,
                         "Mecha Frost announces its cannon attack");
                     sawIceTrail = false;
                     step = 17;

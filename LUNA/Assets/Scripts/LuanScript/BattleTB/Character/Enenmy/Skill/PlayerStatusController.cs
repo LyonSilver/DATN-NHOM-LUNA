@@ -3,6 +3,8 @@ using UnityEngine;
 [RequireComponent(typeof(CardEffectManager))]
 public class PlayerStatusController : MonoBehaviour
 {
+    public enum FatalProtection { None, Immortality, Revive }
+
     private CardEffectManager cardEffectManager;
 
     [Header("Visual")]
@@ -50,12 +52,18 @@ public class PlayerStatusController : MonoBehaviour
         return true;
     }
 
-    public bool TryPreventFatalDamage(out int hp)
+    public bool TryPreventFatalDamage(out int hp, out FatalProtection protection)
     {
         hp = 1;
-        if (immortalityTurns > 0) return true;
+        protection = FatalProtection.None;
+        if (immortalityTurns > 0)
+        {
+            protection = FatalProtection.Immortality;
+            return true;
+        }
         if (revivePercent <= 0f) return false;
-        hp = Mathf.CeilToInt(cardEffectManager.GetMaxPlayerHP() * revivePercent);
+        hp = Mathf.Max(1, Mathf.CeilToInt(cardEffectManager.GetMaxPlayerHP() * revivePercent));
+        protection = FatalProtection.Revive;
         revivePercent = 0f;
         return true;
     }

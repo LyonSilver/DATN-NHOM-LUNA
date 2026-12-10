@@ -29,6 +29,8 @@ public class FreezeBreathSkill : EnemySkillBase
     private bool isAttacking;
 
     public bool IsAttacking => isAttacking;
+    public int Damage => damage;
+    public int FreezeDuration => freezeDuration;
 
     // =====================================
     // SET PLAYER TARGET
@@ -64,7 +66,7 @@ public class FreezeBreathSkill : EnemySkillBase
         CardEffectManager effectManager)
     {
         isAttacking = true;
-        ArenaEffects.IceStrike(this, playerTarget, hitDelay, IceAttackVisual.Breath);
+        ArenaEffects.IceStrike(this, playerTarget, hitDelay, IceAttackVisual.Breath, freezeImpact: true);
 
         // Chờ Animation Skill.
         yield return new WaitForSeconds(hitDelay);

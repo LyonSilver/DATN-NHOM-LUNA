@@ -32,6 +32,8 @@ public class EnemyAttack : EnemyAttackBase
 
     [SerializeField] private bool alternateDash = true;
 
+    [SerializeField] private string alternateActionName;
+
     [SerializeField, Range(0f, 100f)]
     private float freezeChance;
 
@@ -75,6 +77,28 @@ public class EnemyAttack : EnemyAttackBase
     // =========================================
 
     public bool IsRanged => ranged;
+
+    public bool HasAlternateSkill => alternateDamage > 0;
+
+    public int AlternateDamage => Mathf.Max(0, alternateDamage);
+
+    public int AlternateHits => Mathf.Max(1, alternateHits);
+
+    public int AlternateTotalDamage => AlternateDamage * AlternateHits;
+
+    public float AlternateFreezeChance => Mathf.Clamp(freezeChance, 0f, 100f);
+
+    public string AlternateActionName
+    {
+        get
+        {
+            if (!string.IsNullOrWhiteSpace(alternateActionName))
+                return alternateActionName.Trim().ToUpperInvariant();
+            if (name.IndexOf("wolf", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                return "GLACIER POUNCE";
+            return ranged ? "FROST CANNON" : "ICE SPECIAL";
+        }
+    }
 
     public bool AlternateDash => alternateDash;
 
@@ -326,7 +350,8 @@ public class EnemyAttack : EnemyAttackBase
         else
             PlayAttackAnimation();
 
-        ArenaEffects.IceStrike(this, null, alternateHitDelay, IceAttackVisual.Cannon);
+        ArenaEffects.IceStrike(this, null, alternateHitDelay,
+            ranged ? IceAttackVisual.Cannon : IceAttackVisual.Blade);
 
         yield return new WaitForSeconds(
             alternateHitDelay

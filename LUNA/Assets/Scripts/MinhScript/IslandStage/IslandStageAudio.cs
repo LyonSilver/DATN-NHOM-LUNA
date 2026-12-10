@@ -42,12 +42,13 @@ public class IslandStageAudio : MonoBehaviour
         sfxSource = gameObject.AddComponent<AudioSource>();
         sfxSource.playOnAwake = false;
         sfxSource.spatialBlend = 0f;
+        FantasyAudioChannelSource.Attach(sfxSource, FantasyAudioChannelSource.Channel.SFX, sfxVolume);
 
         musicSource = gameObject.AddComponent<AudioSource>();
         musicSource.playOnAwake = false;
         musicSource.loop = true;
         musicSource.spatialBlend = 0f;
-        musicSource.volume = musicVolume;
+        FantasyAudioChannelSource.Attach(musicSource, FantasyAudioChannelSource.Channel.Music, musicVolume);
 
         genMove = MakeTone(
             "island_move", 520f, 640f, 0.08f
@@ -114,7 +115,7 @@ public class IslandStageAudio : MonoBehaviour
             return;
 
         musicSource.clip = music;
-        musicSource.volume = musicVolume;
+        FantasyAudioChannelSource.Attach(musicSource, FantasyAudioChannelSource.Channel.Music, musicVolume);
 
         if (!musicSource.isPlaying)
             musicSource.Play();
@@ -131,12 +132,14 @@ public class IslandStageAudio : MonoBehaviour
         musicVolume = Mathf.Clamp01(volume);
 
         if (musicSource != null)
-            musicSource.volume = musicVolume;
+            FantasyAudioChannelSource.Attach(musicSource, FantasyAudioChannelSource.Channel.Music, musicVolume);
     }
 
     public void SetSFXVolume(float volume)
     {
         sfxVolume = Mathf.Clamp01(volume);
+        if (sfxSource != null)
+            FantasyAudioChannelSource.Attach(sfxSource, FantasyAudioChannelSource.Channel.SFX, sfxVolume);
     }
 
     // =====================================
@@ -159,11 +162,7 @@ public class IslandStageAudio : MonoBehaviour
             return;
 
         sfxSource.pitch = pitch;
-
-        sfxSource.PlayOneShot(
-            sound,
-            sfxVolume
-        );
+        sfxSource.PlayOneShot(sound);
     }
 
     public void PlayMove()

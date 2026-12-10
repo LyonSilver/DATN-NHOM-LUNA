@@ -399,8 +399,6 @@ public class EndButton : MonoBehaviour
         // EXECUTE ACTION
         // =================================
 
-        if (currentSkill is CriticalStrikeSkill)
-            ArenaEffects.IceStrike(actingEnemy, playerTarget, 0.3f, IceAttackVisual.Blade);
         if (isAttack)
         {
             actingEnemy.AttackWithoutTiming();

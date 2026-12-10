@@ -46,12 +46,13 @@ public class StageSelectAudio : MonoBehaviour
         sfxSource = gameObject.AddComponent<AudioSource>();
         sfxSource.playOnAwake = false;
         sfxSource.spatialBlend = 0f;
+        FantasyAudioChannelSource.Attach(sfxSource, FantasyAudioChannelSource.Channel.SFX, sfxVolume);
 
         musicSource = gameObject.AddComponent<AudioSource>();
         musicSource.playOnAwake = false;
         musicSource.loop = true;
         musicSource.spatialBlend = 0f;
-        musicSource.volume = musicVolume;
+        FantasyAudioChannelSource.Attach(musicSource, FantasyAudioChannelSource.Channel.Music, musicVolume);
 
         genMove = MakeTone("gen_move", 520f, 640f, 0.08f);
         genLocked = MakeTone("gen_locked", 190f, 120f, 0.18f);
@@ -66,7 +67,7 @@ public class StageSelectAudio : MonoBehaviour
         if (music != null)
         {
             musicSource.clip = music;
-            musicSource.volume = musicVolume;
+            FantasyAudioChannelSource.Attach(musicSource, FantasyAudioChannelSource.Channel.Music, musicVolume);
             musicSource.Play();
         }
     }
@@ -91,7 +92,7 @@ public class StageSelectAudio : MonoBehaviour
     {
         if (sfxSource == null) return;
         sfxSource.pitch = pitch;
-        sfxSource.PlayOneShot(clip != null ? clip : generated, sfxVolume);
+        sfxSource.PlayOneShot(clip != null ? clip : generated);
     }
 
     void PlayMove() { Play(moveClip, genMove); }

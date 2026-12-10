@@ -30,6 +30,8 @@ public class ArrowRainSkill : EnemySkillBase
     private bool isAttacking;
 
     public bool IsAttacking => isAttacking;
+    public int HitCount => Mathf.Max(1, hitCount);
+    public int TotalDamage => HitCount * Mathf.Max(0, damagePerHit);
 
     // =====================================
     // SET PLAYER TARGET
@@ -79,12 +81,21 @@ public class ArrowRainSkill : EnemySkillBase
         SpawnArrowRainVFX();
 
         // Gây sát thương nhiều lần.
+        float iceTravelTime = ArenaEffects.IsIceArenaActive ? 0.14f : 0f;
         for (int i = 0; i < hitCount; i++)
         {
             if (effectManager == null ||
                 effectManager.IsPlayerDefeated ||
                 effectManager.IsEnemyDefeated)
                 break;
+
+            if (iceTravelTime > 0f)
+            {
+                ArenaEffects.IceStrike(this, playerTarget, iceTravelTime, IceAttackVisual.Bolt);
+                yield return new WaitForSeconds(iceTravelTime);
+                if (effectManager == null || effectManager.IsPlayerDefeated || effectManager.IsEnemyDefeated)
+                    break;
+            }
 
             effectManager.TakeDamage(damagePerHit);
 
@@ -96,9 +107,7 @@ public class ArrowRainSkill : EnemySkillBase
 
             if (i < hitCount - 1)
             {
-                yield return new WaitForSeconds(
-                    hitInterval
-                );
+                yield return new WaitForSeconds(Mathf.Max(0f, hitInterval - iceTravelTime));
             }
         }
 

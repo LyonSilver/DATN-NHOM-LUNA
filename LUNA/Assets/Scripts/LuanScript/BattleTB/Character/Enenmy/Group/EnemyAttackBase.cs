@@ -171,12 +171,23 @@ public abstract class EnemyAttackBase : MonoBehaviour
         }
 
         int totalHits = HitCount;
+        float iceTravelTime = this is EnemyAttack && ArenaEffects.IsIceArenaActive
+            ? Mathf.Min(0.18f, Mathf.Max(0.08f, hitInterval))
+            : 0f;
 
         for (int i = 0; i < totalHits; i++)
         {
             // Dừng đánh nếu trận chiến kết thúc.
             if (!CanAttack())
                 break;
+
+            if (i > 0 && iceTravelTime > 0f && this is EnemyAttack followUp)
+            {
+                ArenaEffects.IceStrike(followUp, null, iceTravelTime,
+                    followUp.IsRanged ? IceAttackVisual.Bolt : IceAttackVisual.Blade);
+                yield return new WaitForSeconds(iceTravelTime);
+                if (!CanAttack()) break;
+            }
 
             // Gây sát thương cho từng Hit.
             DealDamage(damage);
@@ -214,7 +225,7 @@ public abstract class EnemyAttackBase : MonoBehaviour
             if (i < totalHits - 1)
             {
                 yield return new WaitForSeconds(
-                    Mathf.Max(0f, hitInterval)
+                    Mathf.Max(0f, hitInterval - iceTravelTime)
                 );
             }
         }

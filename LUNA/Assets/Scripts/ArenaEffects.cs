@@ -2,9 +2,9 @@ using System.Collections;
 using TMPro;
 using UnityEngine;
 
-internal enum IceAttackVisual { Blade, Bolt, Breath, Cannon }
+public enum IceAttackVisual { Blade, Bolt, Breath, Cannon }
 
-internal sealed class ArenaEffects : MonoBehaviour
+public sealed class ArenaEffects : MonoBehaviour
 {
     private const int AmbientCount = 28;
     private const int SparkCount = 60;
@@ -19,8 +19,11 @@ internal sealed class ArenaEffects : MonoBehaviour
     private readonly SpriteRenderer[] motes = new SpriteRenderer[AmbientCount];
     private readonly Vector4[] paths = new Vector4[AmbientCount];
     private Sprite softLight;
+    private Sprite intentPanelSprite;
     private Texture2D texture;
+    private Texture2D intentPanelTexture;
     private Camera arenaCamera;
+    private Transform effectsRoot;
     private Vector3 cameraCenter;
     private float arenaHeight;
     private float age;
@@ -30,6 +33,11 @@ internal sealed class ArenaEffects : MonoBehaviour
     private float intensity = 1f;
     private float targetIntensity = 1f;
     private bool awakened;
+    private Transform intentTarget;
+    private TextMeshPro intentLabel;
+    private SpriteRenderer intentBackdrop;
+    private Color intentColor;
+    private GameObject intentCue;
 
     private struct Spark
     {
@@ -60,6 +68,26 @@ internal sealed class ArenaEffects : MonoBehaviour
         _ => new Color32(255, 223, 142, 255)
     };
 
+    public static bool IsIceArenaActive
+    {
+        get
+        {
+            var arena = FindFirstObjectByType<ArenaEffects>();
+            return arena != null && arena.theme >= 3;
+        }
+    }
+
+    public static bool HasEnemyIntentPreview
+    {
+        get
+        {
+            var arena = FindFirstObjectByType<ArenaEffects>();
+            return arena != null && arena.intentLabel != null &&
+                   arena.intentLabel.gameObject.activeInHierarchy &&
+                   !string.IsNullOrWhiteSpace(arena.intentLabel.text);
+        }
+    }
+
     public static void Burst(Component actor, Color color, bool charge = false)
     {
         if (actor == null) return;
@@ -88,10 +116,10 @@ internal sealed class ArenaEffects : MonoBehaviour
         string action = normal ? enemy.IsRanged ? "FROST SHOT" : "ATTACK"
             : skill is FreezeBreathSkill ? "FREEZE BREATH"
             : skill is CriticalStrikeSkill ? "FROST COMBO"
+            : skill == null && enemy.HasAlternateSkill ? enemy.AlternateActionName
             : skill == null && enemy.IsRanged ? "FROST CANNON" : "SPECIAL ATTACK";
         Color tint = normal ? new Color32(177, 229, 255, 255) : new Color32(128, 248, 238, 255);
         var cue = new GameObject("Ice Enemy Telegraph");
-        cue.transform.SetParent(arena.transform, false);
         cue.transform.position = sprite.bounds.center + Vector3.up * (sprite.bounds.extents.y + 0.48f);
         var label = cue.AddComponent<TextMeshPro>();
         label.text = action;
@@ -107,18 +135,146 @@ internal sealed class ArenaEffects : MonoBehaviour
         return true;
     }
 
-    public static bool IceStrike(Component attacker, Transform target, float travelTime, IceAttackVisual style)
+    public static void ShowEnemyIntent(EnemyAttack enemy, EnemySkillBase skill, bool normal)
+    {
+        var arena = FindFirstObjectByType<ArenaEffects>();
+        if (arena == null)
+        {
+            Debug.LogWarning("[ArenaEffects] Intent preview skipped: arena effects have not been attached yet.");
+            return;
+        }
+        if (arena.theme < 3)
+            return;
+        var sprite = ActorSprite(enemy);
+        if (sprite == null)
+        {
+            Debug.LogWarning($"[ArenaEffects] Intent preview skipped: {enemy.name} has no visible sprite renderer.");
+            return;
+        }
+
+        arena.ClearIntentCue();
+        arena.intentTarget = sprite.transform;
+
+        string title;
+        string detail;
+        Color tint;
+        if (normal)
+        {
+            title = enemy.IsRanged ? "FROST SHOT" : "ICE STRIKE";
+            detail = $"{enemy.GetDamage()} DMG" + (enemy.HitCount > 1 ? $"  •  {enemy.HitCount} HITS" : "");
+            tint = new Color32(177, 229, 255, 255);
+        }
+        else if (skill is FreezeBreathSkill breath)
+        {
+            title = "FREEZE BREATH";
+            detail = $"{breath.Damage} DMG  •  FREEZE {breath.FreezeDuration}T";
+            tint = new Color32(114, 247, 255, 255);
+        }
+        else if (skill is ArrowRainSkill arrows)
+        {
+            title = "FROST ARROW RAIN";
+            detail = $"{arrows.HitCount} HITS  •  {arrows.TotalDamage} DMG";
+            tint = new Color32(137, 218, 255, 255);
+        }
+        else if (skill is CriticalStrikeSkill critical)
+        {
+            title = "FROST CRITICAL";
+            detail = $"{critical.HitCount} HITS  •  UP TO {critical.TotalDamage} DMG";
+            tint = new Color32(177, 178, 255, 255);
+        }
+        else if (skill == null && enemy.HasAlternateSkill)
+        {
+            title = enemy.AlternateActionName;
+            detail = $"{enemy.AlternateTotalDamage} DMG" +
+                (enemy.AlternateHits > 1 ? $"  •  {enemy.AlternateHits} HITS" : "") +
+                (enemy.AlternateFreezeChance > 0f ? $"  •  {enemy.AlternateFreezeChance:0}% FREEZE" : "");
+            tint = enemy.IsRanged
+                ? new Color32(82, 224, 255, 255)
+                : new Color32(168, 218, 255, 255);
+        }
+        else
+        {
+            title = skill != null ? skill.name.Replace("Skill", "").ToUpperInvariant() : "ICE SPECIAL";
+            detail = "ENEMY ACTION";
+            tint = new Color32(128, 248, 238, 255);
+        }
+
+        var banner = new GameObject("Ice Enemy Intent Preview");
+        banner.transform.SetParent(arena.effectsRoot, false);
+        arena.intentCue = banner;
+        arena.intentBackdrop = banner.AddComponent<SpriteRenderer>();
+        arena.intentBackdrop.sprite = arena.intentPanelSprite;
+        arena.intentBackdrop.color = Color.white;
+        arena.intentBackdrop.sortingLayerID = sprite.sortingLayerID;
+        arena.intentBackdrop.sortingOrder = sprite.sortingOrder + 18;
+        banner.transform.localScale = new Vector3(1.4f, 1.04f, 1f);
+
+        var textObject = new GameObject("Intent Text");
+        textObject.transform.SetParent(banner.transform, false);
+        textObject.transform.localScale = new Vector3(
+            1f / banner.transform.localScale.x,
+            1f / banner.transform.localScale.y,
+            1f);
+        arena.intentLabel = textObject.AddComponent<TextMeshPro>();
+        arena.intentLabel.text = $"{title}\n{detail}";
+        arena.intentLabel.fontSize = 4.2f;
+        arena.intentLabel.fontStyle = FontStyles.Bold;
+        arena.intentLabel.alignment = TextAlignmentOptions.Center;
+        arena.intentLabel.color = tint;
+        arena.intentColor = tint;
+        arena.intentLabel.outlineColor = new Color32(5, 14, 31, 255);
+        arena.intentLabel.outlineWidth = 0.28f;
+        arena.intentLabel.textWrappingMode = TextWrappingModes.NoWrap;
+        arena.intentLabel.rectTransform.sizeDelta = new Vector2(5.3f, 0.9f);
+        arena.intentLabel.renderer.sortingLayerID = sprite.sortingLayerID;
+        arena.intentLabel.renderer.sortingOrder = sprite.sortingOrder + 19;
+        arena.UpdateIntentPosition(sprite);
+    }
+
+    public static void ClearEnemyIntent()
+    {
+        FindFirstObjectByType<ArenaEffects>()?.ClearIntentCue();
+    }
+
+    private void ClearIntentCue()
+    {
+        intentTarget = null;
+        intentLabel = null;
+        intentBackdrop = null;
+        if (intentCue != null)
+        {
+            Destroy(intentCue);
+            intentCue = null;
+        }
+    }
+
+    private void UpdateIntentPosition(SpriteRenderer actor)
+    {
+        if (actor == null || intentBackdrop == null || arenaCamera == null) return;
+
+        Vector3 position = actor.bounds.center + Vector3.up * (actor.bounds.extents.y + 0.92f);
+        Vector3 viewport = arenaCamera.WorldToViewportPoint(position);
+        viewport.x = Mathf.Clamp(viewport.x, 0.24f, 0.76f);
+        viewport.y = Mathf.Clamp(viewport.y, 0.54f, 0.66f);
+        float depth = Mathf.Max(0.01f, position.z - arenaCamera.transform.position.z);
+        intentBackdrop.transform.position = arenaCamera.ViewportToWorldPoint(
+            new Vector3(viewport.x, viewport.y, depth));
+    }
+
+    public static bool IceStrike(Component attacker, Transform target, float travelTime,
+        IceAttackVisual style, bool freezeImpact = false)
     {
         var arena = FindFirstObjectByType<ArenaEffects>();
         if (arena == null || arena.theme < 3) return false;
         var source = ActorSprite(attacker);
         var player = ActorSprite(target != null ? target : FindFirstObjectByType<PlayerAnimationController>()?.transform);
         if (source == null || player == null) return false;
-        arena.StartCoroutine(arena.FrostTrail(source, player, Mathf.Max(0.08f, travelTime), style));
+        arena.StartCoroutine(arena.FrostTrail(source, player, Mathf.Max(0.08f, travelTime), style, freezeImpact));
         return true;
     }
 
-    private IEnumerator FrostTrail(SpriteRenderer source, SpriteRenderer target, float travelTime, IceAttackVisual style)
+    private IEnumerator FrostTrail(SpriteRenderer source, SpriteRenderer target, float travelTime,
+        IceAttackVisual style, bool freezeImpact)
     {
         bool blade = style == IceAttackVisual.Blade;
         bool breath = style == IceAttackVisual.Breath;
@@ -162,7 +318,68 @@ internal sealed class ArenaEffects : MonoBehaviour
 
         foreach (var streak in streaks)
             if (streak != null) Destroy(streak.gameObject);
-        if (source != null && target != null) Emit(target, tint, false);
+        if (source != null && target != null)
+            StartCoroutine(IceImpactBurst(target, tint, style, freezeImpact));
+    }
+
+    private IEnumerator IceImpactBurst(SpriteRenderer target, Color tint, IceAttackVisual style, bool freeze)
+    {
+        if (target == null) yield break;
+
+        float unit = Mathf.Clamp(target.bounds.size.y, 0.8f, 5.5f);
+        int shardCount = freeze ? 10 : style == IceAttackVisual.Cannon ? 7 : 5;
+        var flash = MakeSprite(freeze ? "Freeze Impact Flash" : "Ice Impact Flash");
+        flash.sortingLayerID = target.sortingLayerID;
+        flash.sortingOrder = target.sortingOrder + 7;
+        flash.transform.position = target.bounds.center;
+        flash.color = freeze ? new Color32(190, 252, 255, 225) : new Color(tint.r, tint.g, tint.b, 0.82f);
+
+        var shards = new SpriteRenderer[shardCount];
+        var origins = new Vector3[shardCount];
+        var directions = new Vector2[shardCount];
+        for (int i = 0; i < shardCount; i++)
+        {
+            shards[i] = MakeSprite(freeze ? "Freeze Crystal Shard" : "Ice Impact Shard");
+            shards[i].sortingLayerID = target.sortingLayerID;
+            shards[i].sortingOrder = target.sortingOrder + 8;
+            float angle = Mathf.PI * 2f * i / shardCount + (float)random.NextDouble() * 0.22f;
+            directions[i] = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+            origins[i] = target.bounds.center + (Vector3)(directions[i] * unit * 0.13f);
+            shards[i].transform.position = origins[i];
+            shards[i].transform.rotation = Quaternion.Euler(0, 0, angle * Mathf.Rad2Deg);
+            shards[i].transform.localScale = new Vector3(unit * 0.28f, unit * 0.055f, 1f);
+            shards[i].color = Color.Lerp(Color.white, tint, 0.35f);
+        }
+
+        Emit(target, freeze ? new Color32(151, 245, 255, 255) : tint, true);
+        const float duration = 0.34f;
+        for (float elapsed = 0f; elapsed < duration && target != null; elapsed += Time.deltaTime)
+        {
+            float progress = Mathf.Clamp01(elapsed / duration);
+            flash.transform.position = target.bounds.center;
+            float pulse = Mathf.Sin(progress * Mathf.PI);
+            flash.transform.localScale = Vector3.one * unit * (0.34f + pulse * (freeze ? 1.05f : 0.72f));
+            Color flashColor = freeze ? new Color32(176, 248, 255, 255) : tint;
+            flashColor.a = (1f - progress) * 0.72f;
+            flash.color = flashColor;
+            for (int i = 0; i < shardCount; i++)
+            {
+                if (shards[i] == null) continue;
+                shards[i].transform.position = origins[i] + (Vector3)(directions[i] * unit * progress * (freeze ? 0.92f : 0.68f))
+                    + Vector3.up * (Mathf.Sin(progress * Mathf.PI) * unit * 0.28f);
+                Vector3 scale = shards[i].transform.localScale;
+                scale.y = unit * Mathf.Lerp(0.055f, 0.012f, progress);
+                shards[i].transform.localScale = scale;
+                Color shardColor = Color.Lerp(Color.white, tint, progress * 0.7f);
+                shardColor.a = 1f - progress;
+                shards[i].color = shardColor;
+            }
+            yield return null;
+        }
+
+        if (flash != null) Destroy(flash.gameObject);
+        foreach (var shard in shards)
+            if (shard != null) Destroy(shard.gameObject);
     }
 
     public void AdvanceRound()
@@ -186,6 +403,9 @@ internal sealed class ArenaEffects : MonoBehaviour
         cameraCenter.z = 0;
         arenaHeight = camera.orthographicSize * 2f;
         theme = stageTheme;
+        var root = new GameObject("Arena Effects Root");
+        effectsRoot = root.transform;
+        effectsRoot.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
         const int size = 32;
         texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
         texture.wrapMode = TextureWrapMode.Clamp;
@@ -201,6 +421,38 @@ internal sealed class ArenaEffects : MonoBehaviour
         texture.SetPixels32(pixels);
         texture.Apply(false, true);
         softLight = Sprite.Create(texture, new Rect(0, 0, size, size), Vector2.one * 0.5f, size);
+
+        const int panelWidth = 128;
+        const int panelHeight = 32;
+        const int cornerRadius = 8;
+        intentPanelTexture = new Texture2D(panelWidth, panelHeight, TextureFormat.RGBA32, false);
+        intentPanelTexture.wrapMode = TextureWrapMode.Clamp;
+        intentPanelTexture.filterMode = FilterMode.Bilinear;
+        var panelPixels = new Color32[panelWidth * panelHeight];
+        for (int y = 0; y < panelHeight; y++)
+        for (int x = 0; x < panelWidth; x++)
+        {
+            int dx = x < cornerRadius ? cornerRadius - x
+                : x >= panelWidth - cornerRadius ? x - (panelWidth - cornerRadius - 1) : 0;
+            int dy = y < cornerRadius ? cornerRadius - y
+                : y >= panelHeight - cornerRadius ? y - (panelHeight - cornerRadius - 1) : 0;
+            float cornerDistance = Mathf.Sqrt(dx * dx + dy * dy);
+            if (cornerDistance > cornerRadius)
+            {
+                panelPixels[y * panelWidth + x] = new Color32(0, 0, 0, 0);
+                continue;
+            }
+
+            bool rim = x < 2 || x >= panelWidth - 2 || y < 2 || y >= panelHeight - 2 ||
+                       cornerRadius - cornerDistance < 1.2f;
+            panelPixels[y * panelWidth + x] = rim
+                ? new Color32(98, 224, 255, 255)
+                : new Color32(7, 20, 48, 248);
+        }
+        intentPanelTexture.SetPixels32(panelPixels);
+        intentPanelTexture.Apply(false, true);
+        intentPanelSprite = Sprite.Create(intentPanelTexture,
+            new Rect(0, 0, panelWidth, panelHeight), Vector2.one * 0.5f, 32f);
 
         for (int i = 0; i < motes.Length; i++)
         {
@@ -219,7 +471,7 @@ internal sealed class ArenaEffects : MonoBehaviour
     private SpriteRenderer MakeSprite(string name)
     {
         var item = new GameObject(name);
-        item.transform.SetParent(transform, false);
+        item.transform.SetParent(effectsRoot, false);
         var renderer = item.AddComponent<SpriteRenderer>();
         renderer.sprite = softLight;
         return renderer;
@@ -259,6 +511,19 @@ internal sealed class ArenaEffects : MonoBehaviour
     private void LateUpdate()
     {
         if (arenaCamera == null) return;
+        if (intentTarget != null && intentBackdrop != null)
+        {
+            var actor = ActorSprite(intentTarget);
+            if (actor != null)
+            {
+                UpdateIntentPosition(actor);
+                float pulse = 1f + Mathf.Sin(Time.unscaledTime * 4f) * 0.025f;
+                intentBackdrop.transform.localScale = new Vector3(1.4f * pulse, 1.04f * pulse, 1f);
+                if (intentLabel != null)
+                    intentLabel.color = Color.Lerp(intentColor, Color.white, 0.08f + Mathf.PingPong(Time.unscaledTime * 0.8f, 0.12f));
+            }
+            else ClearIntentCue();
+        }
         float delta = Mathf.Min(Time.deltaTime, 0.05f);
         intensity = Mathf.MoveTowards(intensity, targetIntensity, delta * 0.8f);
         age += delta;
@@ -320,5 +585,8 @@ internal sealed class ArenaEffects : MonoBehaviour
     {
         if (softLight != null) Destroy(softLight);
         if (texture != null) Destroy(texture);
+        if (intentPanelSprite != null) Destroy(intentPanelSprite);
+        if (intentPanelTexture != null) Destroy(intentPanelTexture);
+        if (effectsRoot != null) Destroy(effectsRoot.gameObject);
     }
 }

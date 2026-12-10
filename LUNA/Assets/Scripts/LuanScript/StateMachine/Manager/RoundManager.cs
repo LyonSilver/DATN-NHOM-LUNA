@@ -157,9 +157,9 @@ public class RoundManager : MonoBehaviour
         if (!SpawnRoundEnemy(currentRound))
             return;
 
+        ArenaEffects.Attach(this, activeStage.order);
         battleStateMachine.StartPlayerTurn();
         PrepareEnemyIntent();
-        ArenaEffects.Attach(this, activeStage.order);
         BattlePauseView.Attach(this, battleMusic, pauseClick, battleHit);
 
         Debug.Log(
