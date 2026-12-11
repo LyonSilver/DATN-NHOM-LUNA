@@ -31,6 +31,8 @@ public class IslandStage : MonoBehaviour
     [SerializeField, Range(0, 3)]
     int previewStars;
 
+    private bool hasAppliedState;
+
     public StageData Data => stageData;
 
     public IslandState State { get; private set; }
@@ -55,7 +57,7 @@ public class IslandStage : MonoBehaviour
         if (islandHover == null)
         {
             islandHover =
-                GetComponentInChildren<IslandHover>();
+                GetComponentInChildren<IslandHover>(true);
         }
 
         if (clickCollider == null && islandHover != null)
@@ -64,7 +66,8 @@ public class IslandStage : MonoBehaviour
                 islandHover.GetComponent<Collider2D>();
         }
 
-        SetState(previewState, previewStars);
+        // The map can restore stages before their inactive Place is first shown.
+        SetState(hasAppliedState ? State : IslandState.Locked, hasAppliedState ? StarCount : 0);
     }
 
     // =====================================
@@ -84,6 +87,7 @@ public class IslandStage : MonoBehaviour
         IslandState state,
         int starCount)
     {
+        hasAppliedState = true;
         State = state;
 
         StarCount = Mathf.Clamp(starCount, 0, 3);

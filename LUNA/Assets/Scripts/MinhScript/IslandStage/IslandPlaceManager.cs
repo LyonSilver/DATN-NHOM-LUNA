@@ -31,12 +31,6 @@ public class IslandPlaceManager : MonoBehaviour
 
     private void Start()
     {
-        if (nextPlaceButton != null)
-            nextPlaceButton.onClick.AddListener(NextPlace);
-
-        if (previousPlaceButton != null)
-            previousPlaceButton.onClick.AddListener(PreviousPlace);
-
         StageData lastStage = GameSession.CurrentStage;
         if (IsStageInRegion(lastStage, place3Stages) && IsPlaceUnlocked(3))
             ShowPlace(3);
@@ -48,7 +42,8 @@ public class IslandPlaceManager : MonoBehaviour
 
     private static bool IsStageInRegion(StageData stage, StageData[] region)
     {
-        return stage != null && region != null && System.Array.IndexOf(region, stage) >= 0;
+        return stage != null && region != null &&
+            System.Array.Exists(region, candidate => candidate != null && candidate.stageId == stage.stageId);
     }
 
     // =====================================
@@ -137,7 +132,7 @@ public class IslandPlaceManager : MonoBehaviour
 
             return;
         }
-ShowPlace(nextPlace);
+        ShowPlace(nextPlace);
     }
 
     // =====================================
@@ -253,16 +248,4 @@ ShowPlace(nextPlace);
         Debug.Log("Place 3 Unlocked: " + IsPlaceUnlocked(3));
     }
 
-    // =====================================
-    // CLEANUP
-    // =====================================
-
-    private void OnDestroy()
-    {
-        if (nextPlaceButton != null)
-            nextPlaceButton.onClick.RemoveListener(NextPlace);
-
-        if (previousPlaceButton != null)
-previousPlaceButton.onClick.RemoveListener(PreviousPlace);
-    }
 }

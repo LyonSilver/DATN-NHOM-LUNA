@@ -143,6 +143,7 @@ public class IslandSelector : MonoBehaviour
     {
         if (InputLocked ||
             island == null ||
+            !island.isActiveAndEnabled ||
             island.Data == null)
             return;
 

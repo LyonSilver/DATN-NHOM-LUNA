@@ -24,7 +24,7 @@ public class StageSelectManager : MonoBehaviour
             return;
         }
 
-        _SaveData save = _SaveSystem.ReloadFromDisk();
+        _SaveData save = _SaveSystem.Load();
 
         bool prevCleared = true;
         bool currentAssigned = false;

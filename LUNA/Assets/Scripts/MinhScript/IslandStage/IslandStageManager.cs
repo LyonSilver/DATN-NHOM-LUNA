@@ -52,7 +52,7 @@ public class IslandStageManager : MonoBehaviour
             }
         }
 
-        _SaveData save = _SaveSystem.ReloadFromDisk();
+        _SaveData save = _SaveSystem.Load();
 
         bool prevCleared = true;
         bool currentAssigned = false;

@@ -663,6 +663,9 @@ public class RoundManager : MonoBehaviour
     // Home: trở về SelectMap.
     public void ReturnToSelectMap()
     {
+        if (activeStage != null)
+            GameSession.CurrentStage = activeStage;
+
         LoadScene("SelectMap1(n)");
     }
 
