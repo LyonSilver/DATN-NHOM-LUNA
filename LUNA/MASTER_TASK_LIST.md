@@ -19,7 +19,7 @@ Nguồn nghiệm thu là master prompt ban đầu, mục 1–38. Một tính nă
 - [x] Thêm công cụ Editor bật/tắt GC allocation call stacks cho capture ngắn; tự tắt sau assembly reload nhằm không để lại overhead chẩn đoán. Tundra compile ExitCode 0, Mono reload thành công; hook không log thông báo tắt vì trạng thái đã OFF lúc reload.
 - [x] Tránh gọi lại `Screen.SetResolution` và áp dụng quality/FPS khi Settings thay đổi control không liên quan hoặc giá trị đã đúng.
 - [x] Rà tải động cho các asset lớn: hai `Resources.Load` hợp lệ đều trỏ tới CardDatabase/LevelWeights; không thấy Addressables/runtime AssetBundle/path loader. Lưu trữ sáu ảnh không có serialized GUID reference ra ngoài `Assets`, giữ `.meta` và hướng dẫn khôi phục; giữ các scene/video recovery cùng Background và Lobby art có tham chiếu.
-- [ ] Không build EXE theo yêu cầu hiện tại.
+- [x] Windows x64 Development QA build được tạo theo yêu cầu mới nhất tại `Builds/Windows-QA/20261211-021450-088/`; kiểm tra `Editor.log` báo `Build Finished, Result: Success` và EXE tồn tại. Đây là QA build, chưa phải Release build.
 
 Pause trong trận đã chạy Play Mode trên cả sáu đảo ở 16:9 và 16:10. Continue, Settings, Exit và hai kênh Music/SFX đã kiểm thử. Sát thương ở LV1 xác nhận bật/tắt Camera Shake và khôi phục camera. SettingsScene mặc định chỉ hiện Audio. Chuyển Audio → Graphics → Audio chạy ở 16:9 và 16:10; mức âm lượng cảm nhận và độ phân giải nhỏ còn mở.
 

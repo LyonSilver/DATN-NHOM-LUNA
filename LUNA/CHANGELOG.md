@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 2026-12-11 — Windows QA build
+
+- Xuất Windows x64 Development QA build sau khi validator playable build pass. Build report thành công; `Builds/Windows-QA/20261211-021450-088/LUNA.exe` và thư mục dữ liệu Unity đã được tạo. Chưa xác nhận Release build hoặc chạy EXE.
+
 - Tối ưu project an toàn: thêm Unity asset audit; chuyển hai MP4 trùng hash và một PNG dư không được tham chiếu ra ProjectArchive (giữ .meta và hướng dẫn phục hồi). Giữ PNG Background đang được AUTOSAVE dùng. Audit Unity sau thay đổi: 0 exact duplicate lớn, 0 Console error/warning; chưa build EXE hoặc giảm chất lượng video/texture.
 - Tối ưu `CurvedTMPText`: bỏ mảng `Keyframe[]` cấp phát từ `AnimationCurve.keys` mỗi frame, đọc key bằng indexer và dùng lại signature trong cùng frame. Unity 6.3 compile thành công sau Asset Refresh. Profiler trước đó cho thấy 1.8 KB allocation tại `UpdateScene` nhưng chưa truy được chính xác tới script; cần capture mới để đo. Không build EXE.
 

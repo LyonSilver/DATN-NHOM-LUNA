@@ -384,6 +384,7 @@ public sealed class LunaBuildValidation : IPreprocessBuildWithReport
 
         var stageIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         string[] campaignScenes = { "LV1", "LV2", "LV3", "ICE1", "ICE2", "ICE3" };
+        string[] mapScenes = { "LV1", "LV2", "LV3", "ICE1", "ICE2", "ICE3", "ChaosRift" };
         var campaignOrders = new HashSet<int>();
         var pools = new Dictionary<string, GameObject[]>(StringComparer.OrdinalIgnoreCase);
         foreach (string campaignScene in campaignScenes)
@@ -399,10 +400,10 @@ public sealed class LunaBuildValidation : IPreprocessBuildWithReport
             if (stage == null) continue;
             if (string.IsNullOrWhiteSpace(stage.stageId) || !stageIds.Add(stage.stageId))
                 errors.Add($"{path}: blank or duplicate stage ID.");
-            if (stage.order < 1 || stage.order > campaignScenes.Length || !campaignOrders.Add(stage.order))
+            if (stage.order < 1 || stage.order > mapScenes.Length || !campaignOrders.Add(stage.order))
                 errors.Add($"{path}: invalid or duplicate campaign order {stage.order}.");
-            else if (!string.Equals(stage.sceneToLoad, campaignScenes[stage.order - 1], StringComparison.Ordinal))
-                errors.Add($"{path}: expected scene '{campaignScenes[stage.order - 1]}' for island {stage.order}.");
+            else if (!string.Equals(stage.sceneToLoad, mapScenes[stage.order - 1], StringComparison.Ordinal))
+                errors.Add($"{path}: expected scene '{mapScenes[stage.order - 1]}' for island {stage.order}.");
             if (string.IsNullOrWhiteSpace(stage.sceneToLoad) || !scenes.TryGetValue(stage.sceneToLoad, out string scenePath))
             {
                 errors.Add($"{path}: scene '{stage.sceneToLoad}' is missing or disabled.");
@@ -429,13 +430,13 @@ public sealed class LunaBuildValidation : IPreprocessBuildWithReport
                     errors.Add($"{path}: round {round} enemy '{pool[index].name}' lacks battle components.");
             }
         }
-        for (int order = 1; order <= campaignScenes.Length; order++)
+        for (int order = 1; order <= mapScenes.Length; order++)
         {
             if (!campaignOrders.Contains(order))
-                errors.Add($"Missing campaign island {order} ({campaignScenes[order - 1]}).");
+                errors.Add($"Missing campaign island {order} ({mapScenes[order - 1]}).");
         }
         if (scenes.TryGetValue("SelectMap1(n)", out string campaignMapPath))
-            ValidateCampaignMap(campaignMapPath, campaignScenes, errors);
+            ValidateCampaignMap(campaignMapPath, mapScenes, errors);
         else
             errors.Add("Campaign map SelectMap1(n) is not enabled.");
 
@@ -564,6 +565,19 @@ public sealed class LunaBuildValidation : IPreprocessBuildWithReport
                     firstRegion.GetArrayElementAtIndex(index).objectReferenceValue != island.Data)
                     errors.Add($"{path}: invalid ice unlock prerequisite in map slot {index + 1}.");
             }
+
+            SerializedProperty thirdRegion = places == null
+                ? null : new SerializedObject(places).FindProperty("place3Stages");
+            if (thirdRegion == null || thirdRegion.arraySize != 1)
+            {
+                errors.Add($"{path}: the optional Chaos Rift region must contain its single bonus stage.");
+                return;
+            }
+
+            IslandStage bonusIsland = managers[0].Islands[campaignScenes.Length - 1];
+            if (bonusIsland == null || bonusIsland.Data == null || bonusIsland.Data.sceneToLoad != "ChaosRift" ||
+                thirdRegion.GetArrayElementAtIndex(0).objectReferenceValue != bonusIsland.Data)
+                errors.Add($"{path}: the final map slot and Chaos Rift bonus-stage region must reference ChaosRift.");
         }
         finally
         {

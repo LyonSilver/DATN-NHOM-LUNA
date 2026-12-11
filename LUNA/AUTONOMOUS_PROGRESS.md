@@ -1,3 +1,8 @@
+## 2026-12-11 — Windows QA build
+
+- Theo yêu cầu mới nhất “build game ra”, chạy `Chaos Card > Game Completion > Build Windows QA` trong Unity 6.3. Trước đó `Validate Playable Build` pass; build x64 Development hoàn tất, Editor.log ghi `Build Finished, Result: Success` và `[LUNA] Windows QA build succeeded`.
+- Output: `Builds/Windows-QA/20261211-021450-088/LUNA.exe` cùng `LUNA_Data`, `UnityPlayer.dll`, `MonoBleedingEdge`, `D3D12` và crash handler. Đây là Development QA build; chưa kiểm tra Release configuration và không tự chạy EXE.
+- Các ghi chú cũ “không build EXE” mô tả trạng thái/lệnh ở những lượt trước; mục tiêu build đã được đáp ứng theo chỉ dẫn mới nhất.
 # LUNA — Autonomous progress
 
 ## Phiên hiện tại
