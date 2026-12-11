@@ -13,6 +13,23 @@ public class CardSkillVFX : MonoBehaviour
     private CardData activeShieldCard;
     private SpriteRenderer shieldTarget;
 
+    private void Awake()
+    {
+        if (player != null)
+            return;
+
+        PlayerAnimationController playerAnimation = FindFirstObjectByType<PlayerAnimationController>();
+        if (playerAnimation != null)
+        {
+            player = playerAnimation.transform;
+            Debug.LogWarning("CardSkillVFX: Player reference was missing; resolved it from PlayerAnimationController.", this);
+        }
+        else
+        {
+            Debug.LogError("CardSkillVFX: Player reference is missing and no PlayerAnimationController exists in this battle scene.", this);
+        }
+    }
+
     // =====================================
     // UPDATE SHIELD VFX
     // =====================================

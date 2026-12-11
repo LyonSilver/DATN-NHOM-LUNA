@@ -55,6 +55,7 @@ public class CardAnimator : MonoBehaviour
 
     private Vector2 targetPosition;
     private Vector3 targetScale = Vector3.one;
+    private bool followTarget = true;
 
     private void Awake()
     {
@@ -72,9 +73,22 @@ public class CardAnimator : MonoBehaviour
 
     private void Update()
     {
+        if (!followTarget) return;
+
         float t = 1f - Mathf.Exp(-followSpeed * Time.deltaTime);
-        rect.anchoredPosition = Vector2.Lerp(rect.anchoredPosition, targetPosition, t);
-        rect.localScale = Vector3.Lerp(rect.localScale, targetScale, t);
+        Vector2 position = Vector2.Lerp(rect.anchoredPosition, targetPosition, t);
+        Vector3 scale = Vector3.Lerp(rect.localScale, targetScale, t);
+
+        if ((position - targetPosition).sqrMagnitude <= 0.01f &&
+            (scale - targetScale).sqrMagnitude <= 0.000001f)
+        {
+            position = targetPosition;
+            scale = targetScale;
+            followTarget = false;
+        }
+
+        rect.anchoredPosition = position;
+        rect.localScale = scale;
     }
 
     // ---------- Slot trong Hand ----------
@@ -123,6 +137,8 @@ public class CardAnimator : MonoBehaviour
                 targetScale = Vector3.one;
                 break;
         }
+
+        followTarget = true;
     }
 
     public void BringToFront()
@@ -147,6 +163,7 @@ public class CardAnimator : MonoBehaviour
         locked = true;
         rect.localScale = Vector3.zero;
         targetScale = Vector3.zero;
+        followTarget = true;
 
         if (delay > 0f)
         {
@@ -173,6 +190,7 @@ public class CardAnimator : MonoBehaviour
 
         targetPosition = playTargetPosition;
         targetScale = Vector3.one * playScale;
+        followTarget = true;
 
         yield return StartCoroutine(FadeTo(playFadeAlpha, playDuration));
     }
@@ -192,6 +210,7 @@ public class CardAnimator : MonoBehaviour
 
         targetPosition = discardTargetPosition;
         targetScale = Vector3.one * discardScale;
+        followTarget = true;
 
         yield return StartCoroutine(FadeTo(0f, discardDuration));
 

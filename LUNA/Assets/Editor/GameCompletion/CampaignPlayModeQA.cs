@@ -40,11 +40,9 @@ internal static class CampaignPlayModeQA
     private static int startingMana;
     private static int manaAfterPayment;
     private static bool sawCardVfx;
-    private static bool sawDragonSkill;
     private static bool sawStarterProjectile;
     private static bool sawStarterManaSpend;
-    private static bool sawWarriorDeathStart;
-    private static SpriteRenderer warriorRenderer;
+    private static bool sawMainCharacterDeathStart;
     private const int WardrobeBudget = 1200;
     private static int coinsAfterWardrobe;
 
@@ -86,6 +84,9 @@ internal static class CampaignPlayModeQA
                 _SaveData save = _SaveSystem.ReloadFromDisk();
                 save.playerLevel = 6;
                 save.coin = WardrobeBudget;
+                save.equippedSkinId = "dragon";
+                save.ownedSkinIds.Clear();
+                save.ownedSkinIds.Add("dragon");
                 save.hasEquippedDeck = true;
                 save.equippedCardIds.Clear();
                 save.equippedCardIds.Add("fire_duo_slash");
@@ -205,8 +206,8 @@ internal static class CampaignPlayModeQA
                     battle = retry;
                     var warrior = UnityEngine.Object.FindFirstObjectByType<PlayerAnimationController>();
                     Require(warrior != null, "Retry has a player animation controller");
-                    warriorRenderer = warrior.GetComponentInChildren<SpriteRenderer>();
-                    Require(warriorRenderer != null, "Retry has a player sprite renderer");
+                    SpriteRenderer playerRenderer = warrior.GetComponentInChildren<SpriteRenderer>();
+                    Require(playerRenderer != null, "Retry has a player sprite renderer");
                     cards = UnityEngine.Object.FindFirstObjectByType<CardManager>();
                     var retryEffects = cards != null ? cards.cardEffectManager : null;
                     var retryStatuses = retryEffects != null
@@ -363,16 +364,45 @@ internal static class CampaignPlayModeQA
                     Require(statusEffectsAfterTurn.GetPlayerHP() == guardedHp - 1,
                         "Mephiles physical guard does not block a magical hit");
                     Debug.Log("[LUNA Campaign QA] Passed Freeze, Stun Cleanse, Purification, DoT/Shield, Time Stop, Immunity, Mephiles Guard, Immortality, Revive and Regeneration status checks.");
-                    sawWarriorDeathStart = false;
+
+                    var earthCurse = AssetDatabase.LoadAssetAtPath<CardData>(
+                        "Assets/ScriptableObjects/Generated/CardData_earth_curse.asset");
+                    var flameSlash = AssetDatabase.LoadAssetAtPath<CardData>(
+                        "Assets/ScriptableObjects/Generated/CardData_fire_flame_slash.asset");
+                    var enemyBar = UnityEngine.Object.FindFirstObjectByType<EnemyHPBar>();
+                    Require(earthCurse != null && flameSlash != null && enemyBar != null,
+                        "Earth Curse, follow-up attack and enemy status HUD are available");
+                    int enemyHpBeforeCurse = statusEffectsAfterTurn.GetEnemyHP();
+                    statusEffectsAfterTurn.ApplyEnemyShield(20);
+                    statusEffectsAfterTurn.ExecuteCardEffect(earthCurse);
+                    Require(statusEffectsAfterTurn.GetEnemyHP() == enemyHpBeforeCurse - 18 &&
+                        statusEffectsAfterTurn.GetEnemyShield() == 0 &&
+                        statusEffectsAfterTurn.EnemyBreakTurns == 1,
+                        "Earth Curse deals capped direct damage, shatters Shield and applies one-turn Break");
+                    statusEffectsAfterTurn.ExecuteCardEffect(flameSlash);
+                    Require(statusEffectsAfterTurn.GetEnemyHP() == enemyHpBeforeCurse - 33,
+                        "Break increases the following 12-damage card to 15 damage");
+                    enemyBar.SetStatusReadout("<color=#FF8C5A>Break 1</color>");
+                    Transform badgeRow = enemyBar.GetComponentsInChildren<Transform>(true)
+                        .FirstOrDefault(t => t.name == "Status Badge Row");
+                    Require(badgeRow != null && badgeRow.GetComponentsInChildren<Image>(true)
+                        .Any(image => image.name == "Icon" && image.sprite != null),
+                        "Enemy status HUD builds a Break badge with its authored sprite icon");
+                    statusEffectsAfterTurn.AdvanceEnemyControlDurations();
+                    Require(statusEffectsAfterTurn.EnemyBreakTurns == 0,
+                        "Break expires at the end of the enemy action");
+                    Debug.Log("[LUNA Campaign QA] Passed Earth Curse Break, shield shatter, +25% direct card damage, expiry and status badge creation.");
+
+                    sawMainCharacterDeathStart = false;
                     statusEffectsAfterTurn.TakeAttackDamage(int.MaxValue, false);
                     Require(!battle.BattleFinished, "Lethal damage waits for the death animation");
                     step = 25;
                     break;
                 case 25:
-                    sawWarriorDeathStart |=
+                    sawMainCharacterDeathStart |=
                         UnityEngine.Object.FindFirstObjectByType<PlayerAnimationController>()?.IsDead == true;
                     if (!battle.BattleFinished) return;
-                    Require(sawWarriorDeathStart,
+                    Require(sawMainCharacterDeathStart,
                         "The active player rig enters its death animation state before the defeat result");
                     if (!CheckResultAndClick(false, "homeButton")) return;
                     Debug.Log("[LUNA Campaign QA] Active player rig entered death state before the Defeat result.");
@@ -688,13 +718,13 @@ internal static class CampaignPlayModeQA
                     break;
                 case 48:
                     if (EditorApplication.timeSinceStartup < resultVisibleUntil) return;
-                    Require(ClickGachaNavigation("side_wardrobe") && ClickGachaNavigation("Quest Destination"),
-                        "The wardrobe objective links to the real Wardrobe");
+                    Require(ClickGachaNavigation("side_ice_expedition") && ClickGachaNavigation("Quest Destination"),
+                        "The Ice expedition objective opens its campaign destination");
                     step = 49;
                     break;
                 case 49:
-                    if (SceneManager.GetActiveScene().name != "Wardrobe") return;
-                    if (!ClickWardrobeButton("Back to Lobby")) return;
+                    if (SceneManager.GetActiveScene().name != "SelectMap1(n)") return;
+                    SceneManager.LoadScene("ChaosCardLobbyScene");
                     step = 50;
                     break;
                 case 50:
@@ -711,7 +741,7 @@ internal static class CampaignPlayModeQA
                     break;
                 case 52:
                     if (SceneManager.GetActiveScene().name != "ChaosCardLobbyScene") return;
-                    Debug.Log("[LUNA Campaign QA] Passed Quest Journal navigation, locked chapter, main and side claims, account save and Wardrobe link.");
+                    Debug.Log("[LUNA Campaign QA] Passed Quest Journal navigation, locked chapter, main and side claims, account save and Ice campaign link.");
                     _SaveData walletFixture = _SaveSystem.Load();
                     walletStartingCoins = walletFixture.coin;
                     walletFixture.gem = 25;
@@ -832,7 +862,12 @@ internal static class CampaignPlayModeQA
                     mana.RecoverEnergy(startingMana);
                     manaAfterPayment = startingMana;
                     sawCardVfx = false;
-                    sawDragonSkill = false;
+                    var mainAnimator = UnityEngine.Object.FindFirstObjectByType<PlayerAnimationController>()
+                        ?.GetComponentInChildren<Animator>();
+                    Require(mainAnimator != null && mainAnimator.runtimeAnimatorController != null &&
+                        mainAnimator.runtimeAnimatorController.name == "MainCharacter" &&
+                        !(mainAnimator.runtimeAnimatorController is AnimatorOverrideController),
+                        "A legacy equipped-skin save cannot replace the sole MainCharacter controller");
                     mana.OnEnergyChanged += () => manaAfterPayment = Math.Min(manaAfterPayment, mana.CurrentEnergy);
                     ExecuteEvents.Execute(handCard.gameObject, click, ExecuteEvents.pointerClickHandler);
                     Require(cards.IsUsingCard, "Affordable card click starts the action");
@@ -840,9 +875,6 @@ internal static class CampaignPlayModeQA
                     break;
                 case 8:
                     sawCardVfx |= GameObject.Find(attackCard.vfxPrefab.name + "_Runtime") != null;
-                    sawDragonSkill |= warriorRenderer.sprite != null &&
-                        AssetDatabase.GetAssetPath(warriorRenderer.sprite).Contains("Dragon 2D Pixel Art") &&
-                        AssetDatabase.GetAssetPath(warriorRenderer.sprite).Contains("ATTACK 2.png");
                     if (!cards.battleStateMachine.IsEnemyTurn()) return;
                     EnemyHealth enemy = UnityEngine.Object.FindFirstObjectByType<EnemySpawner>().GetCurrentEnemyHealth();
                     Require(enemy.CurrentHP < enemy.MaxHP && cards.deckManager.discardPile.Contains(attackCard),
@@ -850,7 +882,6 @@ internal static class CampaignPlayModeQA
                     Require(manaAfterPayment == startingMana - attackCard.cost, "The card charges its mana cost once");
                     CheckManaHud();
                     Require(sawCardVfx, "The card spawns its authored effect during the action");
-                    Require(sawDragonSkill, "Duo Slash plays Frost Dragon's dedicated Skill sprites");
                     step = 9;
                     break;
                 case 9:
@@ -932,25 +963,18 @@ internal static class CampaignPlayModeQA
                     break;
                 case 21:
                     if (SceneManager.GetActiveScene().name != "Wardrobe") return;
-                    var preview = GameObject.Find("Skin Preview")?.GetComponent<Image>();
-                    Require(SelectWardrobeSkin("Pyromancer") && preview != null && preview.sprite != null &&
-                        AssetDatabase.GetAssetPath(preview.sprite).Contains("Pyromancer"), "Pyromancer uses its own preview");
-                    Require(SelectWardrobeSkin("/Warrior/") && preview.sprite != null &&
-                        AssetDatabase.GetAssetPath(preview.sprite).Contains("/Warrior/"), "Warrior uses its own preview");
-                    Require(ClickWardrobeButton("Equip Skin"), "Warrior can be bought from Wardrobe");
-                    _SaveData equipped = _SaveSystem.ReloadFromDisk();
-                    int afterWarrior = WardrobeBudget - PlayerSkinCatalog.Get("warrior").Price;
-                    Require(equipped.coin == afterWarrior && equipped.equippedSkinId == "warrior" &&
-                        equipped.ownedSkinIds.Contains("warrior"), "Purchase, equip and ownership persist");
-                    Require(SelectWardrobeSkin("Dragon 2D Pixel Art v1.2/Sprites/with_outline/IDLE.png") &&
-                        preview.sprite != null && AssetDatabase.GetAssetPath(preview.sprite).Contains("Dragon 2D Pixel Art"),
-                        "Frost Dragon uses its own sliced idle-frame preview");
-                    Require(ClickWardrobeButton("Equip Skin"), "Frost Dragon can be bought and equipped from Wardrobe");
-                    equipped = _SaveSystem.ReloadFromDisk();
-                    coinsAfterWardrobe = afterWarrior - PlayerSkinCatalog.Get("dragon").Price;
-                    Require(equipped.coin == coinsAfterWardrobe && equipped.equippedSkinId == "dragon" &&
-                        equipped.ownedSkinIds.Contains("dragon"), "Frost Dragon purchase, equip and ownership persist");
-                    Require(!ClickWardrobeButton("Equip Skin"), "Equipped Dragon cannot charge again");
+                    var preview = GameObject.Find("Main Character Preview")?.GetComponent<Image>();
+                    Require(preview != null && preview.sprite != null &&
+                        AssetDatabase.GetAssetPath(preview.sprite).EndsWith("Main_Character.png", StringComparison.Ordinal),
+                        "Profile shows the actual MainCharacter art");
+                    Require(GameObject.Find("Next Skin") == null && GameObject.Find("Previous Skin") == null &&
+                        GameObject.Find("Equip Skin") == null,
+                        "The fixed hero profile has no alternate-skin or purchase controls");
+                    _SaveData profile = _SaveSystem.ReloadFromDisk();
+                    Require(profile.coin == WardrobeBudget && profile.equippedSkinId == "dragon" &&
+                        profile.ownedSkinIds.Contains("dragon"),
+                        "Opening the profile leaves wallet and legacy save data untouched");
+                    coinsAfterWardrobe = profile.coin;
                     Require(ClickWardrobeButton("Back to Lobby"), "Wardrobe Back is available");
                     step++;
                     break;
@@ -968,12 +992,13 @@ internal static class CampaignPlayModeQA
                     if (player == null) return;
                     var animator = player.GetComponentInChildren<Animator>();
                     var sprite = player.GetComponentInChildren<SpriteRenderer>();
-                    Require(animator != null && animator.runtimeAnimatorController is AnimatorOverrideController &&
-                        animator.runtimeAnimatorController.name == "Dragon", "Battle equips the Frost Dragon controller");
+                    Require(animator != null && animator.runtimeAnimatorController != null &&
+                        animator.runtimeAnimatorController.name == "MainCharacter" &&
+                        !(animator.runtimeAnimatorController is AnimatorOverrideController),
+                        "Battle always uses the original MainCharacter animation controller");
                     if (sprite == null || sprite.sprite == null ||
-                        !AssetDatabase.GetAssetPath(sprite.sprite).Contains("Dragon 2D Pixel Art")) return;
-                    warriorRenderer = sprite;
-                    Debug.Log("[LUNA Campaign QA] Passed Warrior and Frost Dragon previews, saved purchases, equipped Dragon controller and Battle sprite.");
+                        !AssetDatabase.GetAssetPath(sprite.sprite).EndsWith("Main_Character.png", StringComparison.Ordinal)) return;
+                    Debug.Log("[LUNA Campaign QA] Passed fixed MainCharacter profile, ignored legacy skin save and original Battle sprite/controller.");
                     step = 0;
                     break;
             }
@@ -1032,22 +1057,6 @@ internal static class CampaignPlayModeQA
         if (button == null || !button.IsInteractable()) return false;
         button.onClick.Invoke();
         return true;
-    }
-
-    private static bool SelectWardrobeSkin(string assetPathPart)
-    {
-        var preview = GameObject.Find("Skin Preview")?.GetComponent<Image>();
-        if (preview == null) return false;
-        int count = PlayerSkinCatalog.Skins.Count;
-        for (int i = 0; i < count; i++)
-        {
-            if (preview.sprite != null && AssetDatabase.GetAssetPath(preview.sprite)
-                    .IndexOf(assetPathPart, StringComparison.OrdinalIgnoreCase) >= 0)
-                return true;
-            if (!ClickWardrobeButton("Next Skin")) return false;
-        }
-        return preview.sprite != null && AssetDatabase.GetAssetPath(preview.sprite)
-            .IndexOf(assetPathPart, StringComparison.OrdinalIgnoreCase) >= 0;
     }
 
     private static void CheckGachaGallery(int expected)
@@ -1400,9 +1409,14 @@ internal static class BattlePausePlayModeQA
                             typeof(EnemyAttack).GetField("selectedSkill", BindingFlags.Instance | BindingFlags.NonPublic)
                                 .SetValue(enemy, breath);
 
+                        ArenaEffects.ShowEnemyIntent(enemy, useSkill ? breath : null, !useSkill);
+                        string iceTelegraphText = ArenaEffects.EnemyIntentPreviewText;
+                        string expectedIceIntent = useSkill ? "FREEZE BREATH" : "ICE STRIKE";
+                        Check(iceTelegraphText != null &&
+                            iceTelegraphText.IndexOf(expectedIceIntent, StringComparison.OrdinalIgnoreCase) >= 0,
+                            $"{Arenas[arena]} intent preview '{iceTelegraphText}' matches {expectedIceIntent} before the hit");
                         iceHpBefore = UnityEngine.Object.FindFirstObjectByType<CardEffectManager>().GetPlayerHP();
                         UnityEngine.Object.FindFirstObjectByType<EndButton>().EndTurn();
-                        Check(GameObject.Find("Ice Enemy Telegraph") != null, "Enemy announces the move before the hit");
                         Check(UnityEngine.Object.FindFirstObjectByType<CardEffectManager>().GetPlayerHP() == iceHpBefore,
                             "Enemy warning precedes damage");
                         sawIceTrail = false;
@@ -1438,14 +1452,15 @@ internal static class BattlePausePlayModeQA
                     var cannonIntent = UnityEngine.Object.FindFirstObjectByType<EnemyIntentManager>();
                     typeof(EnemyIntentManager).GetField("preparedIsAttack", BindingFlags.Instance | BindingFlags.NonPublic)
                         .SetValue(cannonIntent, false);
+                    ArenaEffects.ShowEnemyIntent(mecha, null, false);
+                    string cannonTelegraphText = ArenaEffects.EnemyIntentPreviewText;
+                    Check(cannonTelegraphText != null &&
+                        cannonTelegraphText.IndexOf(mecha.AlternateActionName, StringComparison.OrdinalIgnoreCase) >= 0,
+                        "Mecha Frost announces its cannon attack before the hit");
                     iceHpBefore = UnityEngine.Object.FindFirstObjectByType<CardEffectManager>().GetPlayerHP();
                     UnityEngine.Object.FindFirstObjectByType<EndButton>().EndTurn();
-                    GameObject cannonTelegraph = GameObject.Find("Ice Enemy Telegraph");
-                    string cannonTelegraphText = cannonTelegraph != null
-                        ? cannonTelegraph.GetComponent<TMP_Text>()?.text
-                        : null;
-                    Check(cannonTelegraphText == mecha.AlternateActionName,
-                        "Mecha Frost announces its cannon attack");
+                    Check(UnityEngine.Object.FindFirstObjectByType<CardEffectManager>().GetPlayerHP() == iceHpBefore,
+                        "Mecha Frost warning precedes damage");
                     sawIceTrail = false;
                     step = 17;
                     break;

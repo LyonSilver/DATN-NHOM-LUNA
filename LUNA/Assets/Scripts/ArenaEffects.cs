@@ -33,7 +33,7 @@ public sealed class ArenaEffects : MonoBehaviour
     private float intensity = 1f;
     private float targetIntensity = 1f;
     private bool awakened;
-    private Transform intentTarget;
+    private SpriteRenderer intentActor;
     private TextMeshPro intentLabel;
     private SpriteRenderer intentBackdrop;
     private Color intentColor;
@@ -85,6 +85,18 @@ public sealed class ArenaEffects : MonoBehaviour
             return arena != null && arena.intentLabel != null &&
                    arena.intentLabel.gameObject.activeInHierarchy &&
                    !string.IsNullOrWhiteSpace(arena.intentLabel.text);
+        }
+    }
+
+    public static string EnemyIntentPreviewText
+    {
+        get
+        {
+            var arena = FindFirstObjectByType<ArenaEffects>();
+            return arena != null && arena.intentLabel != null &&
+                   arena.intentLabel.gameObject.activeInHierarchy
+                ? arena.intentLabel.text
+                : string.Empty;
         }
     }
 
@@ -140,7 +152,7 @@ public sealed class ArenaEffects : MonoBehaviour
         }
 
         arena.ClearIntentCue();
-        arena.intentTarget = sprite.transform;
+        arena.intentActor = sprite;
 
         string title;
         string detail;
@@ -225,7 +237,7 @@ public sealed class ArenaEffects : MonoBehaviour
 
     private void ClearIntentCue()
     {
-        intentTarget = null;
+        intentActor = null;
         intentLabel = null;
         intentBackdrop = null;
         if (intentCue != null)
@@ -241,7 +253,10 @@ public sealed class ArenaEffects : MonoBehaviour
 
         Vector3 position = actor.bounds.center + Vector3.up * (actor.bounds.extents.y + 0.92f);
         Vector3 viewport = arenaCamera.WorldToViewportPoint(position);
-        viewport.x = Mathf.Clamp(viewport.x, 0.24f, 0.76f);
+        // Place the intent in the upper corner opposite the round HUD. Keeping
+        // the banner away from the center prevents it colliding with ROUND/PHASE
+        // labels while the enemy can still be tracked directly below it.
+        viewport.x = viewport.x >= 0.5f ? 0.73f : 0.27f;
         // Keep action text in the upper playfield so large bosses cannot hide
         // behind it; this band stays below the round/phase HUD.
         viewport.y = Mathf.Clamp(viewport.y, 0.72f, 0.79f);
@@ -500,19 +515,15 @@ public sealed class ArenaEffects : MonoBehaviour
     private void LateUpdate()
     {
         if (arenaCamera == null) return;
-        if (intentTarget != null && intentBackdrop != null)
+        if (intentActor != null && intentBackdrop != null)
         {
-            var actor = ActorSprite(intentTarget);
-            if (actor != null)
-            {
-                UpdateIntentPosition(actor);
-                float pulse = 1f + Mathf.Sin(Time.unscaledTime * 4f) * 0.025f;
-                intentBackdrop.transform.localScale = new Vector3(1.4f * pulse, 1.04f * pulse, 1f);
-                if (intentLabel != null)
-                    intentLabel.color = Color.Lerp(intentColor, Color.white, 0.08f + Mathf.PingPong(Time.unscaledTime * 0.8f, 0.12f));
-            }
-            else ClearIntentCue();
+            UpdateIntentPosition(intentActor);
+            float pulse = 1f + Mathf.Sin(Time.unscaledTime * 4f) * 0.025f;
+            intentBackdrop.transform.localScale = new Vector3(1.4f * pulse, 1.04f * pulse, 1f);
+            if (intentLabel != null)
+                intentLabel.color = Color.Lerp(intentColor, Color.white, 0.08f + Mathf.PingPong(Time.unscaledTime * 0.8f, 0.12f));
         }
+        else if (intentBackdrop != null) ClearIntentCue();
         float delta = Mathf.Min(Time.deltaTime, 0.05f);
         intensity = Mathf.MoveTowards(intensity, targetIntensity, delta * 0.8f);
         age += delta;

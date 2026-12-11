@@ -156,6 +156,7 @@ MonoBehaviour:
   skills:
   - {fileID: 7983564951707704319}
   skillChance: 70
+  ranged: 1
 --- !u!114 &7983564951707704319
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -170,7 +171,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ArrowRainSkill
   intentIcon: {fileID: 1663199392, guid: 45db5eb4f5d908e45adc8c08c22fb310, type: 3}
   skillTrigger: Skill
-  dashToPlayer: 1
+  dashToPlayer: 0
   animationDuration: 1
   hitCount: 5
   damagePerHit: 3

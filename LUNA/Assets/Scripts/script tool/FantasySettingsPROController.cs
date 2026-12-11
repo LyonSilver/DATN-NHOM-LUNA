@@ -7,20 +7,21 @@ public class FantasySettingsPROController : MonoBehaviour
     public FantasySettingsManager settings;
     public GameObject audioPage, graphicsPage, settingsPanel;
     public Button save, apply, reset, graphics;
-    public Button audio;
+    public Button audioTabButton;
     public Button music, fullscreen, back, close;
     public TMP_Text musicState;
     bool musicEnabled = true;
 
     void Start()
     {
-        audio = FindButton("Audio") ?? audio;
+        if (audioTabButton == null)
+            audioTabButton = FindButton("Audio");
         graphics = FindButton("Graphics") ?? graphics;
         if (save) save.onClick.AddListener(() => settings.SaveSettings());
         if (apply) apply.onClick.AddListener(() => { settings.SaveSettings(); ShowAudio(); });
         if (reset) reset.onClick.AddListener(ResetSettings);
         if (graphics) graphics.onClick.AddListener(ShowGraphics);
-        if (audio) audio.onClick.AddListener(ShowAudio);
+        if (audioTabButton) audioTabButton.onClick.AddListener(ShowAudio);
         if (music) music.onClick.AddListener(ToggleMusic);
         if (fullscreen) fullscreen.onClick.AddListener(() => { if (settings.fullscreenToggle) settings.fullscreenToggle.isOn = !settings.fullscreenToggle.isOn; });
         if (back) back.onClick.AddListener(() => settings.Back());

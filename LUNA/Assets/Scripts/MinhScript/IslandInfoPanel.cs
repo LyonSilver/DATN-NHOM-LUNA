@@ -27,6 +27,7 @@ public class IslandInfoPanel : MonoBehaviour
     private Vector3 morphTarget;
 
     private float progress;
+    private bool isMorphing;
 
     private void Awake()
     {
@@ -43,12 +44,14 @@ public class IslandInfoPanel : MonoBehaviour
         if (contentGroup != null)
             contentGroup.alpha = 0f;
 
+        panelRect.localPosition = Vector3.zero;
         panelRect.localScale = new Vector3(0.08f, 0.65f, 1f);
     }
 
     public void Show(IslandHoverEffect island)
     {
         currentIsland = island;
+        isMorphing = true;
 
         titleText.text = island.islandTitle;
         descriptionText.text = island.description;
@@ -77,10 +80,14 @@ public class IslandInfoPanel : MonoBehaviour
             return;
 
         currentIsland = null;
+        isMorphing = true;
     }
 
     private void Update()
     {
+        if (!isMorphing)
+            return;
+
         float target = currentIsland != null ? 1f : 0f;
 
         progress = Mathf.MoveTowards(
@@ -114,6 +121,8 @@ public class IslandInfoPanel : MonoBehaviour
             contentGroup.alpha =
                 Mathf.InverseLerp(0.55f, 0.95f, t);
         }
+
+        isMorphing = !Mathf.Approximately(progress, target);
     }
 
     private Vector3 CalculatePanelPosition(

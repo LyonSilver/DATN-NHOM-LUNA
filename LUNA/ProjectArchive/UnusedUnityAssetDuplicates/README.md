@@ -1,0 +1,7 @@
+# Archived duplicate Unity assets
+These files were moved out of `Assets` (not deleted) after checking serialized GUID and filename references across project code and assets. Their `.meta` files are kept beside them so they can be restored with the same GUID. Restore by moving each asset and matching `.meta` back to its original path listed below. The matching Background PNG is intentionally retained because `Assets/Scenes/AUTOSAVE.unity` references it.
+- Original: `Assets/AssetGame/UI/UI ( Nguyen )/Video/Pixel_art_game_intro_sequence_20261009170328.mp4`; SHA256: `A62CD4E7A141A8870EDE610B6FD245501F00FB1CC203828C2493A6ECDE4DE9FD`; archived as `ProjectArchive/UnusedUnityAssetDuplicates/UI_Nguyen_Video_intro.mp4` plus `UI_Nguyen_Video_intro.mp4.meta`.
+- Original: `Assets/AssetGame/video_menu/Pixel_art_game_intro_sequence_20261009170328.mp4`; SHA256: `A62CD4E7A141A8870EDE610B6FD245501F00FB1CC203828C2493A6ECDE4DE9FD`; archived as `ProjectArchive/UnusedUnityAssetDuplicates/video_menu_intro.mp4` plus `video_menu_intro.mp4.meta`.
+- Original: `Assets/AssetGame/UI/Gemini_Generated_Image_w4plqww4plqww4pl.png`; SHA256: `DB425019C7CAED6BD55FCF4D65336571AA34C7609F4963016E2FBD88A6BD6BB9`; archived as `ProjectArchive/UnusedUnityAssetDuplicates/UI_generated_duplicate.png` plus `UI_generated_duplicate.png.meta`.
+
+The two archived intro videos have matching SHA256: `True` (`A62CD4E7A141A8870EDE610B6FD245501F00FB1CC203828C2493A6ECDE4DE9FD`). The PNG archive is the unreferenced copy; the Background copy stays in Assets.

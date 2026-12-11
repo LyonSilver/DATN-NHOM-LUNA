@@ -13,12 +13,11 @@ public class EnemyHPBar : MonoBehaviour
     [SerializeField] private Image hpImage;
     [SerializeField] private TMP_Text healthReadout;
     private int shield;
-    private TMP_Text statusReadout;
 
     public void SetStatusReadout(string value)
     {
         if (hpImage != null)
-            BattleHealthReadout.UpdateStatus(hpImage, ref statusReadout, value, 48f);
+            BattleStatusReadoutRow.Set(hpImage, value, 48f);
     }
 
     [Header("HP Sprites")]

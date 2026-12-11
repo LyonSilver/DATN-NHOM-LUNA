@@ -103,8 +103,14 @@ public class BattleTurnUIController : MonoBehaviour
         if (group == null)
             return;
 
-        group.alpha = visible ? 1f : 0f;
-        group.interactable = interactable;
-        group.blocksRaycasts = interactable;
+        float alpha = visible ? 1f : 0f;
+        if (!Mathf.Approximately(group.alpha, alpha))
+            group.alpha = alpha;
+
+        if (group.interactable != interactable)
+            group.interactable = interactable;
+
+        if (group.blocksRaycasts != interactable)
+            group.blocksRaycasts = interactable;
     }
 }

@@ -33,15 +33,21 @@ public class IslandDistanceEffect : MonoBehaviour
 
     private readonly Dictionary<SpriteRenderer, Color>
         originalColors = new();
+    private SpriteRenderer[][] cachedIslandRenderers;
 
     private void Awake()
     {
-        foreach (var entry in islands)
+        if (islands == null)
+            return;
+
+        cachedIslandRenderers = new SpriteRenderer[islands.Length][];
+        for (int islandIndex = 0; islandIndex < islands.Length; islandIndex++)
         {
+            var entry = islands[islandIndex];
             if (entry.island == null) continue;
 
-            var renderers = entry.island
-                .GetComponentsInChildren<SpriteRenderer>(true);
+            var renderers = entry.island.GetComponentsInChildren<SpriteRenderer>(true);
+            cachedIslandRenderers[islandIndex] = renderers;
 
             foreach (var sr in renderers)
             {
@@ -53,14 +59,17 @@ public class IslandDistanceEffect : MonoBehaviour
 
     private void Update()
     {
-        foreach (var entry in islands)
+        if (islands == null || cachedIslandRenderers == null)
+            return;
+
+        for (int islandIndex = 0; islandIndex < islands.Length; islandIndex++)
         {
+            var entry = islands[islandIndex];
             if (entry.island == null) continue;
 
             float distance = entry.distance;
-
-            var renderers = entry.island
-                .GetComponentsInChildren<SpriteRenderer>(true);
+            SpriteRenderer[] renderers = cachedIslandRenderers[islandIndex];
+            if (renderers == null) continue;
 
             foreach (var sr in renderers)
             {

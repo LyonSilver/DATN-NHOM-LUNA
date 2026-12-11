@@ -56,7 +56,6 @@ internal static class QuestLog
 {
     internal const string MapScene = "SelectMap1(n)";
     internal const string ShopScene = "shop";
-    internal const string WardrobeScene = "Wardrobe";
     internal const string GachaScene = "Gacha";
 
     public static List<Quest> Campaign(IReadOnlyList<StageData> stages)
@@ -96,9 +95,9 @@ internal static class QuestLog
             save => save.battlesWon, MapScene, "Open map"),
         new Quest("side_twelve_stars", "Road of Stars", "Earn twelve stars across the islands. Only your best result per island counts.", 12, 160, 3,
             save => save.stages.Sum(stage => Math.Clamp(stage.bestStars, 0, 3)), MapScene, "Open map"),
-        new Quest("side_wardrobe", "A New Look", "Unlock one additional skin in the Wardrobe.", 1, 60, 0,
-            save => save.ownedSkinIds?.Count(id => !string.IsNullOrEmpty(id) && id != PlayerSkinCatalog.DefaultId) ?? 0,
-            WardrobeScene, "Open wardrobe"),
+        new Quest("side_ice_expedition", "Frozen Frontier", "Clear all three islands in the Ice region.", 3, 60, 0,
+            save => new[] { "stage_04", "stage_05", "stage_06" }.Count(id => save.Get(id).cleared),
+            MapScene, "Open ice map"),
         new Quest("side_level_five", "On the Rise", "Reach player level five by winning battles.", 5, 110, 2,
             save => save.playerLevel, MapScene, "Open map")
     };

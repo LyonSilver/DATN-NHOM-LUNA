@@ -349,10 +349,13 @@ public class EndButton : MonoBehaviour
             allowDash = true;
         }
 
-        bool useDash =
+        bool dashEligible =
             allowDash &&
             !actingEnemy.IsRanged &&
-            (cardEffects == null || !cardEffects.IsEnemyRooted) &&
+            (cardEffects == null || !cardEffects.IsEnemyRooted);
+
+        bool useDash =
+            dashEligible &&
             movement != null &&
             playerTarget != null;
 
@@ -386,12 +389,9 @@ public class EndButton : MonoBehaviour
                 "[ENEMY DASH] Đã hoàn thành Dash!"
             );
         }
-        else if (allowDash)
-        {
-            Debug.LogWarning(
-                "[ENEMY DASH] Thiếu Movement hoặc Player Target!"
-            );
-        }
+        // Dashing is an optional presentation feature. Some enemy prefabs use
+        // ranged attacks or have no dash rig; skip the dash when dependencies
+        // are absent instead of emitting a warning on every attack.
 
         // Kiểm tra lại sau khi di chuyển.
         if (!CanAct(actingEnemy))

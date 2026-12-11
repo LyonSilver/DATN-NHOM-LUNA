@@ -13,12 +13,11 @@ public class PlayerHPBar : MonoBehaviour
     [SerializeField] private Image hpImage;
     [SerializeField] private TMP_Text healthReadout;
     private int shield;
-    private TMP_Text statusReadout;
 
     public void SetStatusReadout(string value)
     {
         if (hpImage != null)
-            BattleHealthReadout.UpdateStatus(hpImage, ref statusReadout, value, 88f);
+            BattleStatusReadoutRow.Set(hpImage, value, 88f);
     }
 
     [Header("HP Sprites")]
@@ -116,40 +115,6 @@ public class PlayerHPBar : MonoBehaviour
 
 internal static class BattleHealthReadout
 {
-    public static void UpdateStatus(Image bar, ref TMP_Text label, string value, float verticalOffset)
-    {
-        if (label == null)
-        {
-            if (string.IsNullOrEmpty(value)) return;
-            var item = new GameObject("Status Readout", typeof(RectTransform), typeof(Image));
-            var rect = (RectTransform)item.transform;
-            rect.SetParent(bar.rectTransform, false);
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.right;
-            rect.pivot = new Vector2(0.5f, 1f);
-            rect.anchoredPosition = new Vector2(0f, -verticalOffset);
-            rect.sizeDelta = new Vector2(14f, 49f);
-            Image background = item.GetComponent<Image>();
-            background.color = new Color32(25, 18, 43, 230);
-            background.raycastTarget = false;
-            var text = new GameObject("Text", typeof(RectTransform));
-            var textRect = (RectTransform)text.transform;
-            textRect.SetParent(rect, false);
-            textRect.anchorMin = Vector2.zero;
-            textRect.anchorMax = Vector2.one;
-            textRect.offsetMin = new Vector2(4f, 0f);
-            textRect.offsetMax = new Vector2(-4f, 0f);
-            label = text.AddComponent<TextMeshProUGUI>();
-            label.alignment = TextAlignmentOptions.Center;
-            label.enableAutoSizing = true;
-            label.fontSizeMin = 12f;
-            label.fontSizeMax = 21f;
-            label.raycastTarget = false;
-        }
-        label.transform.parent.gameObject.SetActive(!string.IsNullOrEmpty(value));
-        label.text = value;
-    }
-
     public static void Update(Image bar, ref TMP_Text label, int current, int max, int shield)
     {
         if (label == null)

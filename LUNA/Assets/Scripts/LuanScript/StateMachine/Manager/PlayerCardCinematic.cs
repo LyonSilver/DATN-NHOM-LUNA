@@ -234,6 +234,7 @@
 
             // Đánh dấu Cinematic đang chạy.
             IsPlaying = true;
+            BattlePauseView.PlayCardSound(card.audioClip);
             ArenaEffects.Burst(player, ArenaEffects.ElementColor(card.element), charge: true);
 
             Debug.Log(

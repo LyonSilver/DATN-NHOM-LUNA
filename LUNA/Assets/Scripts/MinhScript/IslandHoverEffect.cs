@@ -76,12 +76,17 @@ public class IslandHoverEffect : MonoBehaviour,
     {
         if (cinematicLocked) return;
         float target = isHovering ? 1f : 0f;
+        float previousAmount = hoverAmount;
 
         hoverAmount = Mathf.MoveTowards(
             hoverAmount,
             target,
             animationSpeed * Time.unscaledDeltaTime
         );
+
+        // Keep the final fade frame, then avoid idle RectTransform/Outline writes.
+        if (!isHovering && previousAmount <= 0f && hoverAmount <= 0f)
+            return;
 
         float smooth = Mathf.SmoothStep(0f, 1f, hoverAmount);
 
