@@ -168,7 +168,7 @@ public class CardUI : MonoBehaviour
 
         if (shownTier != CardTier.None && visualLibrary != null)
         {
-            Sprite libraryArt = visualLibrary.GetArt(cardData.cardType, shownElement, shownTier);
+            Sprite libraryArt = visualLibrary.GetArt(cardData.cardType, shownTier);
             if (libraryArt != null) art = libraryArt;
         }
 
