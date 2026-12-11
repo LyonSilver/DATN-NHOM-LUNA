@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 2026-12-12 — Playtest fixes
+
+- Corrected Stun turn consumption and Earth Binding damage/attack flow; added campaign regression assertions for both.
+- Added in-settings SFX preview, shop click sound and button pulse feedback, persisted English/Vietnamese UI toggle for common actions, clearer bilingual combat status tooltips and HP labels, profile name validation, card frame element tinting, and a main-menu account sign-out button, shown only while signed in.
+- Unity compile, playable-build validation, Campaign QA, and six-arena Pause QA passed. New Windows x64 Development QA build: `Builds/Windows-QA/20261211-172957-814/LUNA.exe`.
+
 ## 2026-12-11 — Windows QA build
 
 - Xuất Windows x64 Development QA build sau khi validator playable build pass. Build report thành công; `Builds/Windows-QA/20261211-021450-088/LUNA.exe` và thư mục dữ liệu Unity đã được tạo. Chưa xác nhận Release build hoặc chạy EXE.
@@ -181,3 +187,15 @@
 - `LunaBuildValidation` now checks the 20 official CardData assets more deeply: complete five-element distribution, authored content, usable artwork, assigned VFX, mana range, effect-specific fields, shield VFX lifetime/target, and Metal one-use rules.
 - Open Unity 6.3 Editor validator passed after refresh. Console 0 warnings / 0 errors. No EXE build.
 - Card catalog checks now also reject unsupported legacy combat effects and incomplete positive duration/damage/heal values. Unity validator passed; isolated Campaign QA completed and returned to Lobby with 0 warnings/0 errors. No EXE build.
+
+## 2026-12-12 — Account sign-out correction
+
+- Replaced the previously added Exit Game menu action with a conditional account SIGN OUT button. New QA build: `Builds/Windows-QA/20261211-172957-814/LUNA.exe`.
+- Final output refreshed after the signed-in button visibility initialization: `Builds/Windows-QA/20261211-172957-814/LUNA.exe`.
+
+## 2026-12-12 — Settings UI cleanup
+
+- Replaced the confusing Apply action with one `SIGN OUT` control and kept a single `SAVE ALL` plus `RESET SETTINGS`.
+- Restyled the three actions with a consistent fantasy frame and readable bilingual text. Replaced the audio-only heading with a general Settings header.
+- Sign Out saves settings and the local profile before returning to `MENU_GAME`; it is disabled for Guest sessions. Reset still applies and persists the default values.
+- Current `Assembly-CSharp.csproj` compile succeeded with 0 errors (one existing `CS0649` warning in `RoundManager`); Unity Tundra also passed for the core Settings changes. Manual Play Mode layout and account sign-out interaction still need a fresh Unity session review.

@@ -278,6 +278,8 @@ internal static class CampaignPlayModeQA
                     turnEnd.EndTurn();
                     Require(turnEnd.IsResolvingTurn && cards.battleStateMachine.IsEnemyTurn(),
                         "Combined Freeze and Stun enter the real end-turn sequence");
+                    Require(cleanseStatuses.HasStun && cleanseStatuses.HasFreeze,
+                        "Stun/Freeze duration remains until the actual skipped player turn, not when End Turn is pressed");
                     step = 66;
                     break;
                 case 66:
@@ -365,13 +367,19 @@ internal static class CampaignPlayModeQA
                         "Mephiles physical guard does not block a magical hit");
                     Debug.Log("[LUNA Campaign QA] Passed Freeze, Stun Cleanse, Purification, DoT/Shield, Time Stop, Immunity, Mephiles Guard, Immortality, Revive and Regeneration status checks.");
 
+                    var earthBinding = AssetDatabase.LoadAssetAtPath<CardData>(
+                        "Assets/ScriptableObjects/Generated/CardData_earth_binding.asset");
                     var earthCurse = AssetDatabase.LoadAssetAtPath<CardData>(
                         "Assets/ScriptableObjects/Generated/CardData_earth_curse.asset");
                     var flameSlash = AssetDatabase.LoadAssetAtPath<CardData>(
                         "Assets/ScriptableObjects/Generated/CardData_fire_flame_slash.asset");
                     var enemyBar = UnityEngine.Object.FindFirstObjectByType<EnemyHPBar>();
-                    Require(earthCurse != null && flameSlash != null && enemyBar != null,
+                    Require(earthBinding != null && earthBinding.baseDamage > 0 && earthCurse != null && flameSlash != null && enemyBar != null,
                         "Earth Curse, follow-up attack and enemy status HUD are available");
+                    int enemyHpBeforeBinding = statusEffectsAfterTurn.GetEnemyHP();
+                    statusEffectsAfterTurn.ExecuteCardEffect(earthBinding);
+                    Require(statusEffectsAfterTurn.GetEnemyHP() == enemyHpBeforeBinding - earthBinding.baseDamage,
+                        "Earth Binding deals authored damage when its control effect resolves");
                     int enemyHpBeforeCurse = statusEffectsAfterTurn.GetEnemyHP();
                     statusEffectsAfterTurn.ApplyEnemyShield(20);
                     statusEffectsAfterTurn.ExecuteCardEffect(earthCurse);

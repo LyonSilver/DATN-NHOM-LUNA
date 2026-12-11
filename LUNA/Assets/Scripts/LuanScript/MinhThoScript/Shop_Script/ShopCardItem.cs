@@ -103,6 +103,7 @@ public class ShopCardItem : MonoBehaviour
     {
         if (shop != null && Card != null)
         {
+            shop.PlayInteractionFeedback(buyButton != null ? buyButton.transform : transform);
             shop.OnBuyRequested(Card);
         }
     }

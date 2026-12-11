@@ -184,8 +184,9 @@ public class EndButton : MonoBehaviour
     {
         if (playerStatusController != null)
         {
-            if (playerStatusController.HasStun && !playerStatusController.HasFreeze)
-                playerStatusController.ConsumeSkippedTurn();
+            // Stun/Freeze is consumed only after the enemy action, when the
+            // following player turn is actually skipped. Consuming Stun here
+            // silently cleared self-applied stun when the player pressed End Turn.
             playerStatusController.ProcessTurnEndEffects();
 
             if (playerStatusController.IsPlayerDefeated)

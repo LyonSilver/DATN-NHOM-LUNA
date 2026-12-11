@@ -559,13 +559,20 @@ public class CardEffectManager : MonoBehaviour
         if (!CanDamageEnemy())
             return;
 
+        // The card is an attack/control hybrid: its hit must resolve even when
+        // the target cannot be pulled (ranged targets and bosses included).
+        if (card.baseDamage > 0)
+            DealEnemyDamage(card.baseDamage);
+        if (!CanDamageEnemy())
+            return;
+
         EnemyAttack attack = currentEnemyHealth.GetComponentInParent<EnemyAttack>();
         if (attack == null)
             attack = currentEnemyHealth.GetComponentInChildren<EnemyAttack>(true);
 
         if (attack == null || attack.IsRanged)
         {
-            Debug.Log("Earth Binding không tác dụng lên Enemy đánh xa.", attack);
+            Debug.Log("Earth Binding gây sát thương nhưng không thể kéo Enemy đánh xa.", attack);
             return;
         }
 

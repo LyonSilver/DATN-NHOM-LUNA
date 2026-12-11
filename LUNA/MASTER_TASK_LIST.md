@@ -54,3 +54,16 @@ Quest Journal hiện có 6 nhiệm vụ chính theo sáu đảo và 7 nhiệm v�
 - [ ] Audio rút bài: đã tích hợp 3 clip lật sách Kenney vào `DeckManager.DrawCard()` với âm lượng SFX thấp và tránh lặp clip liền nhau. Unity import/compile thành công; Campaign QA chạy qua luồng rút bài ở LV1 và hoàn tất về Lobby, Console 0 error/0 warning. Campaign QA chạy qua draw và Flame Slash cinematic sau khi tích hợp audio. Cần xác nhận nghe trực tiếp, slider SFX trong trận và bổ sung âm thanh phù hợp cho các nhóm kỹ năng còn lại.
 - [x] Mở rộng `Validate Playable Build` để bắt lỗi catalog thẻ: đủ 20 asset/thẻ ID chính thức, 4 thẻ mỗi hệ, nội dung, cost Mana, artwork/VFX, dữ liệu theo effect, shield lifetime/target và Metal one-use. Đã chạy trực tiếp trong Unity 6.3; validator pass, Console 0 warning/0 error, không build EXE.
 - [x] Card catalog validator rejects legacy unsupported effects and missing positive effect duration/damage/healing data. Validator and post-change Campaign QA pass in Unity; Console 0 warnings/0 errors; no EXE build.
+- [x] Settings action row reduced to one Save All, one Sign Out and the retained Reset; generalized the header and localized action/settings labels. Sign Out saves local profile and returns to the menu. Current `Assembly-CSharp.csproj` compile passed with 0 errors.
+- [ ] Open SettingsScene in a fresh Play Mode, visually inspect Audio/Graphics layout and verify Save/Reset/Sign Out with both English and Vietnamese. Previous in-session click attempts timed out; the older localization exception is recorded in that Play session's Console.
+
+## Windows playtest regression pass — 2026-12-12
+
+- [x] Fix Stun consumption timing and cover with a Campaign QA assertion.
+- [x] Make Earth Binding deal 12 HP damage, run attack animation, then pull/root melee enemies; cover authored damage in Campaign QA.
+- [x] Add live SFX slider preview, Shop click SFX/punch feedback, name validation/display limit, HP/status clarity, card-frame element tint, and main-menu sign-out.
+- [x] Add a saved English/Vietnamese toggle and shared action-label map; remaining game-authored descriptions and long-form copy still need a full localization content pass.
+- [x] Validate playable build; Campaign QA and Pause QA passed all six arenas; export updated Windows x64 Development QA build.
+- [ ] Manually listen to SFX preview/shop audio, visually review both language layouts at multiple resolutions, and exercise menu Exit in the standalone build.
+
+- [x] Clarify menu exit: add signed-in-only account SIGN OUT action, remove mistaken Exit Game control. Unity compile/build pass; standalone account-state interaction remains for visual/manual confirmation.

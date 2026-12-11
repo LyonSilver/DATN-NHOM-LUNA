@@ -1,3 +1,10 @@
+## 2026-12-12 — QA fixes from Windows playtest
+
+- Fixed Stun turn duration: End Turn no longer consumes a pending Stun before the next player-turn skip; consumption remains in the actual skipped-turn transition. Added a Campaign QA assertion for Stun/Freeze persistence through End Turn and recovery.
+- Fixed Earth Binding: it is now classified as an attack/control card, plays the authored attack animation, deals 12 damage, and then applies its melee pull/Root. Ranged enemies still take the hit but are not pulled. Updated the generated CardData and added a Campaign QA damage assertion.
+- Added live SFX preview when adjusting the SFX slider. Shop interactions now play the licensed Kenney UI clip and animate a short button punch. Added a localized language toggle to Settings, English/Vietnamese shared action labels, and bilingual combat status descriptions; HP readouts now explicitly label HP.
+- Profile names now accept 1–16 letters/digits/spaces/underscore/hyphen; long legacy names are safely shortened in the profile display. Card outer frames join element tinting. Replaced the mistaken Exit Game action with a main-menu account sign-out button, shown only for signed-in players.
+- Unity 6.3 Tundra compilation succeeded, playable-build validator passed, Campaign QA completed with the new Stun and Earth Binding assertions, and Pause QA passed all six arenas. Windows x64 Development QA build succeeded at `Builds/Windows-QA/20261211-172957-814/LUNA.exe` (build report: 856,704,870 bytes including data). No manual listen-through, language-toggle visual review, or Release build was performed.
 ## 2026-12-11 — Windows QA build
 
 - Theo yêu cầu mới nhất “build game ra”, chạy `Chaos Card > Game Completion > Build Windows QA` trong Unity 6.3. Trước đó `Validate Playable Build` pass; build x64 Development hoàn tất, Editor.log ghi `Build Finished, Result: Success` và `[LUNA] Windows QA build succeeded`.
@@ -196,6 +203,14 @@
 - Rà Update/LateUpdate tiếp theo thấy `IslandInfoPanel.Update()` luôn nội suy và ghi position/scale/alpha dù bảng đã mở/đóng xong. Đã giới hạn Update vào thời gian morph; set vị trí đóng về zero để giữ hành vi ban đầu vốn tự ghi zero từ frame đầu. Unity 6.3 Tundra compile ExitCode 0, Mono reload thành công; chưa benchmark delta hoặc re-test animation tương tác.
 - Tối ưu map idle tiếp: `IslandHoverEffect` dừng cập nhật transform/outline khi hover đã về 0 nhưng vẫn giữ nhịp glow trong lúc hover và ghi chính xác frame fade cuối; `IslandHover` dừng scale/color writes khi hoverAmount ổn định, vẫn kiểm tra chuột mỗi frame. Unity Tundra compile và Mono reload pass; không benchmark hoặc chạy Play Mode hover test.
 
+## 2026-12-12 — Settings UI cleanup
+
+- Đơn giản hóa hàng hành động cuối trang thành đúng ba nút có nhãn rõ: `SAVE ALL`, `SIGN OUT`, `RESET SETTINGS`; bỏ chức năng Apply trùng lặp. Ba nút dùng cùng một nền fantasy không chữ, nhãn TMP tự co và dịch theo ngôn ngữ.
+- Save All lưu toàn bộ tùy chọn Audio/Graphics. Reset vẫn đặt mặc định và lưu ngay. Sign Out lưu setting, gọi `LocalPlayerAccount.SignOut()` để ghi hồ sơ trước khi đổi tài khoản, rồi quay về `MENU_GAME`; nút tự khóa khi đang chơi Guest.
+- Đổi bảng tiêu đề sang khung chung `SETTINGS`, sửa ngôn ngữ toggle tạo vào Canvas nếu thiếu parent, bổ sung bản dịch các nhãn cài đặt.
+- Đã loại khóa `SIGN OUT` trùng trong localization sau khi Console báo exception khởi tạo; kiểm tra lại toàn bộ key đều duy nhất. `Assembly-CSharp.csproj` biên dịch mã nguồn hiện tại thành công, 0 lỗi và một cảnh báo `CS0649` có sẵn ở `RoundManager.rewardRollForEditorQa`. Unity Tundra compile trước đó cũng kết thúc `ExitCode: 0` cho thay đổi Settings cốt lõi.
+- Chưa xác nhận trực tiếp bố cục Settings/luồng click trong Play Mode vì thao tác CUA lên Unity bị timeout; dòng duplicate-key còn hiện là entry lịch sử trong Console. Cần kiểm tra lại ở phiên Play mới.
+
 ## 2026-12-11 — Combat status HUD và Break
 
 - Thay status strip chữ nhỏ dưới HP bằng hàng badge màu có icon sprite theo nhóm trạng thái, nhãn/bộ đếm và tooltip giải thích từng hiệu ứng. Icon lấy từ sprite sheet UI sẵn có qua `StatusBadgeIconCatalog` trong Resources. Gắn riêng theo HP bar của Player và Enemy, tạo badge theo state thật từ CardEffectManager/PlayerStatusController; không nhân bản trạng thái gameplay.
@@ -219,3 +234,10 @@
 - Full card-by-card gameplay balance and cinematic review remain open.
 - Tightened card validation again to reject the legacy unsupported effect and require positive effect durations/values for status, regeneration, health reduction and multi-hit cards. Re-ran the Unity menu validator successfully after refresh.
 - Re-ran the isolated Campaign Play Mode QA after that change. It exercised LV3/ICE1 combat, LV1 reward/stars, difficulty scaling/map preview, Quest Journal, and economy replay; it automatically returned to Lobby/Edit Mode. Console: 0 warnings, 0 errors. No EXE build.
+
+## 2026-12-12 — Account sign-out correction
+
+- Corrected the playtest interpretation: the requested menu control is account sign-out, not application exit. Removed the added Exit Game button/method and added a top-right SIGN OUT control beside ACCOUNT. It appears only for a signed-in local account; clicking it signs out and returns to guest/menu state. The account dialog's existing Sign Out button remains available.
+- Unity Tundra compile succeeded and a refreshed Windows x64 Development QA build completed: `Builds/Windows-QA/20261211-172957-814/LUNA.exe` (856,704,914 bytes including data). Standalone sign-in/sign-out UI was not manually exercised in this pass.
+
+- Final account sign-out build output was refreshed to `Builds/Windows-QA/20261211-172957-814/LUNA.exe` after initializing the conditional button state at menu startup.

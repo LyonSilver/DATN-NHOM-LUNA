@@ -6,6 +6,7 @@ namespace ChaosMiniProfile
 {
     public class ChaosProfile : MonoBehaviour
     {
+        private const int MaxPlayerNameLength = 16;
         public Image avatar, frame, popupAvatar, popupFrame, expBar;
         public TMP_Text playerName, levelText, expText, details;
         public TMP_InputField nameInput;
@@ -31,7 +32,7 @@ namespace ChaosMiniProfile
                     save.playerName = LocalPlayerAccount.ActiveName ?? "Player";
                 _SaveSystem.Save();
             }
-            if (nameInput != null) nameInput.characterLimit = 24;
+            ConfigureNameInput();
             Close();
             Refresh();
         }
@@ -63,7 +64,22 @@ namespace ChaosMiniProfile
         {
             ShowPage(infoPage);
             Refresh();
+            ConfigureNameInput();
             if (nameInput != null) nameInput.SetTextWithoutNotify(_SaveSystem.Load().playerName ?? "Player");
+        }
+
+        private void ConfigureNameInput()
+        {
+            if (nameInput == null) return;
+            nameInput.characterLimit = MaxPlayerNameLength;
+            nameInput.onValidateInput = ValidateNameCharacter;
+        }
+
+        private static char ValidateNameCharacter(string current, int index, char added)
+        {
+            if (char.IsLetterOrDigit(added) || added == ' ' || added == '_' || added == '-')
+                return added;
+            return '\0';
         }
 
         public void ShowAvatars() => ShowPage(avatarPage);
@@ -79,7 +95,8 @@ namespace ChaosMiniProfile
         public void Rename()
         {
             string name = nameInput != null ? nameInput.text.Trim() : "";
-            if (name.Length == 0 || name.Length > 24) return;
+            while (name.Contains("  ")) name = name.Replace("  ", " ");
+            if (name.Length == 0 || name.Length > MaxPlayerNameLength) return;
             _SaveSystem.Load().playerName = name;
             SaveProfile();
         }
@@ -122,7 +139,14 @@ namespace ChaosMiniProfile
             if (playerName != null)
             {
                 playerName.richText = false;
-                playerName.text = save.playerName ?? "Player";
+                playerName.textWrappingMode = TextWrappingModes.NoWrap;
+                playerName.enableAutoSizing = true;
+                playerName.fontSizeMin = 14f;
+                playerName.fontSizeMax = playerName.fontSize;
+                string visibleName = save.playerName ?? "Player";
+                playerName.text = visibleName.Length <= MaxPlayerNameLength
+                    ? visibleName
+                    : visibleName.Substring(0, MaxPlayerNameLength);
             }
             if (levelText != null) levelText.text = $"Lv. {level}";
             if (expText != null) expText.text = $"{exp:N0} / {maxExp:N0} EXP";

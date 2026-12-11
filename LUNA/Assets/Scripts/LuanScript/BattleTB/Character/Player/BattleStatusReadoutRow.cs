@@ -276,20 +276,20 @@ internal sealed class BattleStatusReadoutRow : MonoBehaviour
     {
         switch (status)
         {
-            case "Poison": return "Deals damage over the remaining turns.";
-            case "Burn": return "Deals damage over the remaining turns.";
-            case "Stun": return "Prevents the affected unit from taking its next turn.";
-            case "Freeze": return "Freezes the affected unit and skips its next turn.";
-            case "Immune": return "Blocks new negative status effects while active.";
-            case "Regen": return "Restores health at the end of enemy actions.";
-            case "Immortal": return "Prevents fatal damage while this protection lasts.";
-            case "Guard": return "Blocks incoming physical hit(s).";
-            case "Revive": return "Triggers once when the player would be defeated.";
-            case "Root": return "Prevents movement while the enemy is rooted.";
-            case "Stopped": return "The enemy loses its next action.";
-            case "Skill Lock": return "The enemy cannot use its special skill.";
-            case "Break": return "Enemy shield is shattered; direct card damage increases by 25% while active.";
-            default: return "Active combat status.";
+            case "Poison": return "Deals damage over the remaining turns. / Gây sát thương vào cuối lượt.";
+            case "Burn": return "Deals damage over the remaining turns. / Gây sát thương vào cuối lượt.";
+            case "Stun": return "Skips the player's next turn. / Bỏ qua lượt kế tiếp của người chơi.";
+            case "Freeze": return "Freezes the affected unit and skips its next turn. / Đóng băng và bỏ qua lượt kế tiếp.";
+            case "Immune": return "Blocks new negative status effects while active. / Chặn hiệu ứng bất lợi mới khi còn hiệu lực.";
+            case "Regen": return "Restores health at the end of enemy actions. / Hồi máu sau hành động của địch.";
+            case "Immortal": return "Prevents fatal damage while this protection lasts. / Không thể bị hạ gục khi còn hiệu lực.";
+            case "Guard": return "Blocks incoming physical hit(s). / Chặn đòn đánh vật lý.";
+            case "Revive": return "Triggers once when the player would be defeated. / Hồi sinh một lần khi người chơi bị hạ.";
+            case "Root": return "Prevents movement while the enemy is rooted. / Trói chân, không cho địch lao tới.";
+            case "Stopped": return "The enemy loses its next action. / Địch mất hành động kế tiếp.";
+            case "Skill Lock": return "The enemy cannot use its special skill. / Địch không thể dùng kỹ năng đặc biệt.";
+            case "Break": return "Shield shattered; direct card damage +25%. / Phá khiên; sát thương thẻ trực tiếp +25%.";
+            default: return "Active combat status. / Trạng thái đang có hiệu lực.";
         }
     }
 

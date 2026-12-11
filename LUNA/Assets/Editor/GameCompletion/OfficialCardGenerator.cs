@@ -240,7 +240,7 @@ public static class OfficialCardGenerator
             D("wood_regeneration", "Regeneration", CardElement.Wood, 3, CardType.Heal, CardEffectType.Regeneration, CardTargetType.Self, 0, "Hồi 8% Max HP mỗi lượt trong 3 lượt.", healPercent: 0.08f, status: StatusEffectType.Regeneration, duration: 3),
             D("wood_immortality", "Immortality", CardElement.Wood, 4, CardType.Defense, CardEffectType.Immortality, CardTargetType.Self, 0, "Không thể giảm dưới 1 HP trong 1 lượt.", status: StatusEffectType.Immortality, duration: 1),
 
-            D("earth_binding", "Earth Binding", CardElement.Earth, 1, CardType.Effect, CardEffectType.EarthBinding, CardTargetType.SingleEnemy, 0, "Kéo và Root Enemy cận chiến trong 1 lượt.", status: StatusEffectType.Root, duration: 1),
+            D("earth_binding", "Earth Binding", CardElement.Earth, 1, CardType.Effect, CardEffectType.EarthBinding, CardTargetType.SingleEnemy, 12, "Gây 12 sát thương, kéo và Root kẻ địch cận chiến trong 1 lượt.", status: StatusEffectType.Root, duration: 1),
             D("earth_curse", "Earth Curse", CardElement.Earth, 2, CardType.Effect, CardEffectType.HealthReduction, CardTargetType.SingleEnemy, 0, "Giảm trực tiếp 18 HP, phá khiên và khiến Enemy nhận thêm 25% sát thương thẻ trong 1 lượt. Sát thương lên Boss vẫn bị giới hạn.", healthReduction: 18, status: StatusEffectType.Break, duration: 1),
             D("earth_rock_throw", "Rock Throw", CardElement.Earth, 3, CardType.Attack, CardEffectType.ProjectileDamage, CardTargetType.SingleEnemy, 26, "Ném đá, gây 26 sát thương khi trúng."),
             D("earth_stone_shield", "Stone Shield", CardElement.Earth, 4, CardType.Defense, CardEffectType.Shield, CardTargetType.Self, 0, "Tạo 35 Shield hấp thụ sát thương.", shield: 35),

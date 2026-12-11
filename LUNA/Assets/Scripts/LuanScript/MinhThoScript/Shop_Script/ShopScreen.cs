@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
@@ -72,6 +73,8 @@ public class ShopScreen : MonoBehaviour
     private bool? saleWasOpen;
     private float nextSaleRefresh;
     private bool started;
+    private AudioSource interactionAudio;
+    private AudioClip interactionClip;
 
     // =====================================================
     // INITIALIZATION
@@ -80,6 +83,14 @@ public class ShopScreen : MonoBehaviour
     private void Start()
     {
         ResolveReferences();
+        interactionClip = Resources.Load<AudioClip>("Audio/KenneyRpgAudio/bookFlip2");
+        if (interactionClip != null)
+        {
+            interactionAudio = gameObject.AddComponent<AudioSource>();
+            interactionAudio.playOnAwake = false;
+            interactionAudio.spatialBlend = 0f;
+            FantasyAudioChannelSource.Attach(interactionAudio, FantasyAudioChannelSource.Channel.SFX, 0.4f);
+        }
         Bind(gachaButton, OpenGacha);
         Bind(addCoinsButton, () => WalletSceneController.Open(false));
         Bind(addGemsButton, () => WalletSceneController.Open(true));
@@ -313,7 +324,40 @@ public class ShopScreen : MonoBehaviour
             return;
 
         button.onClick.RemoveAllListeners();
-        button.onClick.AddListener(action);
+        button.onClick.AddListener(() =>
+        {
+            PlayInteractionFeedback(button.transform);
+            action();
+        });
+    }
+
+    public void PlayInteractionSound()
+    {
+        if (interactionAudio != null && interactionClip != null)
+            interactionAudio.PlayOneShot(interactionClip);
+    }
+
+    public void PlayInteractionFeedback(Transform target)
+    {
+        PlayInteractionSound();
+        if (target != null && isActiveAndEnabled)
+            StartCoroutine(PulseShopControl(target));
+    }
+
+    private static IEnumerator PulseShopControl(Transform target)
+    {
+        if (target == null) yield break;
+        Vector3 original = target.localScale;
+        const float duration = 0.12f;
+        for (float t = 0f; t < duration; t += Time.unscaledDeltaTime)
+        {
+            if (target == null) yield break;
+            float phase = Mathf.Clamp01(t / duration);
+            float punch = 1f + 0.075f * Mathf.Sin(phase * Mathf.PI);
+            target.localScale = original * punch;
+            yield return null;
+        }
+        if (target != null) target.localScale = original;
     }
 
     // =====================================================

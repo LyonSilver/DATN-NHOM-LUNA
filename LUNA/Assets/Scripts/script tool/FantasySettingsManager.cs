@@ -55,6 +55,9 @@ public class FantasySettingsManager : MonoBehaviour
     readonly List<Resolution> resolutions = new List<Resolution>();
     bool loading;
     int previousSceneIndex = -1;
+    AudioSource settingsPreviewSource;
+    AudioClip settingsPreviewClip;
+    float nextPreviewTime;
 
     void Awake()
     {
@@ -65,6 +68,15 @@ public class FantasySettingsManager : MonoBehaviour
         if (masterSlider) masterSlider.onValueChanged.AddListener(v => { UpdateAudioLabels(); ApplyAudio(); });
         if (musicSlider) musicSlider.onValueChanged.AddListener(v => { UpdateAudioLabels(); ApplyAudio(); });
         if (sfxSlider) sfxSlider.onValueChanged.AddListener(v => { UpdateAudioLabels(); ApplyAudio(); });
+        if (sfxSlider) sfxSlider.onValueChanged.AddListener(_ => PlaySettingsPreview());
+        settingsPreviewClip = Resources.Load<AudioClip>("Audio/KenneyRpgAudio/bookFlip1");
+        if (settingsPreviewClip != null)
+        {
+            settingsPreviewSource = gameObject.AddComponent<AudioSource>();
+            settingsPreviewSource.playOnAwake = false;
+            settingsPreviewSource.spatialBlend = 0f;
+            FantasyAudioChannelSource.Attach(settingsPreviewSource, FantasyAudioChannelSource.Channel.SFX, 0.35f);
+        }
         if (resolutionDropdown) resolutionDropdown.onValueChanged.AddListener(_ => ApplyGraphics());
         if (qualityDropdown) qualityDropdown.onValueChanged.AddListener(_ => ApplyGraphics());
         if (fullscreenToggle) fullscreenToggle.onValueChanged.AddListener(_ => ApplyGraphics());
@@ -73,6 +85,16 @@ public class FantasySettingsManager : MonoBehaviour
         if (saveButton) saveButton.onClick.AddListener(SaveSettings);
         if (resetButton) resetButton.onClick.AddListener(ResetSettings);
         if (backButton) backButton.onClick.AddListener(Back);
+    }
+
+    private void PlaySettingsPreview()
+    {
+        if (loading || settingsPreviewSource == null || settingsPreviewClip == null ||
+            Time.unscaledTime < nextPreviewTime)
+            return;
+
+        nextPreviewTime = Time.unscaledTime + 0.22f;
+        settingsPreviewSource.PlayOneShot(settingsPreviewClip);
     }
 
     private void EnsureExtendedControls()

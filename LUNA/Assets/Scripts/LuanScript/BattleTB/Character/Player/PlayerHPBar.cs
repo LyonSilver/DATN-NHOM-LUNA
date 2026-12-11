@@ -151,6 +151,6 @@ internal static class BattleHealthReadout
         }
         int percent = Mathf.RoundToInt(100f * current / Mathf.Max(1, max));
         string shieldText = shield > 0 ? $"  <color=#9CDFFF>+{shield} Shield</color>" : "";
-        label.text = $"{current}/{max}  ({percent}%)" + shieldText;
+        label.text = $"<color=#FF7777>HP</color> {current}/{max}  ({percent}%)" + shieldText;
     }
 }

@@ -266,7 +266,8 @@
 
             return type == 0 ||
                 type == 3 ||
-                type == 5;
+                type == 5 ||
+                type == 14; // Earth Binding deals impact damage before pulling/rooting.
         }
 
         // =====================================
@@ -500,7 +501,11 @@
         {
             int type = (int)card.effectType;
 
-            switch (type)
+            if (card.effectType == CardEffectType.EarthBinding)
+            {
+                PlayCardAttackAnimation(card);
+            }
+            else switch (type)
             {
                 case 1: // Shield
                     SetTriggerIfExists(shieldTrigger);

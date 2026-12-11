@@ -27,6 +27,7 @@ public class MainMenuTransition : MonoBehaviour
     private bool isTransitioning = false;
     private GameObject accountPanel;
     private RectTransform accountEntry;
+    private Button menuSignOutButton;
     private TMP_InputField usernameInput, passwordInput;
     private TMP_Text accountMessage;
     private Button signOutButton;
@@ -53,6 +54,9 @@ public class MainMenuTransition : MonoBehaviour
         accountEntry = CreateRect(layer, "Account Button", new Vector2(1f, 1f),
             new Vector2(-128f, -55f), new Vector2(200f, 55f));
         CreateButton(accountEntry, "ACCOUNT", ShowAccount);
+        RectTransform signOutEntry = CreateRect(layer, "Menu Sign Out Button", new Vector2(1f, 1f),
+            new Vector2(-128f, -116f), new Vector2(200f, 50f));
+        menuSignOutButton = CreateButton(signOutEntry, "SIGN OUT", SignOutFromMenu);
         RectTransform overlay = CreateRect(layer, "Local Account Overlay", new Vector2(0.5f, 0.5f),
             Vector2.zero, Vector2.zero);
         overlay.anchorMin = Vector2.zero;
@@ -93,6 +97,7 @@ public class MainMenuTransition : MonoBehaviour
             accountPanel.SetActive(false);
         });
         accountPanel.SetActive(false);
+        RefreshAccountButtons();
         if (LocalPlayerAccount.ActiveId == null)
             ShowAccount();
     }
@@ -124,7 +129,18 @@ public class MainMenuTransition : MonoBehaviour
     {
         bool signedIn = LocalPlayerAccount.ActiveId != null;
         signOutButton.interactable = signedIn;
+        if (menuSignOutButton != null)
+            menuSignOutButton.gameObject.SetActive(signedIn);
         continueLabel.text = signedIn ? "CONTINUE" : "PLAY AS GUEST";
+    }
+
+    private void SignOutFromMenu()
+    {
+        if (isTransitioning || LocalPlayerAccount.ActiveId == null) return;
+        LocalPlayerAccount.SignOut();
+        guestAccepted = false;
+        if (accountPanel != null) accountPanel.SetActive(false);
+        RefreshAccountButtons();
     }
     private static RectTransform CreateRect(Transform parent, string name, Vector2 anchor, Vector2 position, Vector2 size)
     {
