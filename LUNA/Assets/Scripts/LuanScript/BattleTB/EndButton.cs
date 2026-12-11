@@ -306,6 +306,11 @@ public class EndButton : MonoBehaviour
             freezeBreath.SetPlayerTarget(playerTarget);
         }
 
+        if (currentSkill is ChaosEntiSkill entiSkill)
+        {
+            entiSkill.SetPlayerTarget(playerTarget);
+        }
+
         // =================================
         // ANIMATION DURATION
         // =================================

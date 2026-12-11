@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 771a2e32d72bd5249ad9abf2c89f2bfa, type: 3}
+  m_Name: Chaos
+  m_EditorClassIdentifier: Assembly-CSharp::StageData
+  stageId: stage_07
+  displayName: Chaos Rift
+  order: 7
+  requiredPlayerLevel: 4
+  isBossStage: 1
+  finalEnemyHasSecondPhase: 0
+  sceneToLoad: ChaosRift
+  enemyIndices: 0000000001000000
+  rewardCoin: 500
+  rewardExp: 650
+  firstClearGem: 5
+  description: "V\xF2ng 1: MechaBoss\nV\xF2ng 2: Enti v\xE0 Florence"
