@@ -48,6 +48,7 @@ public class CardUI : MonoBehaviour
     private CanvasGroup canvasGroup;
     private Material defaultArtworkMaterial;
     private bool defaultsCached;
+    private Outline rarityOutline;
 
     // Các Image của khung đổi màu bằng Shader, kèm Material và màu gốc để khôi phục
     private readonly List<Image> frameImages = new List<Image>();
@@ -135,9 +136,9 @@ public class CardUI : MonoBehaviour
         shownLevel = data.level;
 
         if (costText != null) costText.text = data.cost.ToString();
-        if (cardNameText != null) cardNameText.text = data.cardName;
+        if (cardNameText != null) cardNameText.text = LunaLocalization.CardName(data);
         if (typeLabelText != null) typeLabelText.text = data.cardType.ToString().ToUpper();
-        if (descriptionText != null) descriptionText.text = data.description;
+        if (descriptionText != null) descriptionText.text = LunaLocalization.CardDescription(data);
 
         RefreshVisuals();
 
@@ -159,6 +160,22 @@ public class CardUI : MonoBehaviour
         ApplyArtwork();
         ApplyIconAndAccent();
         ApplyFrameTint(); // chạy SAU ApplyIconAndAccent: Image nằm trong danh sách Shader sẽ bị đặt màu trắng
+        ApplyRarityOutline();
+    }
+
+    private void ApplyRarityOutline()
+    {
+        if (cardBorderImage == null) return;
+        if (rarityOutline == null)
+            rarityOutline = cardBorderImage.gameObject.AddComponent<Outline>();
+        rarityOutline.effectDistance = new Vector2(1.5f, -1.5f);
+        rarityOutline.effectColor = cardData.rarity switch
+        {
+            CardRarity.Rare => new Color32(94, 176, 255, 255),
+            CardRarity.Epic => new Color32(193, 110, 255, 255),
+            CardRarity.Legendary => new Color32(255, 195, 76, 255),
+            _ => new Color32(191, 191, 191, 230)
+        };
     }
 
     private void ApplyArtwork()

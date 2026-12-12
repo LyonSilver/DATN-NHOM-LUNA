@@ -254,7 +254,7 @@ public sealed class GachaSceneController : MonoBehaviour
             art.preserveAspect = true;
             GachaImage(GachaRect(tile, "Card Divider", new Vector2(0, -size.y * 0.5f + footerHeight),
                 new Vector2(size.x - 20, 2)), null, surface.color);
-            GachaText(tile, card.cardName, new Vector2(0, -size.y * 0.5f + footerHeight * 0.66f),
+            GachaText(tile, LunaLocalization.CardName(card), new Vector2(0, -size.y * 0.5f + footerHeight * 0.66f),
                 new Vector2(size.x - 20, compact ? 29 : 42), compact ? 22 : 27, Cream);
             GachaText(tile, reward.Converted ? $"+{GameEconomy.DuplicateCardCoins} Coin" : metal ? "Metal · Lv. 4" : $"{card.element} · Lv. {card.level}",
                 new Vector2(0, -size.y * 0.5f + footerHeight * 0.24f), new Vector2(size.x - 20, 24), 20,
@@ -292,10 +292,10 @@ public sealed class GachaSceneController : MonoBehaviour
         CardData card = reward.Card;
         detailImage.sprite = card.cardSprite != null ? card.cardSprite : card.artwork;
         detailImage.enabled = detailImage.sprite != null;
-        detailName.text = card.cardName;
+        detailName.text = LunaLocalization.CardName(card);
         detailLevel.text = $"{card.element}  •  {card.rarity}  •  Lv. {card.level}  •  {card.cost} Mana";
         detailDescription.text = reward.Converted ? $"Ownership limit reached. Converted to {GameEconomy.DuplicateCardCoins} Coin."
-            : card.description;
+            : LunaLocalization.CardDescription(card);
     }
 
     private IEnumerator RevealGacha()

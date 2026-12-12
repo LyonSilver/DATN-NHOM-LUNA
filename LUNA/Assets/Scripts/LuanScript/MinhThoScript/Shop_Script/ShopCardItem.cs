@@ -1,8 +1,9 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 
-public class ShopCardItem : MonoBehaviour
+public class ShopCardItem : MonoBehaviour, IPointerEnterHandler
 {
     [Header("Thẻ")]
     public CardUI cardUI;
@@ -56,7 +57,7 @@ public class ShopCardItem : MonoBehaviour
 
         if (ownedText != null)
         {
-            ownedText.text = "Owned " + owned + "/" + limit;
+            ownedText.text = LunaLocalization.Translate("Owned") + " " + owned + "/" + limit;
         }
 
         if (buyButton != null)
@@ -66,9 +67,11 @@ public class ShopCardItem : MonoBehaviour
 
         if (buyButtonText != null)
         {
-            buyButtonText.text = full ? "MAX" : available ? "BUY" : "CLOSED";
+            buyButtonText.text = LunaLocalization.Translate(full ? "MAX" : available ? "BUY" : "CLOSED");
         }
     }
+
+    public void OnPointerEnter(PointerEventData eventData) => shop?.PlayCardHover();
 
     private void ShowPrice(CardData card)
     {

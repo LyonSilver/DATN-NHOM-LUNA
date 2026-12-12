@@ -245,7 +245,7 @@ public class InventoryScreen : MonoBehaviour
 
         if (cardNameText != null)
         {
-            cardNameText.text = card.cardName;
+            cardNameText.text = LunaLocalization.CardName(card);
         }
 
         if (elementText != null)
@@ -260,7 +260,7 @@ public class InventoryScreen : MonoBehaviour
 
         if (descriptionText != null)
         {
-            descriptionText.text = card.description;
+            descriptionText.text = LunaLocalization.CardDescription(card);
         }
 
         if (statsText != null)

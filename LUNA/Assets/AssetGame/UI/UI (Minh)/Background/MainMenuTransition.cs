@@ -26,6 +26,10 @@ public class MainMenuTransition : MonoBehaviour
 
     private bool isTransitioning = false;
     private GameObject accountPanel;
+    private GameObject exitPanel;
+    private Button cancelExitButton;
+    private Button exitButton;
+    private TMP_Text exitMessage;
     private RectTransform accountEntry;
     private Button menuSignOutButton;
     private TMP_InputField usernameInput, passwordInput;
@@ -57,6 +61,10 @@ public class MainMenuTransition : MonoBehaviour
         RectTransform signOutEntry = CreateRect(layer, "Menu Sign Out Button", new Vector2(1f, 1f),
             new Vector2(-128f, -116f), new Vector2(200f, 50f));
         menuSignOutButton = CreateButton(signOutEntry, "SIGN OUT", SignOutFromMenu);
+        RectTransform exitEntry = CreateRect(layer, "Exit Game Button", new Vector2(1f, 1f),
+            new Vector2(-128f, -177f), new Vector2(200f, 50f));
+        exitButton = CreateButton(exitEntry, "EXIT GAME", ShowExitConfirmation);
+        BuildExitConfirmation(layer);
         RectTransform overlay = CreateRect(layer, "Local Account Overlay", new Vector2(0.5f, 0.5f),
             Vector2.zero, Vector2.zero);
         overlay.anchorMin = Vector2.zero;
@@ -142,6 +150,51 @@ public class MainMenuTransition : MonoBehaviour
         if (accountPanel != null) accountPanel.SetActive(false);
         RefreshAccountButtons();
     }
+
+    private void BuildExitConfirmation(RectTransform layer)
+    {
+        RectTransform overlay = CreateRect(layer, "Exit Confirmation", Vector2.zero, Vector2.zero, Vector2.zero);
+        overlay.anchorMax = Vector2.one;
+        overlay.offsetMin = overlay.offsetMax = Vector2.zero;
+        overlay.gameObject.AddComponent<Image>().color = new Color32(10, 7, 24, 215);
+        exitPanel = overlay.gameObject;
+        RectTransform frame = CreateRect(overlay, "Exit Frame", new Vector2(0.5f, 0.5f),
+            Vector2.zero, new Vector2(640f, 290f));
+        frame.gameObject.AddComponent<Image>().color = new Color32(31, 19, 55, 255);
+        exitMessage = TextAt(frame, "EXIT GAME?", 0f, 55f, 570f, 80f, 34);
+        cancelExitButton = AccountButton(frame, "CANCEL", -120f, -65f, () =>
+        {
+            exitPanel.SetActive(false);
+            exitButton.Select();
+        });
+        AccountButton(frame, "EXIT GAME", 120f, -65f, ConfirmExit);
+        exitPanel.SetActive(false);
+    }
+
+    private void ShowExitConfirmation()
+    {
+        if (isTransitioning || exitPanel == null) return;
+        exitMessage.text = LunaLocalization.Translate("EXIT GAME?");
+        exitPanel.transform.SetAsLastSibling();
+        exitPanel.SetActive(true);
+        cancelExitButton.Select();
+    }
+
+    private void ConfirmExit()
+    {
+        if (isTransitioning || !exitPanel.activeSelf) return;
+        if (!_SaveSystem.TrySave())
+        {
+            exitMessage.text = LunaLocalization.Translate("COULD NOT SAVE. TRY AGAIN.");
+            return;
+        }
+        PlayerPrefs.Save();
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
+    }
     private static RectTransform CreateRect(Transform parent, string name, Vector2 anchor, Vector2 position, Vector2 size)
     {
         var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
@@ -156,7 +209,7 @@ public class MainMenuTransition : MonoBehaviour
     {
         var text = CreateRect(parent, "Text", new Vector2(0.5f, 0.5f),
             new Vector2(x, y), new Vector2(width, height)).gameObject.AddComponent<TextMeshProUGUI>();
-        text.text = value;
+        text.text = LunaLocalization.Translate(value);
         text.fontSize = size;
         text.color = new Color32(255, 225, 170, 255);
         text.alignment = TextAlignmentOptions.Center;
@@ -202,7 +255,7 @@ public class MainMenuTransition : MonoBehaviour
 
     public void PlayGame()
     {
-        if (isTransitioning)
+        if (isTransitioning || (exitPanel != null && exitPanel.activeSelf))
             return;
 
         if (loadNextScene && !Application.CanStreamedLevelBeLoaded(nextSceneName))

@@ -75,6 +75,15 @@ public class ShopScreen : MonoBehaviour
     private bool started;
     private AudioSource interactionAudio;
     private AudioClip interactionClip;
+    [SerializeField] private AudioClip openClip;
+    [SerializeField] private AudioClip closeClip;
+    [SerializeField] private AudioClip hoverClip;
+    [SerializeField] private AudioClip purchaseClip;
+    [SerializeField] private AudioClip rejectionClip;
+    private bool closing;
+    private Coroutine balancePulse;
+    private Color coinBeforePulse;
+    private Color gemBeforePulse;
 
     // =====================================================
     // INITIALIZATION
@@ -84,13 +93,14 @@ public class ShopScreen : MonoBehaviour
     {
         ResolveReferences();
         interactionClip = Resources.Load<AudioClip>("Audio/KenneyRpgAudio/bookFlip2");
-        if (interactionClip != null)
+        if (interactionClip != null || openClip != null)
         {
             interactionAudio = gameObject.AddComponent<AudioSource>();
             interactionAudio.playOnAwake = false;
             interactionAudio.spatialBlend = 0f;
             FantasyAudioChannelSource.Attach(interactionAudio, FantasyAudioChannelSource.Channel.SFX, 0.4f);
         }
+        PlayFeedbackClip(openClip);
         Bind(gachaButton, OpenGacha);
         Bind(addCoinsButton, () => WalletSceneController.Open(false));
         Bind(addGemsButton, () => WalletSceneController.Open(true));
@@ -337,6 +347,59 @@ public class ShopScreen : MonoBehaviour
             interactionAudio.PlayOneShot(interactionClip);
     }
 
+    private void PlayFeedbackClip(AudioClip clip)
+    {
+        if (interactionAudio != null && clip != null) interactionAudio.PlayOneShot(clip);
+    }
+
+    public void PlayCardHover() => PlayFeedbackClip(hoverClip);
+
+    public void CloseShop()
+    {
+        if (closing) return;
+        closing = true;
+        if (isActiveAndEnabled) StartCoroutine(CloseToLobby());
+        else UnityEngine.SceneManagement.SceneManager.LoadScene("ChaosCardLobbyScene");
+    }
+
+    private IEnumerator CloseToLobby()
+    {
+        PlayFeedbackClip(closeClip);
+        if (closeClip != null) yield return new WaitForSecondsRealtime(Mathf.Min(closeClip.length, 0.25f));
+        UnityEngine.SceneManagement.SceneManager.LoadScene("ChaosCardLobbyScene");
+    }
+
+    private IEnumerator PulseBalance()
+    {
+        TMP_Text coin = coinValueText;
+        TMP_Text gem = gemValueText;
+        Color highlight = new Color32(255, 225, 128, 255);
+        coinBeforePulse = coin != null ? coin.color : Color.white;
+        gemBeforePulse = gem != null ? gem.color : Color.white;
+        for (float t = 0f; t < 0.35f; t += Time.unscaledDeltaTime)
+        {
+            float blend = Mathf.Sin(t / 0.35f * Mathf.PI);
+            if (coin != null) coin.color = Color.Lerp(coinBeforePulse, highlight, blend);
+            if (gem != null) gem.color = Color.Lerp(gemBeforePulse, highlight, blend);
+            yield return null;
+        }
+        RestoreBalanceColor();
+    }
+
+    private void RestoreBalanceColor()
+    {
+        if (coinValueText != null) coinValueText.color = coinBeforePulse;
+        if (gemValueText != null) gemValueText.color = gemBeforePulse;
+        balancePulse = null;
+    }
+
+    private void OnDisable()
+    {
+        if (balancePulse == null) return;
+        StopCoroutine(balancePulse);
+        RestoreBalanceColor();
+    }
+
     public void PlayInteractionFeedback(Transform target)
     {
         PlayInteractionSound();
@@ -580,12 +643,15 @@ public class ShopScreen : MonoBehaviour
 
         if (result == PurchaseResult.Success)
         {
+            PlayFeedbackClip(purchaseClip);
+            if (balancePulse == null) balancePulse = StartCoroutine(PulseBalance());
             Debug.Log(
                 "MUA THÀNH CÔNG: " + card.cardName
             );
         }
         else
         {
+            PlayFeedbackClip(rejectionClip);
             Debug.LogWarning(
                 "MUA THẤT BẠI: " + card.cardName +
                 " | Kết quả: " + result
