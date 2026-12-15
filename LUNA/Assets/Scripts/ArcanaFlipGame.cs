@@ -8,8 +8,6 @@ namespace Westervale.ArcanaFlip
 {
     public class ArcanaFlipGame : MonoBehaviour
     {
-        //hôm nay chú vương chơi game như cc
-        
         public Button[] cardButtons = new Button[5];
         public RectTransform[] cardFaces = new RectTransform[5];
         public Image[] cardImages = new Image[5];
