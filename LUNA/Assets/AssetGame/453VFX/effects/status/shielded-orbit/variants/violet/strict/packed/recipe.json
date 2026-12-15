@@ -1,0 +1,46 @@
+{
+  "schema": "pvfx.recipe/1",
+  "effect": "status/shielded-orbit",
+  "revision": "sha256:c882b346fc463c1120bf3a6d7bfc26c5e2bfe40ed8ec91dbbb09f1cf323acada",
+  "renderer": "pvfx-fx/0.1.0+quickjs-ng-0.16.2+pixelfx-0.3.0-a841596",
+  "tier": "strict",
+  "seed": 2026140209,
+  "options": {
+    "palette": [
+      "#29104d",
+      "#5c269c",
+      "#984ee0",
+      "#c994ff",
+      "#e8d1ff",
+      "#f2e5ff"
+    ],
+    "seed": 2344574061
+  },
+  "overrides": {
+    "seed": null,
+    "options": {
+      "palette": [
+        "#29104d",
+        "#5c269c",
+        "#984ee0",
+        "#c994ff",
+        "#e8d1ff",
+        "#f2e5ff"
+      ]
+    }
+  },
+  "profile": {
+    "schema": "pvfx.export-profile/0.3-dev",
+    "id": "profile.foundry-packed",
+    "sprite_sheet": {
+      "layout": "packed",
+      "trim": "per_frame",
+      "padding": 1,
+      "extrude": 1,
+      "scale": 1,
+      "deduplicate": false
+    },
+    "manifest": true,
+    "warning_policy": "allow"
+  }
+}

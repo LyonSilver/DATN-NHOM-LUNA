@@ -184,6 +184,11 @@ internal sealed class BattleStatusReadoutRow : MonoBehaviour
         string shortName = Abbreviations.TryGetValue(fullName, out string abbreviation)
             ? abbreviation
             : fullName.Substring(0, Mathf.Min(4, fullName.Length)).ToUpperInvariant();
+        if (LunaLocalization.IsVietnamese)
+        {
+            string translated = LunaLocalization.Translate(fullName);
+            shortName = translated.Substring(0, Mathf.Min(4, translated.Length)).ToUpperInvariant();
+        }
         text.text = $"{shortName}  {count}";
         RectTransform textRect = text.rectTransform;
         textRect.offsetMin = new Vector2(iconSprite != null ? 19f : 2f, 0f);
@@ -252,8 +257,16 @@ internal sealed class BattleStatusReadoutRow : MonoBehaviour
         if (canvasRect == null)
             return;
 
-        string unit = IsHitCount(fullName) ? "hit(s)" : fullName == "Revive" ? "trigger" : "turn(s)";
-        tooltipText.text = $"<b>{fullName.ToUpperInvariant()}</b>  <color=#EBC46E>{count} {unit} remaining</color>\n{GetDescription(fullName)}";
+        bool vietnamese = LunaLocalization.IsVietnamese;
+        string unit = vietnamese
+            ? (IsHitCount(fullName) || fullName == "Revive" ? "lần" : "lượt")
+            : (IsHitCount(fullName) ? "hit(s)" : fullName == "Revive" ? "trigger" : "turn(s)");
+        string remaining = vietnamese ? $"Còn {count} {unit}" : $"{count} {unit} remaining";
+        string description = GetDescription(fullName);
+        int separator = description.IndexOf(" / ", System.StringComparison.Ordinal);
+        if (separator >= 0)
+            description = vietnamese ? description.Substring(separator + 3) : description.Substring(0, separator);
+        tooltipText.text = $"<b>{LunaLocalization.Translate(fullName).ToUpperInvariant()}</b>  <color=#EBC46E>{remaining}</color>\n{description}";
 
         Vector2 local;
         Camera eventCamera = rootCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : eventData.pressEventCamera;
