@@ -384,8 +384,8 @@ MonoBehaviour:
   enemyHealth: {fileID: 8339816835011964806}
   transformation: {fileID: 2674974701363113691}
   enemyAttack: {fileID: 1903135371492963395}
-  baseMaxHP: 150
-  awakenedMaxHP: 200
+  baseMaxHP: 100
+  awakenedMaxHP: 120
   transformationVFX: {fileID: 0}
   currentPhase: 1
 --- !u!114 &1903135371492963395
@@ -421,6 +421,7 @@ MonoBehaviour:
   alternateHitDelay: 0.35
   alternateHitInterval: 0.15
   alternateDash: 1
+  alternateActionName: ICE SPECIAL
   freezeChance: 0
   elsaBossHealth: {fileID: 2640127484768724086}
   baseCriticalChance: 30

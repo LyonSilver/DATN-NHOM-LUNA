@@ -129,13 +129,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dfdae745c68154946b49c64b4e223386, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
-  maxHP: 50
+  maxHP: 35
   animator: {fileID: 8964125675611529285}
   hurtTrigger: Hurt
   deathTrigger: Death
   deathAnimationClip: {fileID: 7400000, guid: 715afe69212b8044cb6587bf814a97fd, type: 2}
   defaultDeathDuration: 1
   deathHitMultiplier: 0
+  elsaBossHealth: {fileID: 0}
 --- !u!114 &3635555624896643607
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -167,7 +168,17 @@ MonoBehaviour:
   alternateHitDelay: 0.35
   alternateHitInterval: 0.15
   alternateDash: 1
+  alternateActionName: ICE SPECIAL
   freezeChance: 20
+  elsaBossHealth: {fileID: 0}
+  baseCriticalChance: 30
+  baseCriticalMultiplier: 1.25
+  awakenedDamage: 18
+  awakenedSkills: []
+  awakenedSkillChance: 70
+  awakenedFreezeChance: 30
+  awakenedAlternateDamage: 0
+  awakenedAttackApplied: 0
 --- !u!1 &7980556220451857834
 GameObject:
   m_ObjectHideFlags: 0

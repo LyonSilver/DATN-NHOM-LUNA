@@ -161,12 +161,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dfdae745c68154946b49c64b4e223386, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
-  maxHP: 50
+  maxHP: 35
   animator: {fileID: 5554827727095414508}
   hurtTrigger: Hurt
   deathTrigger: Death
   deathAnimationClip: {fileID: 7400000, guid: e5e0b0b9b50be7e43a5064aeef267400, type: 2}
   defaultDeathDuration: 1
+  deathHitMultiplier: 0
+  elsaBossHealth: {fileID: 0}
 --- !u!114 &-4241037179143873853
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -180,6 +182,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyAttack
   damage: 10
+  hitCount: 1
+  firstHitDelay: 0
+  hitInterval: 0.5
+  poisonChance: 0
+  poisonDamage: 3
+  poisonDuration: 2
   animator: {fileID: 5554827727095414508}
   attackTrigger: Attack
   shieldTrigger: Shield
@@ -192,8 +200,17 @@ MonoBehaviour:
   alternateHitDelay: 0.45
   alternateHitInterval: 0.15
   alternateDash: 1
-  freezeChance: 12
   alternateActionName: GLACIER POUNCE
+  freezeChance: 12
+  elsaBossHealth: {fileID: 0}
+  baseCriticalChance: 30
+  baseCriticalMultiplier: 1.25
+  awakenedDamage: 18
+  awakenedSkills: []
+  awakenedSkillChance: 70
+  awakenedFreezeChance: 30
+  awakenedAlternateDamage: 0
+  awakenedAttackApplied: 0
 --- !u!114 &4030958148341323059
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -208,4 +225,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyDashMovement
   dashDuration: 0.25
   returnDuration: 0.3
+  distanceMode: 1
   stoppingDistance: 1.5
+  enemySprite: {fileID: 0}
+  showDebug: 1
