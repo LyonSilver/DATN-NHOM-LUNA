@@ -38,7 +38,7 @@ public class InventoryCardItem : MonoBehaviour
             tierLabel.text = "LV " + card.level;
 
         if (cardName != null)
-            cardName.text = card.cardName;
+            cardName.text = LunaLocalization.CardName(card);
 
         if (quantityText != null)
             quantityText.text = "x" + quantity;

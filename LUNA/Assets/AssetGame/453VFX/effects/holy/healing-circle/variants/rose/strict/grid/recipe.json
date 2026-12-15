@@ -1,0 +1,45 @@
+{
+  "schema": "pvfx.recipe/1",
+  "effect": "holy/healing-circle",
+  "revision": "sha256:aab103a8f273e95663045701336efabfb8afb0e211dadc1033141099ee39dfd3",
+  "renderer": "pvfx-fx/0.1.0+quickjs-ng-0.16.2+pixelfx-0.3.0-a841596",
+  "tier": "strict",
+  "seed": 20261401,
+  "options": {
+    "palette": [
+      "#5c183c",
+      "#a82e68",
+      "#e85c9c",
+      "#ffa8cf",
+      "#ffe0ee"
+    ],
+    "seed": 1011733269
+  },
+  "overrides": {
+    "seed": null,
+    "options": {
+      "palette": [
+        "#5c183c",
+        "#a82e68",
+        "#e85c9c",
+        "#ffa8cf",
+        "#ffe0ee"
+      ]
+    }
+  },
+  "profile": {
+    "schema": "pvfx.export-profile/0.3-dev",
+    "id": "profile.foundry-grid",
+    "sprite_sheet": {
+      "layout": "grid",
+      "columns": 8,
+      "trim": "none",
+      "padding": 0,
+      "extrude": 0,
+      "scale": 1,
+      "deduplicate": false
+    },
+    "manifest": true,
+    "warning_policy": "allow"
+  }
+}
