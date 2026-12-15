@@ -1,0 +1,49 @@
+{
+  "schema": "pvfx.recipe/1",
+  "effect": "hazards/cursed-floor-rune",
+  "revision": "sha256:1b81fa3b1fa5a34072dae3baa6d7c03b496dba3d607f3f6a313aeae18822ddbd",
+  "renderer": "pvfx-fx/0.1.0+quickjs-ng-0.16.2+pixelfx-0.3.0-a841596",
+  "tier": "lit",
+  "seed": 20261410,
+  "options": {
+    "palette": [
+      "#241208",
+      "#522810",
+      "#8c4a16",
+      "#c97a1e",
+      "#f0b434",
+      "#ffe078",
+      "#fff4c6"
+    ],
+    "seed": 3849933543
+  },
+  "overrides": {
+    "seed": null,
+    "options": {
+      "palette": [
+        "#241208",
+        "#522810",
+        "#8c4a16",
+        "#c97a1e",
+        "#f0b434",
+        "#ffe078",
+        "#fff4c6"
+      ]
+    }
+  },
+  "profile": {
+    "schema": "pvfx.export-profile/0.3-dev",
+    "id": "profile.foundry-grid",
+    "sprite_sheet": {
+      "layout": "grid",
+      "columns": 8,
+      "trim": "none",
+      "padding": 0,
+      "extrude": 0,
+      "scale": 1,
+      "deduplicate": false
+    },
+    "manifest": true,
+    "warning_policy": "allow"
+  }
+}

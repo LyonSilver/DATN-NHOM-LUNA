@@ -1,0 +1,46 @@
+{
+  "schema": "pvfx.recipe/1",
+  "effect": "holy/angelic-wings",
+  "revision": "sha256:402049a5840a8d18690a0c2bac581ff009a696e6e74260e1d6509ce33131990e",
+  "renderer": "pvfx-fx/0.1.0+quickjs-ng-0.16.2+pixelfx-0.3.0-a841596",
+  "tier": "lit",
+  "seed": 20261404,
+  "options": {
+    "palette": [
+      "#1d1033",
+      "#43226e",
+      "#7e44b8",
+      "#ba88eb",
+      "#e4caff",
+      "#ffffff"
+    ],
+    "seed": 2317621852
+  },
+  "overrides": {
+    "seed": null,
+    "options": {
+      "palette": [
+        "#1d1033",
+        "#43226e",
+        "#7e44b8",
+        "#ba88eb",
+        "#e4caff",
+        "#ffffff"
+      ]
+    }
+  },
+  "profile": {
+    "schema": "pvfx.export-profile/0.3-dev",
+    "id": "profile.foundry-packed",
+    "sprite_sheet": {
+      "layout": "packed",
+      "trim": "per_frame",
+      "padding": 1,
+      "extrude": 1,
+      "scale": 1,
+      "deduplicate": false
+    },
+    "manifest": true,
+    "warning_policy": "allow"
+  }
+}

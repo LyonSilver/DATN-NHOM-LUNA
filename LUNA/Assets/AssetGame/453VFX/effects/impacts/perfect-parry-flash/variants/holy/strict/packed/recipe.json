@@ -1,0 +1,48 @@
+{
+  "schema": "pvfx.recipe/1",
+  "effect": "impacts/perfect-parry-flash",
+  "revision": "sha256:bfe9bf36b5de9ca10d6bf48061f3a579498ba79b4519dee061cebd1808a90291",
+  "renderer": "pvfx-fx/0.1.0+quickjs-ng-0.16.2+pixelfx-0.3.0-a841596",
+  "tier": "strict",
+  "seed": 20261401,
+  "options": {
+    "palette": [
+      "#542c10",
+      "#a8661e",
+      "#f5c242",
+      "#1e5e7a",
+      "#58c4eb",
+      "#d8f6ff",
+      "#ffffff"
+    ],
+    "seed": 3241518419
+  },
+  "overrides": {
+    "seed": null,
+    "options": {
+      "palette": [
+        "#542c10",
+        "#a8661e",
+        "#f5c242",
+        "#1e5e7a",
+        "#58c4eb",
+        "#d8f6ff",
+        "#ffffff"
+      ]
+    }
+  },
+  "profile": {
+    "schema": "pvfx.export-profile/0.3-dev",
+    "id": "profile.foundry-packed",
+    "sprite_sheet": {
+      "layout": "packed",
+      "trim": "per_frame",
+      "padding": 1,
+      "extrude": 1,
+      "scale": 1,
+      "deduplicate": false
+    },
+    "manifest": true,
+    "warning_policy": "allow"
+  }
+}
