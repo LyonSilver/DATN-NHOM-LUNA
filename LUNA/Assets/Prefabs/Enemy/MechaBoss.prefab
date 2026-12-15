@@ -182,6 +182,8 @@ MonoBehaviour:
   awakenedFreezeChance: 30
   awakenedAlternateDamage: 0
   awakenedAttackApplied: 0
+  normalImpactVfx: {fileID: 8422379801658736663, guid: 0c6457aa1ba05fe7b3a25f5af93b6c10, type: 3}
+  normalVfxScale: 1.15
 --- !u!114 &11001
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -196,8 +198,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyDashMovement
   dashDuration: 0.21
   returnDuration: 0.24
-  distanceMode: 0
-  stoppingDistance: 1.2
+  distanceMode: 1
+  stoppingDistance: 0.45
   enemySprite: {fileID: 2184867461091587651}
   showDebug: 0
 --- !u!114 &11002

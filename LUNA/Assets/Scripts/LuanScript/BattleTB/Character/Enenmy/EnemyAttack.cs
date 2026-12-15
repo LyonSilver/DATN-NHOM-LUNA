@@ -4,6 +4,7 @@ using System.Collections;
 
 public class EnemyAttack : EnemyAttackBase
 {
+    [SerializeField] private GameObject alternateImpactVfx;
     [Header("Enemy Skills")]
     [SerializeField] private EnemySkillBase[] skills;
 
@@ -368,6 +369,7 @@ public class EnemyAttack : EnemyAttackBase
                 break;
             }
 
+            ArenaEffects.PlayAttackPrefab(alternateImpactVfx, this, 1f);
             DealDamage(alternateDamage);
 
             if (hit == 0)

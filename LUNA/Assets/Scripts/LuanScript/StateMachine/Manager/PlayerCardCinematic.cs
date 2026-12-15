@@ -75,7 +75,7 @@
         [SerializeField] private float returnDuration = 0.4f;
 
         [Tooltip("Khoảng cách giữa Player và Enemy")]
-        [SerializeField] private float stoppingDistance = 1.5f;
+        [SerializeField] private float stoppingDistance = 0.35f;
 
         [Tooltip("Bật nếu muốn Player chạy về vị trí ban đầu sau khi tấn công")]
         [SerializeField] private bool returnToOriginalPositionAfterAttack = false;
@@ -400,25 +400,7 @@
 
             Vector3 targetPosition = originalPlayerPosition;
 
-            float distanceX =
-                enemy.transform.position.x -
-                originalPlayerPosition.x;
-
-            float direction = distanceX >= 0f ? 1f : -1f;
-
-            float safeStoppingDistance =
-                Mathf.Max(0f, stoppingDistance);
-
-            targetPosition.x =
-                enemy.transform.position.x -
-                direction * safeStoppingDistance;
-
-            targetPosition.y = originalPlayerPosition.y;
-            targetPosition.z = originalPlayerPosition.z;
-
-            Debug.Log(
-                $"PlayerCardCinematic: Stopping Distance = {safeStoppingDistance}"
-            );
+            targetPosition.x = EnemyDashMovement.ApproachX(player, enemy.transform, stoppingDistance);
 
             // =====================================
             // 1. PLAYER RUN TO ENEMY
@@ -431,18 +413,6 @@
                 yield return MovePlayer(
                     targetPosition,
                     dashDuration
-                );
-
-                float actualDistance = Mathf.Abs(
-                    enemy.transform.position.x - player.position.x
-                );
-
-                Debug.Log(
-                    $"[STOPPING DISTANCE] " +
-                    $"Player X: {player.position.x} | " +
-                    $"Enemy X: {enemy.transform.position.x} | " +
-                    $"Khoảng cách thực tế: {actualDistance} | " +
-                    $"Khoảng cách mong muốn: {safeStoppingDistance}"
                 );
 
                 SetRunning(false);

@@ -300,8 +300,11 @@ MonoBehaviour:
   awakenedAlternateDamage: 0
   awakenedAttackApplied: 0
   florence: {fileID: 11014}
+  supportShieldVfx: {fileID: 8422379801658736663, guid: f970e11c69d356caaaa27bd4ebc1043f, type: 3}
   supportShield: 10
   supportDamage: 2
+  normalImpactVfx: {fileID: 8422379801658736663, guid: 3102cd5b62f558c984f869a8b43ef8de, type: 3}
+  normalVfxScale: 1.15
 --- !u!114 &11001
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -316,8 +319,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyDashMovement
   dashDuration: 0.21
   returnDuration: 0.24
-  distanceMode: 0
-  stoppingDistance: 1.2
+  distanceMode: 1
+  stoppingDistance: 0.5
   enemySprite: {fileID: 2184867461091587651}
   showDebug: 0
 --- !u!114 &11002
@@ -338,6 +341,7 @@ MonoBehaviour:
   animationDuration: 0.86
   fireballs: 0
   projectilePrefab: {fileID: 0}
+  hitVfx: {fileID: 8422379801658736663, guid: b080bc7383635c84acaec40bc9d5bac7, type: 3}
 --- !u!114 &11003
 MonoBehaviour:
   m_ObjectHideFlags: 0

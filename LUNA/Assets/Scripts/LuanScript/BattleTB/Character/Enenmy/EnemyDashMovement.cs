@@ -21,7 +21,9 @@ public class EnemyDashMovement : MonoBehaviour
         DistanceMode.SpriteBounds;
 
     [Min(0f)]
-    [SerializeField] private float stoppingDistance = 1.5f;
+    [SerializeField] private float stoppingDistance = 0.35f;
+    [Tooltip("Additional clearance from the target, in world units.")]
+    [SerializeField] private float attackOffset;
 
     [Header("Sprite Reference")]
     [SerializeField] private SpriteRenderer enemySprite;
@@ -64,72 +66,10 @@ public class EnemyDashMovement : MonoBehaviour
         originalPosition = transform.position;
         hasOriginalPosition = true;
 
-        // Xác định Enemy đứng bên trái hay phải.
-        float direction =
-            originalPosition.x >= player.position.x
-            ? 1f
-            : -1f;
-
-        float distance =
-            Mathf.Max(0f, stoppingDistance);
-
+        float distance = Mathf.Max(0f, stoppingDistance + attackOffset);
         Vector3 targetPosition = originalPosition;
-
-        // =====================================
-        // CALCULATE TARGET POSITION
-        // =====================================
-
-        targetPosition.x =
-            player.position.x + direction * distance;
-
-        if (distanceMode == DistanceMode.SpriteBounds)
-        {
-            SpriteRenderer playerSprite =
-                player.GetComponentInChildren<SpriteRenderer>();
-
-            if (enemySprite != null &&
-                playerSprite != null)
-            {
-                Bounds enemyBounds = enemySprite.bounds;
-                Bounds playerBounds = playerSprite.bounds;
-
-                if (direction > 0f)
-                {
-                    // Enemy nằm bên phải Player.
-                    float enemyLeftOffset =
-                        enemyBounds.min.x -
-                        transform.position.x;
-
-                    targetPosition.x =
-                        playerBounds.max.x +
-                        distance -
-                        enemyLeftOffset;
-                }
-                else
-                {
-                    // Enemy nằm bên trái Player.
-                    float enemyRightOffset =
-                        enemyBounds.max.x -
-                        transform.position.x;
-
-                    targetPosition.x =
-                        playerBounds.min.x -
-                        distance -
-                        enemyRightOffset;
-                }
-            }
-            else
-            {
-                Debug.LogWarning(
-                    "Thiếu SpriteRenderer. " +
-                    "Sử dụng khoảng cách Pivot."
-                );
-            }
-        }
-
-        // Giữ nguyên Y và Z.
-        targetPosition.y = originalPosition.y;
-        targetPosition.z = originalPosition.z;
+        targetPosition.x = ApproachX(transform, player, distance,
+            distanceMode == DistanceMode.SpriteBounds, enemySprite);
 
         // =====================================
         // DEBUG
@@ -154,6 +94,38 @@ public class EnemyDashMovement : MonoBehaviour
             targetPosition,
             dashDuration
         );
+    }
+
+    internal static float ApproachX(Transform mover, Transform target, float gap,
+        bool useBodyBounds = true, SpriteRenderer preferredSprite = null)
+    {
+        float start = mover.position.x;
+        float targetX = target.position.x;
+        float direction = targetX >= start ? 1f : -1f;
+        float gapAlongAxis = Mathf.Max(0f, gap);
+        if (useBodyBounds)
+        {
+            Bounds moverBody = BodyBounds(mover, preferredSprite);
+            Bounds targetBody = BodyBounds(target);
+            direction = targetBody.center.x >= moverBody.center.x ? 1f : -1f;
+            float leading = direction > 0f ? moverBody.max.x : moverBody.min.x;
+            float nearEdge = direction > 0f ? targetBody.min.x : targetBody.max.x;
+            float travel = (nearEdge - leading) * direction - gapAlongAxis;
+            return start + direction * Mathf.Max(0f, travel);
+        }
+
+        return start + direction * Mathf.Max(0f, Mathf.Abs(targetX - start) - gapAlongAxis);
+    }
+
+    private static Bounds BodyBounds(Transform actor, SpriteRenderer preferred = null)
+    {
+        var collider = actor.GetComponent<Collider2D>();
+        if (collider != null && collider.enabled && !collider.isTrigger && collider.bounds.size.x > 0f)
+            return collider.bounds;
+
+        var sprite = preferred != null && preferred.enabled && preferred.gameObject.activeInHierarchy && preferred.sprite != null
+            ? preferred : ArenaEffects.ActorSprite(actor);
+        return sprite != null ? sprite.bounds : new Bounds(actor.position, Vector3.zero);
     }
 
     // =========================================

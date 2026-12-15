@@ -46,6 +46,9 @@ public abstract class EnemyAttackBase : MonoBehaviour
     public int TotalDamage => damage * HitCount;
 
     public event Action<int> OnDamageCalculated;
+    [SerializeField] private GameObject normalImpactVfx;
+    [SerializeField] private GameObject normalProjectileVfx;
+    [SerializeField, Min(0.1f)] private float normalVfxScale = 1f;
 
     // =====================================
     // AWAKE
@@ -161,6 +164,8 @@ public abstract class EnemyAttackBase : MonoBehaviour
         if (this is EnemyAttack attack && ArenaEffects.IceStrike(attack, null,
             Mathf.Max(firstHitDelay, 0.26f), attack.IsRanged ? IceAttackVisual.Bolt : IceAttackVisual.Blade))
             hitDelay = Mathf.Max(firstHitDelay, 0.26f);
+        if (hitDelay > 0f)
+            ArenaEffects.PlayAttackPrefab(normalProjectileVfx, this, normalVfxScale, hitDelay);
 
         // Chờ Animation tới đòn đánh đầu tiên.
         if (hitDelay > 0f)
@@ -190,6 +195,7 @@ public abstract class EnemyAttackBase : MonoBehaviour
             }
 
             // Gây sát thương cho từng Hit.
+            ArenaEffects.PlayAttackPrefab(normalImpactVfx, this, normalVfxScale);
             DealDamage(damage);
 
             // Xử lý hiệu ứng của Hit đầu tiên.
@@ -224,6 +230,8 @@ public abstract class EnemyAttackBase : MonoBehaviour
             // Chờ tới đòn đánh tiếp theo.
             if (i < totalHits - 1)
             {
+                if (hitInterval > 0f)
+                    ArenaEffects.PlayAttackPrefab(normalProjectileVfx, this, normalVfxScale, hitInterval);
                 yield return new WaitForSeconds(
                     Mathf.Max(0f, hitInterval - iceTravelTime)
                 );

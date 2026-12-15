@@ -3,6 +3,7 @@ using UnityEngine;
 
 public sealed class ChaosEntiSkill : EnemySkillBase
 {
+    [SerializeField] private GameObject hitVfx;
     [SerializeField] private bool fireballs;
     [SerializeField] private GameObject projectilePrefab;
     private Transform playerTarget;
@@ -20,6 +21,7 @@ public sealed class ChaosEntiSkill : EnemySkillBase
         {
             for (int i = 0; i < 5 && CanHit(manager); i++)
             {
+                ArenaEffects.PlayAttackPrefab(hitVfx, this, 1.15f);
                 manager.TakeAttackDamage(5, true);
                 if (i < 4) yield return new WaitForSeconds(0.12f);
             }

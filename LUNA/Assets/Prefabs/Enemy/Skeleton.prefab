@@ -152,7 +152,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyAttack
   damage: 10
   hitCount: 1
-  firstHitDelay: 0
+  firstHitDelay: 0.22
   hitInterval: 0.5
   poisonChance: 0
   poisonDamage: 3
@@ -181,6 +181,9 @@ MonoBehaviour:
   awakenedFreezeChance: 30
   awakenedAlternateDamage: 0
   awakenedAttackApplied: 0
+  normalImpactVfx: {fileID: 8422379801658736663, guid: 0f09167790b856daa4a6661a9c4c9426, type: 3}
+  normalVfxScale: 0.75
+  normalProjectileVfx: {fileID: 8422379801658736663, guid: 42b27b28e530525692cb49659f606741, type: 3}
 --- !u!114 &7983564951707704319
 MonoBehaviour:
   m_ObjectHideFlags: 0

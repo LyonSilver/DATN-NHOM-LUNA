@@ -3,6 +3,7 @@ using UnityEngine;
 
 public class CriticalStrikeSkill : EnemySkillBase
 {
+    [SerializeField] private GameObject hitVfx;
     [Header("Critical Strike Settings")]
 
     [Min(1)]
@@ -105,6 +106,8 @@ public class CriticalStrikeSkill : EnemySkillBase
             int damage = critical ? CriticalDamage : baseDamage;
 
             // Gây sát thương chí mạng.
+            if (!critical || criticalVFX == null)
+                ArenaEffects.PlayAttackPrefab(hitVfx, this, 1f);
             effectManager.TakeAttackDamage(damage, true, critical);
 
             // Phát VFX cho từng Hit.

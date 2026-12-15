@@ -211,6 +211,9 @@ MonoBehaviour:
   awakenedFreezeChance: 30
   awakenedAlternateDamage: 0
   awakenedAttackApplied: 0
+  normalImpactVfx: {fileID: 8422379801658736663, guid: b77eefc611935b3da891e49fada0bae4, type: 3}
+  normalVfxScale: 0.85
+  alternateImpactVfx: {fileID: 8422379801658736663, guid: 3102cd5b62f558c984f869a8b43ef8de, type: 3}
 --- !u!114 &-1278124443539658288
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -226,6 +229,6 @@ MonoBehaviour:
   dashDuration: 0.25
   returnDuration: 0.3
   distanceMode: 1
-  stoppingDistance: 3
+  stoppingDistance: 0.35
   enemySprite: {fileID: 1553301723752619290}
   showDebug: 1

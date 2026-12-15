@@ -111,12 +111,52 @@ public sealed class ArenaEffects : MonoBehaviour
         effects.Emit(sprite, color, charge);
     }
 
-    private static SpriteRenderer ActorSprite(Component actor)
+    internal static SpriteRenderer ActorSprite(Component actor)
     {
         if (actor == null) return null;
         foreach (var sprite in actor.GetComponentsInChildren<SpriteRenderer>())
             if (sprite.enabled && sprite.sprite != null) return sprite;
         return actor.GetComponentInParent<SpriteRenderer>();
+    }
+
+    internal static void PlayAttackPrefab(GameObject prefab, MonoBehaviour attacker, float scale,
+        float travelTime = 0f, Component recipient = null)
+    {
+        if (prefab == null || attacker == null || IsIceArenaActive) return;
+        var target = ActorSprite(recipient != null ? recipient : FindFirstObjectByType<PlayerAnimationController>());
+        var source = ActorSprite(attacker);
+        if (target == null || source == null) return;
+        attacker.StartCoroutine(PlayAttackPrefab(prefab, source, target, scale, travelTime));
+    }
+
+    private static IEnumerator PlayAttackPrefab(GameObject prefab, SpriteRenderer source, SpriteRenderer target,
+        float scale, float travelTime)
+    {
+        Vector3 impact = target.bounds.center;
+        Vector3 origin = source.bounds.center;
+        Vector3 direction = impact - origin;
+        Quaternion rotation = travelTime > 0f
+            ? Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg)
+            : Quaternion.identity;
+        GameObject visual = Instantiate(prefab, travelTime > 0f ? origin : impact, rotation);
+        visual.transform.localScale *= scale;
+        foreach (var sprite in visual.GetComponentsInChildren<SpriteRenderer>())
+        {
+            sprite.sortingLayerID = target.sortingLayerID;
+            sprite.sortingOrder = target.sortingOrder + 6;
+            if (travelTime <= 0f) sprite.flipX = direction.x < 0f;
+        }
+
+        var animator = visual.GetComponent<Animator>();
+        var clips = animator != null ? animator.runtimeAnimatorController?.animationClips : null;
+        Destroy(visual, travelTime > 0f ? travelTime :
+            clips != null && clips.Length > 0 ? Mathf.Max(0.1f, clips[0].length) : 1f);
+
+        for (float elapsed = 0f; elapsed < travelTime && visual != null && target != null; elapsed += Time.deltaTime)
+        {
+            visual.transform.position = Vector3.Lerp(origin, target.bounds.center, elapsed / travelTime);
+            yield return null;
+        }
     }
 
     public static bool TelegraphIceAttack(EnemyAttack enemy, EnemySkillBase skill, bool normal)

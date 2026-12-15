@@ -4,6 +4,7 @@ using UnityEngine;
 public sealed class ChaosEntiAttack : EnemyAttack
 {
     [SerializeField] private Animator florence;
+    [SerializeField] private GameObject supportShieldVfx;
     [SerializeField] private int supportShield = 10;
     [SerializeField] private int supportDamage = 2;
     private EnemyHealth health;
@@ -39,7 +40,10 @@ public sealed class ChaosEntiAttack : EnemyAttack
             return;
 
         florence.SetTrigger("Support");
-        cardEffectManager.ApplyEnemyShield(supportShield - cardEffectManager.GetEnemyShield());
+        int shieldGain = supportShield - cardEffectManager.GetEnemyShield();
+        if (shieldGain > 0)
+            ArenaEffects.PlayAttackPrefab(supportShieldVfx, this, 1.2f, recipient: this);
+        cardEffectManager.ApplyEnemyShield(shieldGain);
     }
 
     private void OnBossDied(EnemyHealth _)

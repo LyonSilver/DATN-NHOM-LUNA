@@ -157,6 +157,8 @@ MonoBehaviour:
   skills:
   - {fileID: 6760003471340125136}
   skillChance: 100
+  normalImpactVfx: {fileID: 8422379801658736663, guid: c5449714929e53bfac7492036a8b2d97, type: 3}
+  normalVfxScale: 0.85
 --- !u!114 &920527417229454410
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -172,7 +174,7 @@ MonoBehaviour:
   dashDuration: 0.25
   returnDuration: 0.3
   distanceMode: 1
-  stoppingDistance: 1
+  stoppingDistance: 0.32
   enemySprite: {fileID: 2816798476979474545}
   showDebug: 1
 --- !u!114 &6760003471340125136
@@ -200,6 +202,7 @@ MonoBehaviour:
   criticalVFX: {fileID: 0}
   vfxOffset: {x: 0, y: 0, z: 0}
   vfxDuration: 1.5
+  hitVfx: {fileID: 8422379801658736663, guid: b080bc7383635c84acaec40bc9d5bac7, type: 3}
 --- !u!1 &4199919597404254804
 GameObject:
   m_ObjectHideFlags: 0
