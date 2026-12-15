@@ -1,4 +1,3 @@
-
 using System.Collections;
 using UnityEngine;
 
@@ -14,8 +13,7 @@ public class EndButton : MonoBehaviour
     [SerializeField] private PlayerCardCinematic playerCardCinematic;
 
     [Header("NPC Ultimate")]
-    [SerializeField]
-    private NalaUltimateController nalaUltimateController;
+    [SerializeField] private NalaUltimateController nalaUltimateController;
 
     [Header("Turn")]
     [SerializeField] private TurnManager turnManager;
@@ -35,6 +33,7 @@ public class EndButton : MonoBehaviour
     [SerializeField] private float skipTurnDelay = 0.5f;
 
     private EnemyAttack enemyAttack;
+    [SerializeField] private CardEffectManager cardEffects;
 
     private bool isResolvingTurn;
     private bool isSkippingTurn;
@@ -48,6 +47,8 @@ public class EndButton : MonoBehaviour
 
     private void Awake()
     {
+        if (cardEffects == null)
+            cardEffects = FindFirstObjectByType<CardEffectManager>();
         if (nalaUltimateController == null)
         {
             nalaUltimateController =
@@ -110,7 +111,7 @@ public class EndButton : MonoBehaviour
             battleStateMachine.IsBattleFinished())
             return false;
 
-        // Không chuyển lượt khi đang dùng Card.
+        // Không chuyển lượt khi đang sử dụng Card.
         if (cardManager != null &&
             cardManager.IsUsingCard)
             return false;
@@ -120,7 +121,7 @@ public class EndButton : MonoBehaviour
             playerCardCinematic.IsPlaying)
             return false;
 
-        // Không chuyển lượt khi NPC đang Ultimate.
+        // Không chuyển lượt khi Nala đang Ultimate.
         if (nalaUltimateController != null &&
             nalaUltimateController.IsUsingUltimate)
         {
@@ -131,7 +132,6 @@ public class EndButton : MonoBehaviour
             return false;
         }
 
-        // Kiểm tra Enemy còn sống.
         if (!HasLivingEnemy())
             return false;
 
@@ -184,6 +184,9 @@ public class EndButton : MonoBehaviour
     {
         if (playerStatusController != null)
         {
+            // Stun/Freeze is consumed only after the enemy action, when the
+            // following player turn is actually skipped. Consuming Stun here
+            // silently cleared self-applied stun when the player pressed End Turn.
             playerStatusController.ProcessTurnEndEffects();
 
             if (playerStatusController.IsPlayerDefeated)
@@ -223,141 +226,284 @@ public class EndButton : MonoBehaviour
             return;
         }
 
+        cardEffects?.ProcessEnemyTurnStatuses();
+        if (!HasLivingEnemy())
+        {
+            isResolvingTurn = false;
+            return;
+        }
+        if (cardEffects != null && cardEffects.ConsumeEnemyTimeStop())
+        {
+            FinishTurn();
+            return;
+        }
+        if (cardEffects != null && cardEffects.IsEnemySkillLocked)
+            isAttack = true;
+
         StartCoroutine(
             ResolveEnemyAction(enemyAttack, isAttack)
         );
     }
 
     // =====================================
-    // NORMAL ATTACK / SKILL
+    // RESOLVE ENEMY ACTION
     // =====================================
 
     private IEnumerator ResolveEnemyAction(
-    EnemyAttack actingEnemy,
-    bool isAttack)
-{
-    if (!CanAct(actingEnemy))
+        EnemyAttack actingEnemy,
+        bool isAttack)
     {
+        if (!CanAct(actingEnemy))
+        {
+            FinishTurn();
+            yield break;
+        }
+
+        // =================================
+        // GET CURRENT SKILL
+        // =================================
+
+        EnemySkillBase currentSkill = null;
+
+        if (!isAttack)
+        {
+            currentSkill = actingEnemy.SelectedSkill;
+        }
+        if (ArenaEffects.TelegraphIceAttack(actingEnemy, currentSkill, isAttack))
+            yield return new WaitForSeconds(0.42f);
+        else
+            ArenaEffects.Burst(actingEnemy, isAttack ? new Color32(255, 164, 99, 255)
+                : new Color32(231, 127, 255, 255), charge: true);
+
+        if (!CanAct(actingEnemy))
+        {
+            FinishTurn();
+            yield break;
+        }
+
+        // Skeleton.
+        ArrowRainSkill arrowRain =
+            currentSkill as ArrowRainSkill;
+
+        // GreenGoblem.
+        CriticalStrikeSkill criticalStrike =
+            currentSkill as CriticalStrikeSkill;
+
+        // Medusa.
+        FreezeBreathSkill freezeBreath =
+            currentSkill as FreezeBreathSkill;
+
+        // =================================
+        // SET PLAYER TARGET
+        // =================================
+
+        if (arrowRain != null)
+        {
+            arrowRain.SetPlayerTarget(playerTarget);
+        }
+
+        if (freezeBreath != null)
+        {
+            freezeBreath.SetPlayerTarget(playerTarget);
+        }
+
+        if (currentSkill is ChaosEntiSkill entiSkill)
+        {
+            entiSkill.SetPlayerTarget(playerTarget);
+        }
+
+        // =================================
+        // ANIMATION DURATION
+        // =================================
+
+        float duration = isAttack
+            ? attackAnimationDuration
+            : currentSkill != null
+                ? currentSkill.AnimationDuration
+                : skillAnimationDuration;
+
+        // =================================
+        // FIND ENEMY DASH MOVEMENT
+        // =================================
+
+        EnemyDashMovement movement =
+            actingEnemy.GetComponentInParent<EnemyDashMovement>();
+
+        if (movement == null)
+        {
+            movement =
+                actingEnemy.GetComponentInChildren<EnemyDashMovement>();
+        }
+
+        // =================================
+        // CHECK DASH
+        // =================================
+
+        bool allowDash = isAttack
+            ? dashOnNormalAttack
+            : dashOnSkill &&
+              (currentSkill != null ? currentSkill.DashToPlayer : actingEnemy.AlternateDash);
+
+        // Critical Strike bắt buộc lao tới Player.
+        if (criticalStrike != null)
+        {
+            allowDash = true;
+        }
+
+        bool dashEligible =
+            allowDash &&
+            !actingEnemy.IsRanged &&
+            (cardEffects == null || !cardEffects.IsEnemyRooted);
+
+        bool useDash =
+            dashEligible &&
+            movement != null &&
+            playerTarget != null;
+
+        // =================================
+        // DEBUG DASH
+        // =================================
+
+        Debug.Log(
+            $"[ENEMY DASH] " +
+            $"Enemy: {actingEnemy.gameObject.name} | " +
+            $"Skill: {(currentSkill != null ? currentSkill.GetType().Name : "Normal Attack")} | " +
+            $"AllowDash: {allowDash} | " +
+            $"Movement: {movement != null} | " +
+            $"PlayerTarget: {playerTarget != null} | " +
+            $"UseDash: {useDash}"
+        );
+
+        // =================================
+        // DASH TO PLAYER
+        // =================================
+
+        if (useDash)
+        {
+            Debug.Log(
+                "[ENEMY DASH] Bắt đầu lao tới Player!"
+            );
+
+            yield return movement.DashTo(playerTarget);
+
+            Debug.Log(
+                "[ENEMY DASH] Đã hoàn thành Dash!"
+            );
+        }
+        // Dashing is an optional presentation feature. Some enemy prefabs use
+        // ranged attacks or have no dash rig; skip the dash when dependencies
+        // are absent instead of emitting a warning on every attack.
+
+        // Kiểm tra lại sau khi di chuyển.
+        if (!CanAct(actingEnemy))
+        {
+            FinishTurn();
+            yield break;
+        }
+
+        // =================================
+        // EXECUTE ACTION
+        // =================================
+
+        if (isAttack)
+        {
+            actingEnemy.AttackWithoutTiming();
+
+            Debug.Log(
+                $"[ENEMY] Normal Attack | " +
+                $"Hit Count: {actingEnemy.HitCount}"
+            );
+        }
+        else
+        {
+            actingEnemy.UseSkill();
+
+            Debug.Log(
+                "[ENEMY] Use Skill!"
+            );
+        }
+
+        // =================================
+        // WAIT FOR ANIMATION
+        // =================================
+
+        yield return new WaitForSeconds(
+            Mathf.Max(0f, duration)
+        );
+
+        while (CanAct(actingEnemy) && actingEnemy.IsUsingAlternateSkill)
+            yield return null;
+
+        // =================================
+        // WAIT FOR NORMAL ATTACK
+        // =================================
+
+        // Chờ Enemy đánh thường đủ số Hit.
+        while (isAttack &&
+               actingEnemy != null &&
+               actingEnemy.IsAttacking &&
+               CanAct(actingEnemy))
+        {
+            yield return null;
+        }
+
+        // =================================
+        // WAIT FOR ARROW RAIN
+        // =================================
+
+        // Chờ Skeleton bắn đủ số Hit.
+        while (arrowRain != null &&
+               arrowRain.IsAttacking &&
+               CanAct(actingEnemy))
+        {
+            yield return null;
+        }
+
+        // =================================
+        // WAIT FOR CRITICAL STRIKE
+        // =================================
+
+        // Chờ GreenGoblem đánh đủ số Hit.
+        while (criticalStrike != null &&
+               criticalStrike.IsAttacking &&
+               CanAct(actingEnemy))
+        {
+            yield return null;
+        }
+
+        // =================================
+        // WAIT FOR FREEZE BREATH
+        // =================================
+
+        // Chờ Medusa gây Damage và Freeze.
+        while (freezeBreath != null &&
+               freezeBreath.IsAttacking &&
+               CanAct(actingEnemy))
+        {
+            yield return null;
+        }
+
+        // =================================
+        // RETURN TO START
+        // =================================
+
+        if (useDash &&
+            movement != null &&
+            CanAct(actingEnemy))
+        {
+            Debug.Log(
+                "[ENEMY DASH] Quay về vị trí ban đầu!"
+            );
+
+            yield return movement.ReturnToStart();
+        }
+
+        // =================================
+        // FINISH ENEMY TURN
+        // =================================
+
         FinishTurn();
-        yield break;
     }
-
-    // =================================
-    // GET CURRENT SKILL
-    // =================================
-
-    EnemySkillBase currentSkill = null;
-
-    if (!isAttack)
-    {
-        currentSkill = actingEnemy.SelectedSkill;
-    }
-
-    // Kiểm tra Skill mưa tên.
-    ArrowRainSkill arrowRain =
-        currentSkill as ArrowRainSkill;
-
-    if (arrowRain != null)
-    {
-        arrowRain.SetPlayerTarget(playerTarget);
-    }
-
-    // =================================
-    // ANIMATION DURATION
-    // =================================
-
-    float duration = isAttack
-        ? attackAnimationDuration
-        : currentSkill != null
-            ? currentSkill.AnimationDuration
-            : skillAnimationDuration;
-
-    // =================================
-    // CHECK DASH
-    // =================================
-
-    EnemyDashMovement movement =
-        actingEnemy.GetComponentInParent<EnemyDashMovement>();
-
-    bool allowDash = isAttack
-        ? dashOnNormalAttack
-        : dashOnSkill &&
-          (currentSkill == null ||
-           currentSkill.DashToPlayer);
-
-    bool useDash =
-        allowDash &&
-        movement != null &&
-        playerTarget != null;
-
-    // =================================
-    // DASH TO PLAYER
-    // =================================
-
-    if (useDash)
-    {
-        yield return movement.DashTo(playerTarget);
-    }
-
-    if (!CanAct(actingEnemy))
-    {
-        FinishTurn();
-        yield break;
-    }
-
-    // =================================
-    // EXECUTE ACTION
-    // =================================
-
-    if (isAttack)
-    {
-        actingEnemy.AttackWithoutTiming();
-
-        Debug.Log("Enemy: Normal Attack!");
-    }
-    else
-    {
-        actingEnemy.UseSkill();
-
-        Debug.Log("Enemy: Use Skill!");
-    }
-
-    // =================================
-    // WAIT FOR ANIMATION
-    // =================================
-
-    yield return new WaitForSeconds(
-        Mathf.Max(0f, duration)
-    );
-
-    // =================================
-    // WAIT FOR ARROW RAIN
-    // =================================
-
-    while (arrowRain != null &&
-           arrowRain.IsAttacking &&
-           CanAct(actingEnemy))
-    {
-        yield return null;
-    }
-
-    // =================================
-    // RETURN TO START
-    // =================================
-
-    if (useDash &&
-        movement != null &&
-        CanAct(actingEnemy))
-    {
-        yield return movement.ReturnToStart();
-    }
-
-    // =================================
-    // FINISH ENEMY TURN
-    // =================================
-
-    FinishTurn();
-}
 
     // =====================================
     // FINISH ENEMY TURN
@@ -380,8 +526,14 @@ public class EndButton : MonoBehaviour
             return;
         }
 
-        // Player bị Stun / Freeze.
+        cardEffects?.AdvanceEnemyControlDurations();
+        playerStatusController?.FinishEnemyAction();
+
+        // Kiểm tra Player bị Stun / Freeze.
         if (playerStatusController != null &&
+            (playerStatusController.HasFreeze ||
+             deckManager == null ||
+             !deckManager.hand.Exists(card => card != null && card.cardID == "water_stun_cleanse")) &&
             playerStatusController.ConsumeSkippedTurn())
         {
             StartCoroutine(SkipPlayerTurn());
@@ -409,11 +561,15 @@ public class EndButton : MonoBehaviour
 
         // Reset Deck.
         if (deckManager != null)
-            deckManager.InitializeDeck();
+        {
+            deckManager.DrawCard();
+        }
 
         // Bắt đầu lượt mới.
         if (turnManager != null)
+        {
             turnManager.StartTurn();
+        }
 
         // Chuyển sang Player Turn.
         battleStateMachine.ChangeState(
@@ -435,7 +591,8 @@ public class EndButton : MonoBehaviour
     }
 
     // =====================================
-    // SKIP PLAYER TURN (STUN / FREEZE)
+    // SKIP PLAYER TURN
+    // STUN / FREEZE
     // =====================================
 
     private IEnumerator SkipPlayerTurn()
@@ -454,6 +611,7 @@ public class EndButton : MonoBehaviour
         {
             isSkippingTurn = false;
             isResolvingTurn = false;
+
             yield break;
         }
 
@@ -462,6 +620,7 @@ public class EndButton : MonoBehaviour
         {
             isSkippingTurn = false;
             isResolvingTurn = false;
+
             yield break;
         }
 
@@ -503,6 +662,10 @@ public class EndButton : MonoBehaviour
                battleStateMachine.CurrentState ==
                    BattleStateMachine.BattleState.EnemyTurn;
     }
+
+    // =====================================
+    // CHECK ENEMY CAN ACT
+    // =====================================
 
     private bool CanAct(EnemyAttack actingEnemy)
     {

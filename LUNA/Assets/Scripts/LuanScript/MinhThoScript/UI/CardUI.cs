@@ -74,6 +74,9 @@ public class CardUI : MonoBehaviour
             defaultArtworkMaterial = artworkImage.material;
         }
 
+        // This authored frame field was not included in the element tint cache.
+        RegisterFrameImage(cardBorderImage);
+
         // Cache từng Image riêng lẻ
         if (frameTintImageTargets != null)
         {

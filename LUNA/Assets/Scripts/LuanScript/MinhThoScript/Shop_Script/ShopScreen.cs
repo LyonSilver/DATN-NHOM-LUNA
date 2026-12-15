@@ -1,11 +1,22 @@
 using System.Collections.Generic;
+using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
+using UnityEngine.Serialization;
 
 public class ShopScreen : MonoBehaviour
 {
+    [SerializeField] private Button gachaButton;
+    [SerializeField] private Button addCoinsButton;
+    [SerializeField] private Button addGemsButton;
+
+    public void OpenGacha()
+    {
+        UnityEngine.SceneManagement.SceneManager.LoadScene("Gacha");
+    }
+
     [Header("Dữ liệu")]
     public CardDatabase cardDatabase;
 
@@ -26,11 +37,12 @@ public class ShopScreen : MonoBehaviour
     public Button fireButton;
     public Button earthButton;
 
-    [Header("Nút lọc mức độ")]
-    public Button allTierButton;
-    public Button normalButton;
-    public Button highButton;
-    public Button extremeButton;
+    [Header("Nút lọc cấp độ")]
+    [FormerlySerializedAs("allTierButton")] public Button allLevelButton;
+    [FormerlySerializedAs("normalButton")] public Button level1Button;
+    [FormerlySerializedAs("highButton")] public Button level2Button;
+    [FormerlySerializedAs("extremeButton")] public Button level3Button;
+    public Button level4Button;
 
     [Header("Tiền tệ - Header UI")]
     [SerializeField] private TMP_Text coinValueText;
@@ -54,8 +66,15 @@ public class ShopScreen : MonoBehaviour
     };
 
     private CardElement currentElement;
-    private CardTier currentTier = CardTier.None;
+    private int currentLevel;
+    private TMP_Text saleLabel;
+    private TMP_Text saleSchedule;
+    private bool legendaryOnly;
+    private bool? saleWasOpen;
+    private float nextSaleRefresh;
     private bool started;
+    private AudioSource interactionAudio;
+    private AudioClip interactionClip;
 
     // =====================================================
     // INITIALIZATION
@@ -63,16 +82,68 @@ public class ShopScreen : MonoBehaviour
 
     private void Start()
     {
-        Bind(metalButton, () => SelectElement(CardElement.Metal));
-        Bind(woodButton, () => SelectElement(CardElement.Wood));
-        Bind(waterButton, () => SelectElement(CardElement.Water));
-        Bind(fireButton, () => SelectElement(CardElement.Fire));
-        Bind(earthButton, () => SelectElement(CardElement.Earth));
+        ResolveReferences();
+        interactionClip = Resources.Load<AudioClip>("Audio/KenneyRpgAudio/bookFlip2");
+        if (interactionClip != null)
+        {
+            interactionAudio = gameObject.AddComponent<AudioSource>();
+            interactionAudio.playOnAwake = false;
+            interactionAudio.spatialBlend = 0f;
+            FantasyAudioChannelSource.Attach(interactionAudio, FantasyAudioChannelSource.Channel.SFX, 0.4f);
+        }
+        Bind(gachaButton, OpenGacha);
+        Bind(addCoinsButton, () => WalletSceneController.Open(false));
+        Bind(addGemsButton, () => WalletSceneController.Open(true));
+        if (gachaButton != null)
+        {
+            var labelObject = new GameObject("Summon Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+            var rect = (RectTransform)labelObject.transform;
+            rect.SetParent(gachaButton.transform, false);
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(18, 0);
+            rect.offsetMax = new Vector2(-18, 0);
+            var label = labelObject.GetComponent<TextMeshProUGUI>();
+            label.text = "SUMMON CARDS";
+            label.fontStyle = FontStyles.Bold;
+            label.alignment = TextAlignmentOptions.Center;
+            label.fontSize = 23;
+            label.color = new Color32(255, 233, 197, 255);
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.raycastTarget = false;
+        }
+        ConfigureLevelButtons();
+        ConfigureLegendaryEvent();
 
-        Bind(allTierButton, () => SelectTier(CardTier.None));
-        Bind(normalButton, () => SelectTier(CardTier.Normal));
-        Bind(highButton, () => SelectTier(CardTier.High));
-        Bind(extremeButton, () => SelectTier(CardTier.Extreme));
+        Bind(metalButton,
+            () => SelectElement(CardElement.Metal));
+
+        Bind(woodButton,
+            () => SelectElement(CardElement.Wood));
+
+        Bind(waterButton,
+            () => SelectElement(CardElement.Water));
+
+        Bind(fireButton,
+            () => SelectElement(CardElement.Fire));
+
+        Bind(earthButton,
+            () => SelectElement(CardElement.Earth));
+
+        Bind(allLevelButton,
+            () => SelectLevel(0));
+
+        Bind(level1Button,
+            () => SelectLevel(1));
+
+        Bind(level2Button,
+            () => SelectLevel(2));
+
+        Bind(level3Button,
+            () => SelectLevel(3));
+
+        Bind(level4Button,
+            () => SelectLevel(4));
 
         currentElement = startElement == CardElement.None
             ? CardElement.Metal
@@ -86,10 +157,144 @@ public class ShopScreen : MonoBehaviour
         Rebuild();
     }
 
+    private void ConfigureLegendaryEvent()
+    {
+        if (gachaButton == null) return;
+        var reference = (RectTransform)gachaButton.transform;
+        Button entry = Instantiate(gachaButton, reference.parent);
+        entry.name = "Legendary Sale";
+        entry.onClick = new Button.ButtonClickedEvent();
+        entry.onClick.AddListener(() =>
+        {
+            legendaryOnly = !legendaryOnly;
+            UpdateLegendaryEvent();
+            RefreshButtonColors();
+            Rebuild();
+        });
+        var rect = (RectTransform)entry.transform;
+        rect.anchoredPosition = reference.anchoredPosition + new Vector2(-299, 0);
+        rect.sizeDelta = new Vector2(328, 64);
+        saleLabel = entry.GetComponentInChildren<TMP_Text>();
+        saleLabel.gameObject.name = "Legendary Sale Label";
+        saleSchedule = Instantiate(saleLabel, rect);
+        saleSchedule.gameObject.name = "Legendary Sale Schedule";
+        FormatSaleLine(saleLabel, 10f, 20f);
+        FormatSaleLine(saleSchedule, -10f, 13f);
+        UpdateLegendaryEvent();
+    }
+
+    private static void FormatSaleLine(TMP_Text label, float y, float fontSize)
+    {
+        RectTransform rect = label.rectTransform;
+        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = new Vector2(0f, y);
+        rect.sizeDelta = new Vector2(242f, 20f);
+        label.alignment = TextAlignmentOptions.Center;
+        label.textWrappingMode = TextWrappingModes.NoWrap;
+        label.fontSize = label.fontSizeMax = fontSize;
+        label.fontSizeMin = 11f;
+        label.enableAutoSizing = true;
+    }
+
+    private void Update()
+    {
+        if (saleLabel == null || Time.unscaledTime < nextSaleRefresh) return;
+        nextSaleRefresh = Time.unscaledTime + 1f;
+        UpdateLegendaryEvent();
+    }
+
+    private void UpdateLegendaryEvent()
+    {
+        var utc = System.DateTime.UtcNow;
+        bool open = LegendarySale.IsOpen(utc);
+        var remaining = System.TimeSpan.FromSeconds(System.Math.Ceiling(LegendarySale.UntilChange(utc).TotalSeconds));
+        string status = open ? "Closes in" : "Opens in";
+        string title = legendaryOnly ? "SHOW ALL CARDS" : "LEGENDARY SALE";
+        if (saleLabel.text != title)
+            saleLabel.text = title;
+
+        string schedule = $"18:00–22:00 ICT  ·  {status} {remaining:hh\\:mm\\:ss}";
+        if (saleSchedule.text != schedule)
+            saleSchedule.text = schedule;
+        saleSchedule.color = open ? new Color32(170, 246, 203, 255) : new Color32(255, 233, 197, 255);
+        if (saleWasOpen == open) return;
+        saleWasOpen = open;
+        RefreshItems();
+    }
+
+    private void ConfigureLevelButtons()
+    {
+        if (level4Button == null && level3Button != null && allLevelButton != null &&
+            level1Button != null && level2Button != null)
+        {
+            var first = allLevelButton.transform as RectTransform;
+            var last = level3Button.transform as RectTransform;
+            Transform parent = last.parent;
+            if (first.parent == parent && level1Button.transform.parent == parent &&
+                level2Button.transform.parent == parent)
+            {
+                level4Button = Instantiate(level3Button, parent);
+                level4Button.name = "Filter Level 4";
+                level4Button.onClick = new Button.ButtonClickedEvent();
+                level4Button.transform.SetSiblingIndex(level3Button.transform.GetSiblingIndex() + 1);
+                var layout = parent.GetComponent<LayoutGroup>();
+                if (layout == null)
+                {
+                    float start = first.anchoredPosition.x;
+                    float end = last.anchoredPosition.x;
+                    float step = Mathf.Abs(end - start) / 4f;
+                    Button[] buttons = { allLevelButton, level1Button, level2Button, level3Button, level4Button };
+                    for (int i = 0; i < buttons.Length; i++)
+                    {
+                        var rect = (RectTransform)buttons[i].transform;
+                        rect.anchoredPosition = new Vector2(Mathf.Lerp(start, end, i / 4f), rect.anchoredPosition.y);
+                        if (step > 1f)
+                            rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,
+                                Mathf.Min(rect.rect.width, step * 0.88f));
+                    }
+                }
+            }
+        }
+
+        SetFilterLabel(allLevelButton, "ALL");
+        SetFilterLabel(level1Button, "LV 1");
+        SetFilterLabel(level2Button, "LV 2");
+        SetFilterLabel(level3Button, "LV 3");
+        SetFilterLabel(level4Button, "LV 4");
+    }
+
+    private static void SetFilterLabel(Button button, string value)
+    {
+        if (button == null) return;
+        TMP_Text label = button.GetComponentInChildren<TMP_Text>(true);
+        if (label != null)
+        {
+            label.text = value;
+            return;
+        }
+        Text legacy = button.GetComponentInChildren<Text>(true);
+        if (legacy != null) legacy.text = value;
+    }
+
+    private void ResolveReferences()
+    {
+        currencyManager = CurrencyManager.Instance;
+        cardInventory = CardInventory.Instance;
+
+        if (storeManager == null)
+        {
+            storeManager =
+                FindFirstObjectByType<StoreManager>();
+        }
+    }
+
     private void OnEnable()
     {
         if (!started)
             return;
+
+        ResolveReferences();
 
         UpdateCurrency();
         RefreshItems();
@@ -101,7 +306,7 @@ public class ShopScreen : MonoBehaviour
             Debug.LogError("ShopScreen: Chưa gán CurrencyManager.", this);
 
         if (storeManager == null)
-Debug.LogError("ShopScreen: Chưa gán StoreManager.", this);
+            Debug.LogError("ShopScreen: Chưa gán StoreManager.", this);
 
         if (cardInventory == null)
             Debug.LogError("ShopScreen: Chưa gán CardInventory.", this);
@@ -119,7 +324,40 @@ Debug.LogError("ShopScreen: Chưa gán StoreManager.", this);
             return;
 
         button.onClick.RemoveAllListeners();
-        button.onClick.AddListener(action);
+        button.onClick.AddListener(() =>
+        {
+            PlayInteractionFeedback(button.transform);
+            action();
+        });
+    }
+
+    public void PlayInteractionSound()
+    {
+        if (interactionAudio != null && interactionClip != null)
+            interactionAudio.PlayOneShot(interactionClip);
+    }
+
+    public void PlayInteractionFeedback(Transform target)
+    {
+        PlayInteractionSound();
+        if (target != null && isActiveAndEnabled)
+            StartCoroutine(PulseShopControl(target));
+    }
+
+    private static IEnumerator PulseShopControl(Transform target)
+    {
+        if (target == null) yield break;
+        Vector3 original = target.localScale;
+        const float duration = 0.12f;
+        for (float t = 0f; t < duration; t += Time.unscaledDeltaTime)
+        {
+            if (target == null) yield break;
+            float phase = Mathf.Clamp01(t / duration);
+            float punch = 1f + 0.075f * Mathf.Sin(phase * Mathf.PI);
+            target.localScale = original * punch;
+            yield return null;
+        }
+        if (target != null) target.localScale = original;
     }
 
     // =====================================================
@@ -128,21 +366,26 @@ Debug.LogError("ShopScreen: Chưa gán StoreManager.", this);
 
     public void SelectElement(CardElement element)
     {
-        if (element == currentElement)
+        if (element == currentElement && !legendaryOnly)
             return;
 
         currentElement = element;
+        legendaryOnly = false;
+        currentLevel = 0;
 
         RefreshButtonColors();
         Rebuild();
     }
 
-    public void SelectTier(CardTier tier)
+    public void SelectLevel(int level)
     {
-        if (tier == currentTier)
+        level = Mathf.Clamp(level, 0, 4);
+
+        if (level == currentLevel && !legendaryOnly)
             return;
 
-        currentTier = tier;
+        currentLevel = level;
+        legendaryOnly = false;
 
         RefreshButtonColors();
         Rebuild();
@@ -156,10 +399,11 @@ Debug.LogError("ShopScreen: Chưa gán StoreManager.", this);
         SetButtonColor(fireButton, currentElement == CardElement.Fire);
         SetButtonColor(earthButton, currentElement == CardElement.Earth);
 
-        SetButtonColor(allTierButton, currentTier == CardTier.None);
-        SetButtonColor(normalButton, currentTier == CardTier.Normal);
-        SetButtonColor(highButton, currentTier == CardTier.High);
-        SetButtonColor(extremeButton, currentTier == CardTier.Extreme);
+        SetButtonColor(allLevelButton, currentLevel == 0);
+        SetButtonColor(level1Button, currentLevel == 1);
+        SetButtonColor(level2Button, currentLevel == 2);
+        SetButtonColor(level3Button, currentLevel == 3);
+        SetButtonColor(level4Button, currentLevel == 4);
     }
 
     private void SetButtonColor(Button button, bool selected)
@@ -195,16 +439,16 @@ Debug.LogError("ShopScreen: Chưa gán StoreManager.", this);
 
         foreach (CardData card in cardDatabase.GetStoreCards())
         {
-            if (card == null || card.tier == CardTier.None)
+            if (card == null || !card.IsOfficialCard)
                 continue;
 
-            if (card.element != currentElement)
+            if (legendaryOnly ? card.rarity != CardRarity.Legendary : card.element != currentElement)
                 continue;
 
-            if (currentTier != CardTier.None &&
-                card.tier != currentTier)
+            if (!legendaryOnly && currentLevel > 0 &&
+                card.level != currentLevel)
                 continue;
-list.Add(card);
+            list.Add(card);
         }
 
         list.Sort(CompareCards);
@@ -223,8 +467,8 @@ list.Add(card);
         Debug.Log(
             "ShopScreen: Hệ " +
             ElementRules.GetNameVN(currentElement) +
-            " | Tier " +
-            (currentTier == CardTier.None ? "All" : currentTier.ToString()) +
+            " | Level " +
+            (currentLevel == 0 ? "All" : currentLevel.ToString()) +
             " | " + list.Count + " Cards."
         );
     }
@@ -242,7 +486,7 @@ list.Add(card);
 
     private int CompareCards(CardData a, CardData b)
     {
-        int byTier = ((int)a.tier).CompareTo((int)b.tier);
+        int byTier = a.level.CompareTo(b.level);
 
         if (byTier != 0)
             return byTier;
@@ -284,6 +528,8 @@ list.Add(card);
 
     public void UpdateCurrency()
     {
+        ResolveReferences();
+
         if (currencyManager == null)
             return;
 
@@ -291,10 +537,16 @@ list.Add(card);
         int currentGem = currencyManager.GetGem();
 
         if (coinValueText != null)
-            coinValueText.text = currentCoin.ToString("N0");
+        {
+            coinValueText.text =
+                currentCoin.ToString("N0");
+        }
 
         if (gemValueText != null)
-            gemValueText.text = currentGem.ToString("N0");
+        {
+            gemValueText.text =
+                currentGem.ToString("N0");
+        }
     }
 
     // =====================================================
@@ -303,26 +555,33 @@ list.Add(card);
 
     public void OnBuyRequested(CardData card)
     {
+        ResolveReferences();
+
         if (card == null)
         {
-            Debug.LogWarning("ShopScreen: Card không hợp lệ.");
+            Debug.LogWarning(
+                "ShopScreen: Card không hợp lệ."
+            );
+
             return;
         }
 
         if (storeManager == null)
         {
-            Debug.LogError("ShopScreen: Chưa gán StoreManager.");
+            Debug.LogError(
+                "ShopScreen: Không tìm thấy StoreManager."
+            );
+
             return;
         }
 
-        PurchaseResult result = storeManager.BuyCard(card);
+        PurchaseResult result =
+            storeManager.BuyCard(card);
 
         if (result == PurchaseResult.Success)
         {
-Debug.Log(
-                "MUA THÀNH CÔNG: " + card.cardName +
-                " | -" + card.moneyCost + " Coins" +
-                " | -" + card.gemCost + " Gems"
+            Debug.Log(
+                "MUA THÀNH CÔNG: " + card.cardName
             );
         }
         else
@@ -333,10 +592,7 @@ Debug.Log(
             );
         }
 
-        // Đọc lại số dư thực tế từ CurrencyManager.
         UpdateCurrency();
-
-        // Cập nhật giới hạn sở hữu của các Card đang hiển thị.
         RefreshItems();
     }
 }
