@@ -243,7 +243,13 @@ public sealed class BattlePauseView : MonoBehaviour
                 shakeLabel.text = Shake ? "Camera shake   ·   ON" : "Camera shake   ·   OFF";
                 PreviewShake(0.14f);
             });
-            Action(panel, "Back to pause", -177, () => host.Navigate(Menu), 492);
+            Button language = Action(panel, LunaLocalization.Translate("LANGUAGE: ENGLISH"), -149,
+                () => LunaLocalization.SetVietnamese(!LunaLocalization.IsVietnamese), 492);
+            TMP_Text languageLabel = language.GetComponentInChildren<TMP_Text>();
+            languageLabel.enableAutoSizing = true;
+            languageLabel.fontSizeMin = 18f;
+            languageLabel.fontSizeMax = 29f;
+            Action(panel, "Back to pause", -216, () => host.Navigate(Menu), 492);
         }
         else if (scene == Exit)
         {

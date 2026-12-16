@@ -214,7 +214,7 @@ public sealed class QuestSceneController : MonoBehaviour
     {
         _SaveData save = _SaveSystem.Load();
         CurrencyManager.InitializeWallet(save);
-        playerLabel.text = LocalPlayerAccount.ActiveName ?? "Guest";
+        LunaLocalization.SetPersonalText(playerLabel, LocalPlayerAccount.ActiveName ?? LunaLocalization.Translate("Guest"));
         coinBalance.text = save.coin.ToString("N0");
         gemBalance.text = save.gem.ToString("N0");
         mainLabel.text = TabTitle("Main Quests", campaign, save);

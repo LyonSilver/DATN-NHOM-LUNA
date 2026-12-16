@@ -144,9 +144,9 @@ namespace ChaosMiniProfile
                 playerName.fontSizeMin = 14f;
                 playerName.fontSizeMax = playerName.fontSize;
                 string visibleName = save.playerName ?? "Player";
-                playerName.text = visibleName.Length <= MaxPlayerNameLength
+                LunaLocalization.SetPersonalText(playerName, visibleName.Length <= MaxPlayerNameLength
                     ? visibleName
-                    : visibleName.Substring(0, MaxPlayerNameLength);
+                    : visibleName.Substring(0, MaxPlayerNameLength));
             }
             if (levelText != null) levelText.text = $"Lv. {level}";
             if (expText != null) expText.text = $"{exp:N0} / {maxExp:N0} EXP";

@@ -14,6 +14,9 @@ public class FantasySettingsPROController : MonoBehaviour
     public TMP_Text musicState;
     bool musicEnabled = true;
 
+    private void OnEnable() => LunaLocalization.LanguageChanged += UpdateLanguageLabel;
+    private void OnDisable() => LunaLocalization.LanguageChanged -= UpdateLanguageLabel;
+
     void Start()
     {
         if (audioTabButton == null)
@@ -75,16 +78,13 @@ public class FantasySettingsPROController : MonoBehaviour
                 label.font = TMP_Settings.defaultFontAsset;
             label.enableAutoSizing = true;
             label.fontSizeMin = 13f;
+            label.fontSizeMax = 20f;
             label.color = new Color32(255, 230, 173, 255);
             label.raycastTarget = false;
         }
 
         UpdateLanguageLabel();
-        languageButton.onClick.AddListener(() =>
-        {
-            LunaLocalization.SetVietnamese(!LunaLocalization.IsVietnamese);
-            UpdateLanguageLabel();
-        });
+        languageButton.onClick.AddListener(() => LunaLocalization.SetVietnamese(!LunaLocalization.IsVietnamese));
     }
 
     private static void ConfigureActionButton(Button button, string labelText)
@@ -140,7 +140,7 @@ public class FantasySettingsPROController : MonoBehaviour
         if (languageButton == null) return;
         TMP_Text label = languageButton.GetComponentInChildren<TMP_Text>();
         if (label != null)
-            label.text = LunaLocalization.IsVietnamese ? "NGÔN NGỮ: TIẾNG VIỆT" : "LANGUAGE: ENGLISH";
+            label.text = LunaLocalization.Translate("LANGUAGE: ENGLISH");
     }
     Button FindButton(string objectName)
     {

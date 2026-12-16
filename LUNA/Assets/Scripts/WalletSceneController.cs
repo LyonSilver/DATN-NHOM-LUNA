@@ -192,7 +192,7 @@ public sealed class WalletSceneController : MonoBehaviour
     {
         _SaveData save = _SaveSystem.Load();
         CurrencyManager.InitializeWallet(save);
-        profile.text = LocalPlayerAccount.ActiveName ?? "Guest";
+        LunaLocalization.SetPersonalText(profile, LocalPlayerAccount.ActiveName ?? LunaLocalization.Translate("Guest"));
         coinBalance.text = save.coin.ToString("N0");
         gemBalance.text = save.gem.ToString("N0");
         for (int index = 0; index < offerCards.Count; index++)

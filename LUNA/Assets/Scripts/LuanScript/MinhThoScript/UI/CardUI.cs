@@ -121,6 +121,25 @@ public class CardUI : MonoBehaviour
         }
     }
 
+    private void OnEnable()
+    {
+        if (!LunaLocalization.IsTutorial(transform))
+            LunaLocalization.LanguageChanged += RefreshLocalizedText;
+        RefreshLocalizedText();
+    }
+
+    private void OnDisable() => LunaLocalization.LanguageChanged -= RefreshLocalizedText;
+
+    private void RefreshLocalizedText()
+    {
+        if (cardData == null) return;
+        bool tutorial = LunaLocalization.IsTutorial(transform);
+        if (cardNameText != null) cardNameText.text = LunaLocalization.CardName(cardData);
+        string type = cardData.cardType.ToString().ToUpperInvariant();
+        if (typeLabelText != null) typeLabelText.text = tutorial ? type : LunaLocalization.Translate(type);
+        if (descriptionText != null) descriptionText.text = LunaLocalization.CardDescription(cardData, tutorial);
+    }
+
     public void Setup(CardData data)
     {
         if (data == null)
@@ -136,9 +155,7 @@ public class CardUI : MonoBehaviour
         shownLevel = data.level;
 
         if (costText != null) costText.text = data.cost.ToString();
-        if (cardNameText != null) cardNameText.text = LunaLocalization.CardName(data);
-        if (typeLabelText != null) typeLabelText.text = data.cardType.ToString().ToUpper();
-        if (descriptionText != null) descriptionText.text = LunaLocalization.CardDescription(data);
+        RefreshLocalizedText();
 
         RefreshVisuals();
 

@@ -307,6 +307,7 @@ GameObject:
   - component: {fileID: 1903135371492963395}
   - component: {fileID: 5245636588271209001}
   - component: {fileID: 5245636588271209002}
+  - component: {fileID: 5245636588271209003}
   m_Layer: 0
   m_Name: Elsa_Boss
   m_TagString: Untagged
@@ -411,6 +412,10 @@ MonoBehaviour:
   attackTrigger: Attack
   shieldTrigger: Shield
   cardEffectManager: {fileID: 0}
+  normalImpactVfx: {fileID: 0}
+  normalProjectileVfx: {fileID: 0}
+  normalVfxScale: 1
+  alternateImpactVfx: {fileID: 0}
   skills:
   - {fileID: 5245636588271209001}
   - {fileID: 5245636588271209002}
@@ -448,6 +453,7 @@ MonoBehaviour:
   skillTrigger: Skill
   dashToPlayer: 1
   animationDuration: 1.05
+  hitVfx: {fileID: 0}
   baseDamage: 10
   criticalMultiplier: 1.25
   criticalChance: 30
@@ -481,6 +487,25 @@ MonoBehaviour:
   freezeVFX: {fileID: 0}
   vfxOffset: {x: 0, y: 0, z: 0}
   vfxDuration: 2
+--- !u!114 &5245636588271209003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4834425338871770561}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f575aa2f6e5844949934ddcee787841f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyDashMovement
+  dashDuration: 0.25
+  returnDuration: 0.3
+  distanceMode: 1
+  stoppingDistance: 0.5
+  attackOffset: 0
+  enemySprite: {fileID: 0}
+  showDebug: 0
 --- !u!1 &8617058782185852563
 GameObject:
   m_ObjectHideFlags: 0
