@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 [DisallowMultipleComponent]
 public sealed class FantasyAudioChannelSource : MonoBehaviour
@@ -12,10 +13,68 @@ public sealed class FantasyAudioChannelSource : MonoBehaviour
     private static float musicVolume = 0.8f;
     private static float sfxVolume = 0.8f;
     private static bool musicEnabled = true;
+    private static AudioSource backgroundMusic;
+    private static AudioClip campaignTrack;
+    private static bool backgroundPaused;
+    private static readonly HashSet<string> MusicScenes = new()
+    {
+        "MENU_GAME", "ChaosCardLobbyScene", "SettingsScene", "SelectMap1(n)",
+        "shop", "Quests", "Gacha", "Wallet", "Wardrobe", "ArcanaFlip",
+        "LV1", "LV2", "LV3", "ICE1", "ICE2", "ICE3", "ChaosRift",
+        "BattlePause", "BattlePauseSettings", "BattlePauseExit", "BattlePauseContinue"
+    };
 
     [SerializeField] private Channel channel = Channel.SFX;
     [SerializeField, Range(0f, 1f)] private float baseVolume = 1f;
     private AudioSource source;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void InitializeBackgroundMusic()
+    {
+        SceneManager.sceneLoaded -= OnMusicSceneLoaded;
+        SceneManager.sceneLoaded += OnMusicSceneLoaded;
+    }
+
+    private static void OnMusicSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (mode != LoadSceneMode.Single) return;
+        if (MusicScenes.Contains(scene.name))
+        {
+            if (campaignTrack == null) campaignTrack = Resources.Load<AudioClip>("Audio/nen game");
+            PlayBackgroundMusic(campaignTrack);
+        }
+        else if (backgroundMusic != null && !backgroundPaused)
+        {
+            backgroundMusic.Pause();
+            backgroundPaused = true;
+        }
+    }
+
+    public static void PlayBackgroundMusic(AudioClip clip)
+    {
+        if (clip == null) return;
+        if (backgroundMusic == null)
+        {
+            var player = new GameObject("Campaign Background Music");
+            DontDestroyOnLoad(player);
+            backgroundMusic = player.AddComponent<AudioSource>();
+            backgroundMusic.playOnAwake = false;
+            backgroundMusic.loop = true;
+            backgroundMusic.spatialBlend = 0f;
+            Attach(backgroundMusic, Channel.Music, 0.45f);
+        }
+
+        if (backgroundMusic.clip != clip)
+        {
+            backgroundMusic.clip = clip;
+            backgroundMusic.Play();
+        }
+        else if (backgroundPaused)
+        {
+            backgroundMusic.UnPause();
+        }
+        backgroundPaused = false;
+    }
 
     public static void Attach(AudioSource audioSource, Channel audioChannel, float authoredVolume = 1f)
     {

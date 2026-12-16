@@ -46,12 +46,7 @@ public sealed class BattlePauseView : MonoBehaviour
             host.clickClip = click;
             host.hitClip = hit;
             host.interactionAudio = host.CreateAudio(false, 0.65f);
-            if (music != null)
-            {
-                AudioSource soundtrack = host.CreateAudio(true, 0.45f);
-                soundtrack.clip = music;
-                soundtrack.Play();
-            }
+            FantasyAudioChannelSource.PlayBackgroundMusic(music);
             button.onClick.AddListener(host.Open);
             host.ApplyAudio();
             return;

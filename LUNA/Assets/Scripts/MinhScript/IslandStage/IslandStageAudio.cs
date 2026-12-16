@@ -44,11 +44,16 @@ public class IslandStageAudio : MonoBehaviour
         sfxSource.spatialBlend = 0f;
         FantasyAudioChannelSource.Attach(sfxSource, FantasyAudioChannelSource.Channel.SFX, sfxVolume);
 
-        musicSource = gameObject.AddComponent<AudioSource>();
-        musicSource.playOnAwake = false;
-        musicSource.loop = true;
-        musicSource.spatialBlend = 0f;
-        FantasyAudioChannelSource.Attach(musicSource, FantasyAudioChannelSource.Channel.Music, musicVolume);
+        if (music != null)
+        {
+            var musicPlayer = new GameObject("Island Music");
+            musicPlayer.transform.SetParent(transform, false);
+            musicSource = musicPlayer.AddComponent<AudioSource>();
+            musicSource.playOnAwake = false;
+            musicSource.loop = true;
+            musicSource.spatialBlend = 0f;
+            FantasyAudioChannelSource.Attach(musicSource, FantasyAudioChannelSource.Channel.Music, musicVolume);
+        }
 
         genMove = MakeTone(
             "island_move", 520f, 640f, 0.08f
