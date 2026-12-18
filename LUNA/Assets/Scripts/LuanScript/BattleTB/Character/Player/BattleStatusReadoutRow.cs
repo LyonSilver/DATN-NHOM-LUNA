@@ -18,7 +18,7 @@ internal sealed class BattleStatusReadoutRow : MonoBehaviour
         { "Freeze", "FRZ" }, { "Immune", "IMM" }, { "Regen", "REG" },
         { "Immortal", "IMT" }, { "Guard", "GRD" }, { "Revive", "REV" },
         { "Root", "ROT" }, { "Stopped", "STP" }, { "Skill Lock", "LOCK" },
-        { "Break", "BRK" }
+        { "Break", "BRK" }, { "Weak", "WEAK" }
     };
 
     private readonly List<GameObject> badges = new List<GameObject>();
@@ -302,6 +302,7 @@ internal sealed class BattleStatusReadoutRow : MonoBehaviour
             case "Stopped": return "The enemy loses its next action. / Địch mất hành động kế tiếp.";
             case "Skill Lock": return "The enemy cannot use its special skill. / Địch không thể dùng kỹ năng đặc biệt.";
             case "Break": return "Shield shattered; direct card damage +25%. / Phá khiên; sát thương thẻ trực tiếp +25%.";
+            case "Weak": return "Enemy attacks deal 25% less damage. / Đòn đánh của địch giảm 25% sát thương.";
             default: return "Active combat status. / Trạng thái đang có hiệu lực.";
         }
     }

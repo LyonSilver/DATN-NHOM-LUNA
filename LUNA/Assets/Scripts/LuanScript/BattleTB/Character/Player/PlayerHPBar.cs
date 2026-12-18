@@ -150,7 +150,8 @@ internal static class BattleHealthReadout
             label.raycastTarget = false;
         }
         int percent = Mathf.RoundToInt(100f * current / Mathf.Max(1, max));
-        string shieldText = shield > 0 ? $"  <color=#9CDFFF>+{shield} Shield</color>" : "";
+        string shieldLabel = LunaLocalization.Translate("Shield");
+        string shieldText = shield > 0 ? $"  <color=#9CDFFF>+{shield} {shieldLabel}</color>" : "";
         label.text = $"<color=#FF7777>HP</color> {current}/{max}  ({percent}%)" + shieldText;
     }
 }

@@ -42,6 +42,8 @@ public class SavedCardStack
 [Serializable]
 public class _SaveData
 {
+    // Bump when the serialized save layout changes. Version 0 represents existing saves.
+    public int schemaVersion;
     public bool hasCardInventory;
     public bool hasEquippedDeck;
     public List<SavedCardStack> cardInventory = new List<SavedCardStack>();

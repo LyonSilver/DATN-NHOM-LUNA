@@ -109,6 +109,7 @@ public abstract class EnemyAttackBase : MonoBehaviour
 
     public virtual void PlayAttackAnimation()
     {
+        BattlePauseView.PlayEnemyAttackCue();
         if (animator == null)
         {
             Debug.LogWarning(

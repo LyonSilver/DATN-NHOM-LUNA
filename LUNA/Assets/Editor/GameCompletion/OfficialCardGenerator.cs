@@ -2,11 +2,14 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using TMPro;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 public static class OfficialCardGenerator
 {
@@ -162,15 +165,72 @@ public static class OfficialCardGenerator
             card.vfxTarget = CardData.VFXTarget.Player;
             card.vfxDurationType = CardData.VFXDurationType.UntilShieldBroken;
         }
+        ApplySupportCardVFX(card);
         ApplyEconomy(card);
         EditorUtility.SetDirty(card);
+    }
+
+    private static void ApplySupportCardVFX(CardData card)
+    {
+        if (card == null) return;
+
+        if (card.cardID == "earth_stone_shield")
+        {
+            card.vfxPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Prefabs/VFXPlayerAndEnemy/453VFX/status/VFX_Status_ShieldedOrbit_Emerald.prefab");
+            card.vfxTarget = CardData.VFXTarget.Player;
+            card.vfxDurationType = CardData.VFXDurationType.UntilShieldBroken;
+            card.vfxOffset = Vector3.zero;
+            card.vfxScale = Vector3.one * 1.25f;
+            card.vfxLifetime = 1.5f;
+        }
+        else if (card.cardID == "earth_rock_throw")
+        {
+            // Keep the flying card art as the projectile, then land a stone crater impact.
+            card.vfxPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Prefabs/VFXPlayerAndEnemy/453VFX/impacts/VFX_Impacts_CraterImpact.prefab");
+            card.vfxTarget = CardData.VFXTarget.Enemy;
+            card.vfxDurationType = CardData.VFXDurationType.Timed;
+            card.vfxOffset = new Vector3(0f, 1.1f, 0f);
+            card.vfxScale = Vector3.one * 1.35f;
+            card.vfxLifetime = 1.3f;
+        }
+        else if (card.cardID == "fire_fireball")
+        {
+            // Fireball already travels with its dedicated projectile; finish with a fire impact.
+            card.vfxPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Prefabs/VFXPlayerAndEnemy/453VFX/fire/VFX_Fire_FireballImpact.prefab");
+            card.vfxTarget = CardData.VFXTarget.Enemy;
+            card.vfxDurationType = CardData.VFXDurationType.Timed;
+            card.vfxOffset = new Vector3(0f, 1f, 0f);
+            card.vfxScale = Vector3.one * 1.25f;
+            card.vfxLifetime = 1.1f;
+        }
+        else if (card.cardID == "wood_minor_heal")
+        {
+            card.vfxPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Prefabs/VFXPlayerAndEnemy/453VFX/nature/VFX_Nature_LotusBloom.prefab");
+            card.vfxTarget = CardData.VFXTarget.Player;
+            card.vfxDurationType = CardData.VFXDurationType.Timed;
+            card.vfxOffset = new Vector3(0f, 0.9f, 0f);
+            card.vfxScale = Vector3.one * 1.05f;
+            card.vfxLifetime = 1.35f;
+        }
     }
 
     private static void ApplyCardAudio(CardData card, string cardId)
     {
         string audioPath = cardId == "fire_flame_slash" || cardId == "fire_duo_slash"
             ? "Assets/VFX/sword-slash-pixel-fx-v1/sword-slash-pixel-fx-v1/sounds/fx-slash-swing.wav"
-            : null;
+            : card.element switch
+            {
+                CardElement.Fire => "Assets/Audio/CardCues/FireSpell.wav",
+                CardElement.Water => "Assets/Audio/CardCues/WaterSpell.wav",
+                CardElement.Wood => "Assets/Audio/CardCues/WoodHeal.wav",
+                CardElement.Earth => "Assets/Audio/CardCues/EarthImpact.wav",
+                CardElement.Metal => "Assets/Audio/CardCues/MetalSummon.wav",
+                _ => null
+            };
         card.audioClip = string.IsNullOrEmpty(audioPath)
             ? null
             : AssetDatabase.LoadAssetAtPath<AudioClip>(audioPath);
@@ -358,18 +418,48 @@ public sealed class LunaBuildValidation : IPreprocessBuildWithReport
             Debug.LogError("[LUNA] Configuration issues:\n" + string.Join("\n", errors));
     }
 
+    [MenuItem("Chaos Card/Game Completion/Remove Missing Build Scene Entries")]
+    public static void RemoveMissingBuildSceneEntries()
+    {
+        EditorBuildSettingsScene[] current = EditorBuildSettings.scenes;
+        var valid = new List<EditorBuildSettingsScene>(current.Length);
+        var removed = new List<string>();
+        foreach (EditorBuildSettingsScene entry in current)
+        {
+            if (entry != null && AssetDatabase.LoadAssetAtPath<SceneAsset>(entry.path) != null)
+                valid.Add(entry);
+            else
+                removed.Add(entry == null ? "<null entry>" : entry.path);
+        }
+
+        if (removed.Count == 0)
+        {
+            Debug.Log("[LUNA] Build Settings already contains only existing scenes.");
+            return;
+        }
+
+        EditorBuildSettings.scenes = valid.ToArray();
+        Debug.LogWarning("[LUNA] Removed missing Build Settings scene entries (valid scenes and enabled states preserved):\n" +
+            string.Join("\n", removed));
+    }
+
     private static List<string> CollectErrors()
     {
         var errors = new List<string>();
         var scenes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (EditorBuildSettingsScene entry in EditorBuildSettings.scenes)
         {
-            if (!entry.enabled) continue;
-            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(entry.path) == null)
+            bool exists = entry != null && AssetDatabase.LoadAssetAtPath<SceneAsset>(entry.path) != null;
+            if (!exists)
             {
-                errors.Add($"Missing enabled scene: {entry.path}");
+                string state = entry != null && entry.enabled ? "enabled" : "disabled";
+                errors.Add($"Missing {state} Build Settings scene: {(entry == null ? "<null entry>" : entry.path)}");
                 continue;
             }
+            string assetGuid = AssetDatabase.AssetPathToGUID(entry.path);
+            if (!string.Equals(entry.guid.ToString(), assetGuid, StringComparison.OrdinalIgnoreCase))
+                errors.Add($"Build Settings scene GUID does not match its path: {entry.path}.");
+            if (!entry.enabled) continue;
             string name = Path.GetFileNameWithoutExtension(entry.path);
             if (scenes.ContainsKey(name))
                 errors.Add($"Duplicate enabled scene name: {name}");
@@ -381,6 +471,22 @@ public sealed class LunaBuildValidation : IPreprocessBuildWithReport
         {
             if (!scenes.ContainsKey(page)) errors.Add($"{page} is not enabled.");
         }
+
+        ValidateMissingScriptsInBuildScenes(scenes, errors);
+        ValidateReachablePrefabScripts(scenes, errors);
+        ValidateBattleAudioBindings(scenes, errors);
+        ValidateGachaAudioBindings(errors);
+        if (Resources.Load<AudioClip>("Audio/SceneMusic/WorldMapAmbient") == null)
+            errors.Add("World map music resource Audio/SceneMusic/WorldMapAmbient is missing or failed to import.");
+        foreach (string cue in new[]
+        {
+            "Audio/Gameplay/HealCue",
+            "Audio/Gameplay/StatusAppliedCue",
+            "Audio/Gameplay/VictoryCue",
+            "Audio/Gameplay/DefeatCue"
+        })
+            if (Resources.Load<AudioClip>(cue) == null)
+                errors.Add($"Gameplay audio cue {cue} is missing or failed to import.");
 
         var stageIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         string[] campaignScenes = { "LV1", "LV2", "LV3", "ICE1", "ICE2", "ICE3" };
@@ -472,14 +578,323 @@ public sealed class LunaBuildValidation : IPreprocessBuildWithReport
         if (generatedGuids.Length != OfficialCardCatalog.CardCount)
             errors.Add($"Generated catalog has {generatedGuids.Length}/{OfficialCardCatalog.CardCount} CardData assets.");
 
+        ValidateSettingsScene(errors);
+
         return errors;
+    }
+
+    private static void ValidateMissingScriptsInBuildScenes(
+        Dictionary<string, string> scenes,
+        List<string> errors)
+    {
+        foreach (KeyValuePair<string, string> entry in scenes)
+        {
+            Scene preview = default;
+            try
+            {
+                preview = EditorSceneManager.OpenPreviewScene(entry.Value);
+                if (!preview.IsValid())
+                {
+                    errors.Add($"Could not open build scene '{entry.Key}' for missing-script validation.");
+                    continue;
+                }
+
+                GameObject[] objects = Resources.FindObjectsOfTypeAll<GameObject>();
+                RectTransform campaignHand = null;
+                int campaignHandCount = 0;
+                foreach (GameObject gameObject in objects)
+                {
+                    if (gameObject == null || gameObject.scene != preview)
+                        continue;
+
+                    if (gameObject.name == "HandContainer" &&
+                        (entry.Key is "LV1" or "LV2" or "LV3" or "ICE1" or "ICE2" or "ICE3"))
+                    {
+                        campaignHand = gameObject.GetComponent<RectTransform>();
+                        campaignHandCount++;
+                    }
+
+                    int missingCount = GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(gameObject);
+                    if (missingCount > 0)
+                    {
+                        string hierarchyPath = GetHierarchyPath(gameObject.transform);
+                        errors.Add($"Build scene '{entry.Key}' has {missingCount} missing script(s) on '{hierarchyPath}'.");
+                    }
+                }
+
+                if (entry.Key is "LV1" or "LV2" or "LV3" or "ICE1" or "ICE2" or "ICE3")
+                {
+                    if (campaignHandCount != 1 || campaignHand == null)
+                        errors.Add($"Battle scene '{entry.Key}' must have exactly one RectTransform named HandContainer.");
+                    else if (campaignHand.anchorMin.y == 0f && campaignHand.anchorMax.y == 0f &&
+                        campaignHand.pivot.y == 0f &&
+                        (campaignHand.anchoredPosition.y < -440f || campaignHand.anchoredPosition.y > -400f))
+                        errors.Add($"Battle scene '{entry.Key}' HandContainer offset can clip cards or raise the hand over combat: " +
+                            campaignHand.anchoredPosition.y + ".");
+                }
+            }
+            catch (Exception exception)
+            {
+                errors.Add($"Missing-script scan failed for build scene '{entry.Key}': {exception.Message}");
+            }
+            finally
+            {
+                if (preview.IsValid())
+                    EditorSceneManager.ClosePreviewScene(preview);
+            }
+        }
+    }
+
+    private static void ValidateReachablePrefabScripts(Dictionary<string, string> scenes, List<string> errors)
+    {
+        var prefabPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string scenePath in scenes.Values)
+        {
+            foreach (string dependency in AssetDatabase.GetDependencies(scenePath, true))
+            {
+                if (dependency.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase))
+                    prefabPaths.Add(dependency);
+            }
+        }
+
+        foreach (string prefabPath in prefabPaths)
+        {
+            GameObject root = null;
+            try
+            {
+                root = PrefabUtility.LoadPrefabContents(prefabPath);
+                if (root == null)
+                {
+                    errors.Add($"Could not load reachable prefab '{prefabPath}' for missing-script validation.");
+                    continue;
+                }
+
+                foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
+                {
+                    int missingCount = GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(child.gameObject);
+                    if (missingCount > 0)
+                        errors.Add($"Reachable prefab '{prefabPath}' has {missingCount} missing script(s) on '" +
+                            GetHierarchyPath(child) + "'.");
+                }
+            }
+            catch (Exception exception)
+            {
+                errors.Add($"Missing-script scan failed for reachable prefab '{prefabPath}': {exception.Message}");
+            }
+            finally
+            {
+                if (root != null)
+                    PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+    }
+
+    private static void ValidateBattleAudioBindings(Dictionary<string, string> scenes, List<string> errors)
+    {
+        foreach (string sceneName in new[] { "LV1", "LV2", "LV3", "ICE1", "ICE2", "ICE3", "ChaosRift" })
+        {
+            if (!scenes.TryGetValue(sceneName, out string scenePath))
+                continue;
+
+            Scene preview = default;
+            try
+            {
+                preview = EditorSceneManager.OpenPreviewScene(scenePath);
+                RoundManager[] managers = Array.FindAll(
+                    Resources.FindObjectsOfTypeAll<RoundManager>(),
+                    manager => manager != null && manager.gameObject.scene == preview);
+                if (managers.Length != 1)
+                {
+                    errors.Add($"Battle scene '{sceneName}' must have one RoundManager for audio validation (found {managers.Length}).");
+                    continue;
+                }
+
+                var serialized = new SerializedObject(managers[0]);
+                string expectedMusicPath = sceneName switch
+                {
+                    "LV1" or "LV2" => "Assets/Resources/Audio/SceneMusic/BattleTheme.wav",
+                    "LV3" or "ICE3" or "ChaosRift" => "Assets/Resources/Audio/SceneMusic/BossBattle.wav",
+                    "ICE1" or "ICE2" => "Assets/Resources/Audio/SceneMusic/FrostboundLoop.ogg",
+                    _ => null
+                };
+                foreach (string propertyName in new[]
+                         { "battleMusic", "pauseClick", "battleHit", "enemyAttackCue", "criticalHitCue", "shieldBlockCue" })
+                {
+                    SerializedProperty property = serialized.FindProperty(propertyName);
+                    if (property == null || property.objectReferenceValue == null)
+                        errors.Add($"Battle scene '{sceneName}' is missing audio binding '{propertyName}'.");
+                    else if (propertyName == "battleMusic" && expectedMusicPath != null &&
+                             !string.Equals(AssetDatabase.GetAssetPath(property.objectReferenceValue),
+                                 expectedMusicPath, StringComparison.OrdinalIgnoreCase))
+                        errors.Add($"Battle scene '{sceneName}' must use region music '{expectedMusicPath}'.");
+                }
+            }
+            catch (Exception exception)
+            {
+                errors.Add($"Battle audio validation failed for '{sceneName}': {exception.Message}");
+            }
+            finally
+            {
+                if (preview.IsValid())
+                    EditorSceneManager.ClosePreviewScene(preview);
+            }
+        }
+    }
+
+    private static void ValidateGachaAudioBindings(List<string> errors)
+    {
+        const string scenePath = "Assets/Scenes/Gacha.unity";
+        Scene preview = default;
+        try
+        {
+            preview = EditorSceneManager.OpenPreviewScene(scenePath);
+            GachaSceneController[] controllers = Resources.FindObjectsOfTypeAll<GachaSceneController>();
+            GachaSceneController controller = null;
+            int count = 0;
+            foreach (GachaSceneController candidate in controllers)
+                if (candidate != null && candidate.gameObject.scene == preview)
+                {
+                    controller = candidate;
+                    count++;
+                }
+
+            if (count != 1)
+            {
+                errors.Add($"Gacha scene must have one GachaSceneController for audio validation (found {count}).");
+                return;
+            }
+
+            var serialized = new SerializedObject(controller);
+            foreach (string propertyName in new[] { "summonSfx", "revealSfx" })
+            {
+                SerializedProperty property = serialized.FindProperty(propertyName);
+                if (property == null || property.objectReferenceValue is not AudioClip)
+                    errors.Add($"Gacha scene is missing audio binding '{propertyName}'.");
+            }
+        }
+        catch (Exception exception)
+        {
+            errors.Add($"Gacha audio validation failed: {exception.Message}");
+        }
+        finally
+        {
+            if (preview.IsValid())
+                EditorSceneManager.ClosePreviewScene(preview);
+        }
+    }
+
+    private static string GetHierarchyPath(Transform target)
+    {
+        if (target == null)
+            return "<destroyed>";
+
+        string path = target.name;
+        while (target.parent != null)
+        {
+            target = target.parent;
+            path = target.name + "/" + path;
+        }
+        return path;
+    }
+
+    private static void ValidateSettingsScene(List<string> errors)
+    {
+        const string path = "Assets/Scenes/SettingsScene.unity";
+        if (AssetDatabase.LoadAssetAtPath<SceneAsset>(path) == null)
+        {
+            errors.Add("SettingsScene is missing.");
+            return;
+        }
+
+        var scene = EditorSceneManager.OpenPreviewScene(path);
+        try
+        {
+            FantasySettingsManager[] managers = Array.FindAll(
+                Resources.FindObjectsOfTypeAll<FantasySettingsManager>(), x => x != null && x.gameObject.scene == scene);
+            FantasySettingsPROController[] controllers = Array.FindAll(
+                Resources.FindObjectsOfTypeAll<FantasySettingsPROController>(), x => x != null && x.gameObject.scene == scene);
+            if (managers.Length != 1 || controllers.Length != 1)
+            {
+                errors.Add($"SettingsScene must have one settings manager and controller (found {managers.Length}/{controllers.Length}).");
+                return;
+            }
+
+            FantasySettingsManager settings = managers[0];
+            FantasySettingsPROController controller = controllers[0];
+            if (controller.settings != settings || controller.save == null || controller.signOut == null ||
+                controller.reset == null || controller.audioPage == null || controller.graphicsPage == null ||
+                controller.audioTabButton == null || controller.graphics == null || controller.music == null ||
+                controller.back == null)
+            {
+                var missing = new List<string>();
+                if (controller.settings != settings) missing.Add("manager");
+                if (controller.save == null) missing.Add("Save All");
+                if (controller.signOut == null) missing.Add("Sign Out");
+                if (controller.reset == null) missing.Add("Reset");
+                if (controller.audioPage == null) missing.Add("Audio page");
+                if (controller.graphicsPage == null) missing.Add("Display page");
+                if (controller.audioTabButton == null) missing.Add("Audio tab");
+                if (controller.graphics == null) missing.Add("Display tab");
+                if (controller.music == null) missing.Add("Music toggle");
+                if (controller.back == null) missing.Add("Back");
+                errors.Add("SettingsScene references are incomplete: " + string.Join(", ", missing) + ".");
+            }
+            if (controller.audioPage != null && !controller.audioPage.activeSelf)
+                errors.Add("SettingsScene must open on the Audio page.");
+            if (controller.graphicsPage != null && controller.graphicsPage.activeSelf)
+                errors.Add("SettingsScene must not show Audio and Display pages at the same time.");
+            if (settings.muteToggle != null)
+                errors.Add("SettingsScene still has a redundant Mute All toggle; Master controls all audio.");
+            foreach (Button button in Resources.FindObjectsOfTypeAll<Button>())
+            {
+                if (button == null || button.gameObject.scene != scene || button.gameObject.name != "Fullscreen") continue;
+                if (button.gameObject.activeSelf)
+                    errors.Add("SettingsScene has a duplicate Fullscreen shortcut outside the Display page.");
+            }
+            foreach (GameObject duplicateClose in Resources.FindObjectsOfTypeAll<GameObject>())
+            {
+                if (duplicateClose != null && duplicateClose.scene == scene &&
+                    duplicateClose.name == "Close" && duplicateClose.activeSelf)
+                {
+                    errors.Add("SettingsScene shows both Back and Close controls for the same navigation action.");
+                    break;
+                }
+            }
+            var labels = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            foreach (Button button in Resources.FindObjectsOfTypeAll<Button>())
+            {
+                if (button == null || button.gameObject.scene != scene) continue;
+                TMP_Text label = button.GetComponentInChildren<TMP_Text>(true);
+                if (label == null) continue;
+                string key = label.text.Trim();
+                labels.TryGetValue(key, out int count);
+                labels[key] = count + 1;
+            }
+
+            foreach (string action in new[] { "SAVE ALL", "SIGN OUT", "RESET" })
+            {
+                labels.TryGetValue(action, out int count);
+                if (count != 1)
+                    errors.Add($"SettingsScene must have exactly one '{action}' button; found {count}.");
+            }
+            foreach (string obsolete in new[] { "APPLY", "MUTE ALL" })
+            {
+                if (labels.ContainsKey(obsolete))
+                    errors.Add($"SettingsScene still contains the redundant '{obsolete}' action.");
+            }
+        }
+        finally
+        {
+            EditorSceneManager.ClosePreviewScene(scene);
+        }
     }
 
     private static void ValidateOfficialCard(CardData card, List<string> errors)
     {
         string label = string.IsNullOrWhiteSpace(card.cardID) ? card.name : card.cardID;
-        if (!Enum.IsDefined(typeof(CardEffectType), card.effectType) || card.effectType == CardEffectType.LegacyChaos)
-            errors.Add($"{label}: effect '{card.effectType}' is not supported for official battle cards.");
+        if (!Enum.IsDefined(typeof(CardEffectType), card.effectType) ||
+            !CardEffectManager.SupportsEffect(card.effectType))
+            errors.Add($"{label}: effect '{card.effectType}' is not implemented for official battle cards.");
         if (card.level < 1 || card.level > 4 || (card.element == CardElement.Metal && card.level != 4))
             errors.Add($"{label}: invalid level {card.level} for {card.element}.");
         if (card.element == CardElement.None)
@@ -492,6 +907,29 @@ public sealed class LunaBuildValidation : IPreprocessBuildWithReport
             errors.Add($"{label}: card has no artwork or card sprite.");
         if (card.vfxPrefab == null)
             errors.Add($"{label}: card has no assigned gameplay VFX prefab.");
+        if (card.audioClip == null)
+            errors.Add($"{label}: official card has no assigned gameplay SFX clip.");
+        if (card.cardID == "earth_stone_shield" &&
+            (card.vfxPrefab == null || card.vfxPrefab.name != "VFX_Status_ShieldedOrbit_Emerald" ||
+             card.vfxDurationType != CardData.VFXDurationType.UntilShieldBroken ||
+             !HasAnimatedSpriteVFX(card.vfxPrefab, requireLoop: true, maxClipLength: float.PositiveInfinity)))
+            errors.Add($"{label}: Stone Shield must use the looping emerald shield VFX until its shield breaks.");
+        if (card.cardID == "wood_minor_heal" &&
+            (card.vfxPrefab == null || card.vfxPrefab.name != "VFX_Nature_LotusBloom" ||
+             card.vfxTarget != CardData.VFXTarget.Player || card.vfxLifetime < 1.12f ||
+             !HasAnimatedSpriteVFX(card.vfxPrefab, requireLoop: false, maxClipLength: card.vfxLifetime)))
+            errors.Add($"{label}: Minor Heal must use the complete Lotus Bloom animation on Player.");
+        if (card.cardID == "earth_rock_throw" &&
+            (card.vfxPrefab == null || card.vfxPrefab.name != "VFX_Impacts_CraterImpact" ||
+             card.vfxTarget != CardData.VFXTarget.Enemy || card.vfxLifetime < 1.2f ||
+             !HasAnimatedSpriteVFX(card.vfxPrefab, requireLoop: false, maxClipLength: card.vfxLifetime)))
+            errors.Add($"{label}: Rock Throw must use the complete enemy targeted crater impact VFX.");
+        if (card.cardID == "fire_fireball" &&
+            (card.projectilePrefab == null || card.projectilePrefab.name != "FireballProjectile" ||
+             card.vfxPrefab == null || card.vfxPrefab.name != "VFX_Fire_FireballImpact" ||
+             card.vfxTarget != CardData.VFXTarget.Enemy || card.vfxLifetime < 1.05f ||
+             !HasAnimatedSpriteVFX(card.vfxPrefab, requireLoop: false, maxClipLength: card.vfxLifetime)))
+            errors.Add($"{label}: Fireball must use its projectile and complete enemy targeted fire impact VFX.");
         if (card.hitCount < 1)
             errors.Add($"{label}: hit count must be at least one.");
         if (card.effectType == CardEffectType.DoubleHit && card.EffectiveHitCount < 2)
@@ -519,6 +957,22 @@ public sealed class LunaBuildValidation : IPreprocessBuildWithReport
             errors.Add($"{label}: DoubleHit must define positive damage per hit.");
         if (card.element == CardElement.Metal && !card.oneTimeUse)
             errors.Add($"{label}: Metal summon must be one-time use in battle.");
+    }
+
+    private static bool HasAnimatedSpriteVFX(GameObject prefab, bool requireLoop, float maxClipLength)
+    {
+        if (prefab == null || prefab.GetComponentInChildren<SpriteRenderer>(true) == null)
+            return false;
+        Animator animator = prefab.GetComponentInChildren<Animator>(true);
+        if (animator == null || animator.runtimeAnimatorController == null)
+            return false;
+        foreach (AnimationClip clip in animator.runtimeAnimatorController.animationClips)
+        {
+            if (clip == null) continue;
+            if (requireLoop && clip.isLooping) return true;
+            if (!requireLoop && !clip.isLooping && clip.length <= maxClipLength + 0.001f) return true;
+        }
+        return false;
     }
 
     private static void ValidateCampaignMap(string path, string[] campaignScenes, List<string> errors)

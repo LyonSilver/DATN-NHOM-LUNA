@@ -19,10 +19,16 @@ public class EnemySpawner : MonoBehaviour
 
     private void Start()
     {
-        if (spawnOnStart)
-        {
-            SpawnEnemy(0);
-        }
+        if (!spawnOnStart)
+            return;
+
+        // RoundManager selects the stage, round and difficulty in its own Start.
+        // A default spawn here could run afterward and silently replace that encounter
+        // with enemy 0 at Normal difficulty, depending on Unity's Start ordering.
+        if (FindFirstObjectByType<RoundManager>() != null)
+            return;
+
+        SpawnEnemy(0, GameSession.CurrentDifficulty);
     }
 
     // =====================================

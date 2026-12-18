@@ -20,6 +20,7 @@ public class PlayerStatusController : MonoBehaviour
 
     [Header("Stun")]
     [SerializeField] private int stunTurns;
+    private bool stunCleanseGracePending;
 
     [Header("Freeze")]
     [SerializeField] private int freezeTurns;
@@ -100,6 +101,7 @@ public class PlayerStatusController : MonoBehaviour
     public int BurnTurns => burnTurns;
 
     public int StunTurns => stunTurns;
+    public bool HasPendingStunCleanseGrace => stunTurns > 0 && stunCleanseGracePending;
 
     public int FreezeTurns => freezeTurns;
 
@@ -144,6 +146,8 @@ public class PlayerStatusController : MonoBehaviour
         poisonTurns =
             Mathf.Max(poisonTurns, duration);
 
+        BattlePauseView.PlayGameplayCue("Audio/Gameplay/StatusAppliedCue", 0.52f);
+
         UpdateStatusVisual();
 
         Debug.Log(
@@ -170,6 +174,8 @@ public class PlayerStatusController : MonoBehaviour
         burnTurns =
             Mathf.Max(burnTurns, duration);
 
+        BattlePauseView.PlayGameplayCue("Audio/Gameplay/StatusAppliedCue", 0.52f);
+
         UpdateStatusVisual();
 
         Debug.Log(
@@ -188,8 +194,16 @@ public class PlayerStatusController : MonoBehaviour
         if (duration <= 0 || IsPlayerDefeated)
             return;
 
+        // A newly applied Stun grants one player-turn window to use the
+        // dedicated Cleanse card. Reapplying an active Stun must not refresh
+        // this grace indefinitely.
+        if (stunTurns <= 0)
+            stunCleanseGracePending = true;
+
         stunTurns =
             Mathf.Max(stunTurns, duration);
+
+        BattlePauseView.PlayGameplayCue("Audio/Gameplay/StatusAppliedCue", 0.52f);
 
         UpdateStatusVisual();
 
@@ -210,6 +224,8 @@ public class PlayerStatusController : MonoBehaviour
 
         freezeTurns =
             Mathf.Max(freezeTurns, duration);
+
+        BattlePauseView.PlayGameplayCue("Audio/Gameplay/StatusAppliedCue", 0.52f);
 
         UpdateStatusVisual();
 
@@ -325,7 +341,10 @@ public class PlayerStatusController : MonoBehaviour
         showingSkippedFreeze = hasFreeze;
 
         if (hasStun)
+        {
             stunTurns--;
+            stunCleanseGracePending = false;
+        }
 
         if (hasFreeze)
             freezeTurns--;
@@ -340,6 +359,15 @@ public class PlayerStatusController : MonoBehaviour
         UpdateStatusVisual();
 
         return skipTurn;
+    }
+
+    public bool ConsumeStunCleanseGrace()
+    {
+        if (stunTurns <= 0 || !stunCleanseGracePending)
+            return false;
+
+        stunCleanseGracePending = false;
+        return true;
     }
 
     // =========================================
@@ -390,6 +418,7 @@ public class PlayerStatusController : MonoBehaviour
     public void RemoveStun()
     {
         stunTurns = 0;
+        stunCleanseGracePending = false;
         showingSkippedStun = false;
 
         UpdateStatusVisual();
@@ -420,6 +449,7 @@ public class PlayerStatusController : MonoBehaviour
         burnTurns = 0;
 
         stunTurns = 0;
+        stunCleanseGracePending = false;
         freezeTurns = 0;
 
         showingSkippedStun = false;

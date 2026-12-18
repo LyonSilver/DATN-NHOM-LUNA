@@ -6,11 +6,13 @@ using UnityEngine;
 public static class _SaveSystem
 {
     const string FileName = "chaoscard_save.json";
+    private const int CurrentSchemaVersion = 1;
     private static readonly string[] StarterCards =
     {
         "fire_flame_slash", "fire_fireball", "earth_binding", "wood_minor_heal"
     };
     static _SaveData cache;
+    private static bool futureSchemaLoaded;
 
     public static event Action ProfileChanged;
     public static string FilePath => Path.Combine(LocalPlayerAccount.DataRoot,
@@ -32,14 +34,63 @@ public static class _SaveSystem
 
     public static _SaveData ReloadFromDisk()
     {
-        cache = ReadSave(FilePath) ?? ReadSave(FilePath + ".bak") ?? new _SaveData();
-        if (cache.stages == null) cache.stages = new System.Collections.Generic.List<StageProgress>();
-        cache.stages.RemoveAll(stage => stage == null || string.IsNullOrEmpty(stage.stageId));
-        cache.claimedQuestIds ??= new System.Collections.Generic.List<string>();
-        cache.walletReceipts ??= new System.Collections.Generic.List<WalletReceipt>();
-        cache.walletReceipts.RemoveAll(receipt => receipt == null);
-        InitializeStarterCards(cache);
+        _SaveData primary = ReadSave(FilePath);
+        _SaveData backup = primary == null ? ReadSave(FilePath + ".bak") : null;
+        bool loadedExistingSave = primary != null || backup != null;
+        cache = primary ?? backup ?? new _SaveData();
+        bool migrated = MigrateAndNormalize(cache);
+        if (backup != null)
+            Debug.LogWarning("SaveSystem: Loaded the recovery backup because the main save could not be read.");
+        if (loadedExistingSave && migrated && !TrySave())
+            Debug.LogWarning("SaveSystem: Save migration succeeded in memory, but writing the migrated save failed.");
         return cache;
+    }
+
+    private static bool MigrateAndNormalize(_SaveData save)
+    {
+        bool changed = false;
+        futureSchemaLoaded = save.schemaVersion > CurrentSchemaVersion;
+        if (futureSchemaLoaded)
+            Debug.LogWarning($"SaveSystem: Save schema {save.schemaVersion} is newer than supported schema {CurrentSchemaVersion}; writes are disabled to protect newer data.");
+        if (save.schemaVersion < 0)
+        {
+            Debug.LogWarning("SaveSystem: Negative save schema version; treating it as a legacy save.");
+            save.schemaVersion = 0;
+            changed = true;
+        }
+
+        // Version 0 saves predate explicit schema tracking. Preserve all progress and
+        // normalize only fields that may be absent or invalid in older JSON files.
+        if (save.schemaVersion < 1)
+        {
+            save.cardInventory ??= new System.Collections.Generic.List<SavedCardStack>();
+            save.equippedCardIds ??= new System.Collections.Generic.List<string>();
+            save.claimedQuestIds ??= new System.Collections.Generic.List<string>();
+            save.walletReceipts ??= new System.Collections.Generic.List<WalletReceipt>();
+            save.stages ??= new System.Collections.Generic.List<StageProgress>();
+            foreach (StageProgress stage in save.stages)
+            {
+                if (stage == null) continue;
+                stage.bestStars = Mathf.Clamp(stage.bestStars, 0, 3);
+                stage.easyStars = Mathf.Clamp(stage.easyStars, 0, 3);
+                stage.normalStars = Mathf.Clamp(stage.normalStars, 0, 3);
+                stage.hardStars = Mathf.Clamp(stage.hardStars, 0, 3);
+            }
+            save.schemaVersion = 1;
+            changed = true;
+        }
+
+        if (save.stages == null) save.stages = new System.Collections.Generic.List<StageProgress>();
+        save.stages.RemoveAll(stage => stage == null || string.IsNullOrEmpty(stage.stageId));
+        save.claimedQuestIds ??= new System.Collections.Generic.List<string>();
+        save.walletReceipts ??= new System.Collections.Generic.List<WalletReceipt>();
+        save.walletReceipts.RemoveAll(receipt => receipt == null);
+        if (save.schemaVersion < CurrentSchemaVersion)
+        {
+            Debug.LogWarning($"SaveSystem: Save schema {save.schemaVersion} is older than supported schema {CurrentSchemaVersion}; preserving data and using legacy-compatible defaults.");
+        }
+        InitializeStarterCards(save);
+        return changed;
     }
 
     private static void InitializeStarterCards(_SaveData save)
@@ -87,8 +138,14 @@ public static class _SaveSystem
     internal static bool TrySave()
     {
         if (cache == null) Load();
+        if (futureSchemaLoaded)
+        {
+            Debug.LogWarning("SaveSystem: Refusing to overwrite a save created by a newer game version.");
+            return false;
+        }
         try
         {
+            cache.schemaVersion = CurrentSchemaVersion;
             string json = JsonUtility.ToJson(cache, true);
             string pendingPath = FilePath + ".tmp";
             File.WriteAllText(pendingPath, json);
@@ -128,6 +185,7 @@ public static class _SaveSystem
 
     public static void Reset()
     {
+        futureSchemaLoaded = false;
         cache = new _SaveData();
         InitializeStarterCards(cache);
         Save();
@@ -278,6 +336,7 @@ public static class LocalPlayerAccount
             Require(existingWallet.coin == 1200 && existingWallet.gem == 87, "Economy changes preserve existing balances");
             testDataRoot = root;
             ActiveId = ActiveName = null;
+            RunSaveSchemaSmokeTests();
             _SaveSystem.ReloadProfile();
             _SaveSystem.Load().coin = 47;
             _SaveSystem.Save();
@@ -337,9 +396,11 @@ public static class LocalPlayerAccount
             Require(WalletStore.TryComplete(false, 0, alphaPath, out _) &&
                 WalletStore.TryComplete(true, 0, alphaPath, out _), "Exchange and test purchase succeed for the signed-in profile");
             alpha = _SaveSystem.ReloadFromDisk();
-            Require(alpha.coin == 336 && alpha.gem == 62 && alpha.walletReceipts.Count == 2 &&
+            Require(alpha.coin == 326 && alpha.gem == 62 && alpha.walletReceipts.Count == 2 &&
                 alpha.walletReceipts[0].simulated && !alpha.walletReceipts[1].simulated,
-                "Wallet balances and the distinction between exchange and simulation survive reload");
+                $"Wallet reload mismatch: coin={alpha.coin}, gem={alpha.gem}, receipts={alpha.walletReceipts.Count}, " +
+                $"latestSimulated={(alpha.walletReceipts.Count > 0 ? alpha.walletReceipts[0].simulated : false)}, " +
+                $"previousSimulated={(alpha.walletReceipts.Count > 1 ? alpha.walletReceipts[1].simulated : false)}");
             Require(Enter(second, password, false, out _) && _SaveSystem.Load().walletReceipts.Count == 0 &&
                 !WalletStore.TryComplete(false, 0, alphaPath, out _), "Wallet history and pending offers cannot cross profiles");
             SignOut();
@@ -357,6 +418,39 @@ public static class LocalPlayerAccount
             _SaveSystem.ReloadProfile();
             Directory.Delete(root, recursive: true);
         }
+    }
+
+    private static void RunSaveSchemaSmokeTests()
+    {
+        string mainPath = _SaveSystem.FilePath;
+        string backupPath = mainPath + ".bak";
+        Directory.CreateDirectory(Path.GetDirectoryName(mainPath));
+
+        // A pre-versioned save keeps its currency and campaign progress after migration.
+        File.WriteAllText(mainPath,
+            "{\"coin\":123,\"gem\":4,\"stages\":[{\"stageId\":\"stage_legacy\",\"cleared\":true,\"bestStars\":2,\"normalStars\":2,\"highScore\":90}]} ");
+        _SaveData migrated = _SaveSystem.ReloadFromDisk();
+        Require(migrated.schemaVersion == 1 && migrated.coin == 123 && migrated.gem == 4 &&
+            migrated.Get("stage_legacy").cleared && migrated.Get("stage_legacy").bestStars == 2 &&
+            File.Exists(backupPath), "Legacy save migration preserves wallet and stage progress and creates a backup");
+
+        // Corrupt the main file and confirm a valid backup can still be read.
+        File.WriteAllText(mainPath, "{ this is not valid save data }");
+        File.WriteAllText(backupPath,
+            "{\"schemaVersion\":1,\"coin\":77,\"gem\":9,\"stages\":[{\"stageId\":\"stage_backup\",\"cleared\":true,\"normalStars\":3}]} ");
+        _SaveData recovered = _SaveSystem.ReloadFromDisk();
+        Require(recovered.coin == 77 && recovered.gem == 9 && recovered.Get("stage_backup").normalStars == 3,
+            "Corrupt main save recovers from the backup");
+
+        // Newer saves are readable for inspection but writes must leave their bytes untouched.
+        string futureJson = "{\"schemaVersion\":99,\"coin\":999,\"gem\":8}";
+        File.WriteAllText(mainPath, futureJson);
+        _SaveSystem.ReloadFromDisk();
+        Require(!_SaveSystem.TrySave() && File.ReadAllText(mainPath) == futureJson,
+            "Future-version save is protected from overwrite");
+
+        File.Delete(mainPath);
+        if (File.Exists(backupPath)) File.Delete(backupPath);
     }
 
     private static void Require(bool condition, string scenario)

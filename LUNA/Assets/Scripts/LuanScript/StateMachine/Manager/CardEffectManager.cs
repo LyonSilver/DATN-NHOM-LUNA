@@ -10,28 +10,58 @@ public class CardEffectManager : MonoBehaviour
     // CARD EFFECT TYPES
     // =====================================
 
-    private const int DAMAGE = 0;
-    private const int SHIELD = 1;
-    private const int HEAL = 2;
-    private const int POISON = 3;
-    private const int FOCUS = 4;
-    private const int MULTI_HIT = 5;
-    private const int DRAW = 6;
-    private const int APPLY_STATUS = 7;
-    private const int CLEANSE = 9;
-    private const int TIME_STOP = 11;
-    private const int REGENERATION = 12;
-    private const int IMMORTALITY = 13;
-    private const int EARTH_BINDING = 14;
-    private const int HEALTH_REDUCTION = 15;
-    private const int SUMMON_NALA = 16;
-    private const int SUMMON_MEPHILES = 17;
-    private const int SUMMON_LISA = 18;
-    private const int SUMMON_KURIANA = 19;
-    private const int IMMUNITY = 20;
-    private const int PROJECTILE_DAMAGE = 21;
+    private const CardEffectType DAMAGE = CardEffectType.Damage;
+    private const CardEffectType SHIELD = CardEffectType.Shield;
+    private const CardEffectType HEAL = CardEffectType.Heal;
+    private const CardEffectType POISON = CardEffectType.Poison;
+    private const CardEffectType FOCUS = CardEffectType.FocusTiming;
+    private const CardEffectType MULTI_HIT = CardEffectType.DoubleHit;
+    private const CardEffectType DRAW = CardEffectType.ChaosDraw;
+    private const CardEffectType APPLY_STATUS = CardEffectType.ApplyStatus;
+    private const CardEffectType CLEANSE = CardEffectType.Cleanse;
+    private const CardEffectType TIME_STOP = CardEffectType.TimeStop;
+    private const CardEffectType REGENERATION = CardEffectType.Regeneration;
+    private const CardEffectType IMMORTALITY = CardEffectType.Immortality;
+    private const CardEffectType EARTH_BINDING = CardEffectType.EarthBinding;
+    private const CardEffectType HEALTH_REDUCTION = CardEffectType.HealthReduction;
+    private const CardEffectType SUMMON_NALA = CardEffectType.SummonNala;
+    private const CardEffectType SUMMON_MEPHILES = CardEffectType.SummonMephiles;
+    private const CardEffectType SUMMON_LISA = CardEffectType.SummonLisa;
+    private const CardEffectType SUMMON_KURIANA = CardEffectType.SummonKuriana;
+    private const CardEffectType IMMUNITY = CardEffectType.Immunity;
+    private const CardEffectType PROJECTILE_DAMAGE = CardEffectType.ProjectileDamage;
 
-    private const int POISON_STATUS = 1;
+    private const StatusEffectType POISON_STATUS = StatusEffectType.Poison;
+
+    public static bool SupportsEffect(CardEffectType effect)
+    {
+        switch (effect)
+        {
+            case DAMAGE:
+            case SHIELD:
+            case HEAL:
+            case POISON:
+            case FOCUS:
+            case MULTI_HIT:
+            case DRAW:
+            case APPLY_STATUS:
+            case CLEANSE:
+            case TIME_STOP:
+            case REGENERATION:
+            case IMMORTALITY:
+            case EARTH_BINDING:
+            case HEALTH_REDUCTION:
+            case SUMMON_NALA:
+            case SUMMON_MEPHILES:
+            case SUMMON_LISA:
+            case SUMMON_KURIANA:
+            case IMMUNITY:
+            case PROJECTILE_DAMAGE:
+                return true;
+            default:
+                return false;
+        }
+    }
 
     // =====================================
     // PLAYER STATUS
@@ -96,6 +126,8 @@ public class CardEffectManager : MonoBehaviour
     private int enemyBurnTurns;
     private int enemyBurnDamage;
     private int enemyBreakTurns;
+    private int enemyWeakTurns;
+    [SerializeField, Range(0f, 0.9f)] private float enemyWeakDamageReduction = 0.25f;
     private int enemyTimeStopTurns;
     private int enemyRootTurns;
     private Transform boundEnemy;
@@ -119,7 +151,10 @@ public class CardEffectManager : MonoBehaviour
     public bool IsPlayerDefeated => playerDefeated;
 
     public int EnemyPoisonTurns => enemyPoisonTurns;
+    public int EnemyBurnTurns => enemyBurnTurns;
     public int EnemyBreakTurns => enemyBreakTurns;
+    public int EnemyWeakTurns => enemyWeakTurns;
+    public int EnemyRootTurns => enemyRootTurns;
     public bool IsEnemyRooted => enemyRootTurns > 0;
     public bool IsEnemySkillLocked => enemySkillLockTurns > 0;
     public bool IsResolvingCardEffect => isResolvingCardEffect;
@@ -152,6 +187,26 @@ public class CardEffectManager : MonoBehaviour
             CheckPlayerDead();
     }
 
+    private void OnEnable()
+    {
+        LunaLocalization.LanguageChanged += RefreshLocalizedStatusReadouts;
+        playerStatusSignature = -1;
+        enemyStatusSignature = -1;
+    }
+
+    private void OnDisable()
+    {
+        LunaLocalization.LanguageChanged -= RefreshLocalizedStatusReadouts;
+    }
+
+    private void RefreshLocalizedStatusReadouts()
+    {
+        // The underlying status values stay in English as stable IDs; force the
+        // badge row to rebuild so abbreviations/tooltips follow the new locale.
+        playerStatusSignature = -1;
+        enemyStatusSignature = -1;
+    }
+
     // =====================================
     // ENEMY MANAGEMENT
     // =====================================
@@ -169,6 +224,7 @@ public class CardEffectManager : MonoBehaviour
         enemyBurnTurns = 0;
         enemyBurnDamage = 0;
         enemyBreakTurns = 0;
+        enemyWeakTurns = 0;
         enemyTimeStopTurns = 0;
         enemyRootTurns = 0;
         enemySkillLockTurns = 0;
@@ -218,6 +274,7 @@ public class CardEffectManager : MonoBehaviour
         enemyBurnTurns = 0;
         enemyBurnDamage = 0;
         enemyBreakTurns = 0;
+        enemyWeakTurns = 0;
         enemyTimeStopTurns = 0;
         enemyRootTurns = 0;
         enemySkillLockTurns = 0;
@@ -278,7 +335,7 @@ public class CardEffectManager : MonoBehaviour
         if (card == null || playerDefeated)
             return;
 
-        int effect = (int)card.effectType;
+        CardEffectType effect = card.effectType;
 
         bool isAttackCard = card.targetType == CardTargetType.SingleEnemy ||
                             card.targetType == CardTargetType.AllEnemies;
@@ -461,7 +518,7 @@ public class CardEffectManager : MonoBehaviour
         if (!CanDamageEnemy())
             return;
 
-        if ((int)card.statusEffect == POISON_STATUS)
+        if (card.statusEffect == POISON_STATUS)
         {
             enemyPoisonDamage = Mathf.Max(enemyPoisonDamage,
                 card.statusDamagePerTurn > 0 ? card.statusDamagePerTurn : poisonDamagePerTurn);
@@ -508,6 +565,7 @@ public class CardEffectManager : MonoBehaviour
             RestoreBoundEnemy();
         if (enemySkillLockTurns > 0) enemySkillLockTurns--;
         if (enemyBreakTurns > 0) enemyBreakTurns--;
+        if (enemyWeakTurns > 0) enemyWeakTurns--;
     }
 
     private void ApplyEnemyStatusCard(CardData card)
@@ -529,6 +587,9 @@ public class CardEffectManager : MonoBehaviour
                 break;
             case StatusEffectType.Break:
                 ApplyBreak(card.statusDuration);
+                break;
+            case StatusEffectType.Weak:
+                enemyWeakTurns = Mathf.Max(enemyWeakTurns, Mathf.Max(1, card.statusDuration));
                 break;
         }
     }
@@ -697,7 +758,10 @@ public class CardEffectManager : MonoBehaviour
         int healed = Mathf.Min(amount, maxPlayerHP - playerHP);
         playerHP += healed;
         if (healed > 0)
+        {
             ShowCombatPopup(playerAnimation, $"+{healed}", new Color32(117, 255, 160, 255));
+            BattlePauseView.PlayGameplayCue("Audio/Gameplay/HealCue", 0.58f);
+        }
 
         UpdateUI();
     }
@@ -811,6 +875,8 @@ public class CardEffectManager : MonoBehaviour
         int blocked = Mathf.Min(damage, enemyShield);
 
         enemyShield -= blocked;
+        if (blocked > 0)
+            BattlePauseView.PlayShieldBlockCue();
 
         int hpDamage = damage - blocked;
 
@@ -865,12 +931,22 @@ public class CardEffectManager : MonoBehaviour
             return;
         }
 
-        float multiplier = StageData.EnemyAttackMultiplier(roundManager != null
-            ? roundManager.ActiveDifficulty : Difficulty.Normal);
-        float rawDamage = damage * multiplier;
-        int scaledDamage = rawDamage >= int.MaxValue
-            ? int.MaxValue : Mathf.Max(1, Mathf.RoundToInt(rawDamage));
+        int scaledDamage = CalculateEnemyAttackDamage(damage);
         ApplyIncomingHit(scaledDamage, physical, critical);
+    }
+
+    /// <summary>Returns enemy attack damage after difficulty and Weak adjustments.</summary>
+    public int CalculateEnemyAttackDamage(int damage)
+    {
+        if (damage <= 0) return 0;
+        float difficultyMultiplier = StageData.EnemyAttackMultiplier(roundManager != null
+            ? roundManager.ActiveDifficulty : Difficulty.Normal);
+        float weaknessMultiplier = enemyWeakTurns > 0
+            ? 1f - Mathf.Clamp(enemyWeakDamageReduction, 0f, 0.9f)
+            : 1f;
+        float rawDamage = damage * difficultyMultiplier * weaknessMultiplier;
+        return rawDamage >= int.MaxValue
+            ? int.MaxValue : Mathf.Max(1, Mathf.RoundToInt(rawDamage));
     }
 
     private void ApplyIncomingHit(int damage, bool physical, bool critical = false)
@@ -879,6 +955,7 @@ public class CardEffectManager : MonoBehaviour
             return;
         if (physical && playerStatusController != null && playerStatusController.TryBlockPhysicalHit())
         {
+            BattlePauseView.PlayShieldBlockCue();
             ShowCombatPopup(playerAnimation, "GUARDED", new Color32(135, 217, 255, 255));
             return;
         }
@@ -893,6 +970,8 @@ public class CardEffectManager : MonoBehaviour
         );
 
         playerShield -= blocked;
+        if (blocked > 0)
+            BattlePauseView.PlayShieldBlockCue();
 
         // Khi Shield bị đánh hết thì hủy VFX.
         if (playerShield <= 0)
@@ -962,7 +1041,7 @@ public class CardEffectManager : MonoBehaviour
             : critical ? new Color32(255, 203, 100, 255) : new Color32(255, 110, 142, 255));
         ShowCombatPopup(playerAnimation, hitText, hitColor);
         playerHP = nextHP;
-        BattlePauseView.Impact(critical ? 0.16f : 0.09f);
+        BattlePauseView.Impact(critical ? 0.16f : 0.09f, critical);
 
         // Ghi Damage Received.
         if (battleStats != null)
@@ -992,7 +1071,7 @@ public class CardEffectManager : MonoBehaviour
         Vector3 origin = target.transform.position + Vector3.up * popupHeight;
         visual.transform.position = origin;
         var label = visual.AddComponent<TextMeshPro>();
-        label.text = message;
+        label.text = LunaLocalization.Translate(message);
         label.fontSize = 5f;
         label.fontStyle = FontStyles.Bold;
         label.alignment = TextAlignmentOptions.Center;
@@ -1143,7 +1222,7 @@ public class CardEffectManager : MonoBehaviour
 
         if (enemyHPBar == null) return;
         int enemySignature = System.HashCode.Combine(enemyPoisonTurns, enemyBurnTurns, enemyRootTurns,
-            enemyTimeStopTurns, enemySkillLockTurns, enemyBreakTurns);
+            enemyTimeStopTurns, enemySkillLockTurns, enemyBreakTurns, enemyWeakTurns);
         if (enemySignature == enemyStatusSignature) return;
         enemyStatusSignature = enemySignature;
         var enemyText = new System.Text.StringBuilder();
@@ -1153,6 +1232,7 @@ public class CardEffectManager : MonoBehaviour
         AppendStatus(enemyText, "Stopped", enemyTimeStopTurns, "#A4DFFF");
         AppendStatus(enemyText, "Skill Lock", enemySkillLockTurns, "#FFDB7E");
         AppendStatus(enemyText, "Break", enemyBreakTurns, "#FF8C5A");
+        AppendStatus(enemyText, "Weak", enemyWeakTurns, "#B7B8FF");
         enemyHPBar.SetStatusReadout(enemyText.ToString());
     }
 

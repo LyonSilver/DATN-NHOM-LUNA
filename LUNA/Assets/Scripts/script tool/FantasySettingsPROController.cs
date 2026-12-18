@@ -10,7 +10,7 @@ public class FantasySettingsPROController : MonoBehaviour
     public Button save, signOut, reset, graphics;
     public Button audioTabButton;
     public Button languageButton;
-    public Button music, fullscreen, back, close;
+    public Button music, back;
     public TMP_Text musicState;
     bool musicEnabled = true;
 
@@ -24,7 +24,11 @@ public class FantasySettingsPROController : MonoBehaviour
         graphics = FindButton("Graphics") ?? graphics;
         ConfigureActionButton(save, "SAVE ALL");
         ConfigureActionButton(signOut, "SIGN OUT");
-        ConfigureActionButton(reset, "RESET SETTINGS");
+        ConfigureActionButton(reset, "RESET");
+        EnsureNavigationLabel(audioTabButton, "AUDIO");
+        EnsureNavigationLabel(graphics, "DISPLAY");
+        EnsureNavigationLabel(back, "BACK");
+        EnsureNavigationLabel(music, musicEnabled ? "MUSIC: ON" : "MUSIC: OFF");
         if (save) save.onClick.AddListener(SaveAllSettings);
         if (signOut)
         {
@@ -35,9 +39,7 @@ public class FantasySettingsPROController : MonoBehaviour
         if (graphics) graphics.onClick.AddListener(ShowGraphics);
         if (audioTabButton) audioTabButton.onClick.AddListener(ShowAudio);
         if (music) music.onClick.AddListener(ToggleMusic);
-        if (fullscreen) fullscreen.onClick.AddListener(() => { if (settings.fullscreenToggle) settings.fullscreenToggle.isOn = !settings.fullscreenToggle.isOn; });
         if (back) back.onClick.AddListener(() => settings.Back());
-        if (close) close.onClick.AddListener(() => settings.Back());
         EnsureLanguageButton();
         EnsureTitleLabel();
         musicEnabled = PlayerPrefs.GetInt("FantasySettings.MusicEnabled", 1) == 1;
@@ -102,13 +104,50 @@ public class FantasySettingsPROController : MonoBehaviour
         label.raycastTarget = false;
     }
 
+    private void EnsureNavigationLabel(Button button, string key)
+    {
+        if (button == null) return;
+        TMP_Text label = button.GetComponentInChildren<TMP_Text>(true);
+        if (label == null)
+        {
+            var labelObject = new GameObject(key + " Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+            labelObject.transform.SetParent(button.transform, false);
+            label = labelObject.GetComponent<TMP_Text>();
+            RectTransform rect = label.rectTransform;
+            rect.anchorMin = new Vector2(0f, 0f);
+            rect.anchorMax = new Vector2(1f, 0f);
+            rect.pivot = new Vector2(0.5f, 0f);
+            rect.anchoredPosition = new Vector2(0f, 2f);
+            rect.sizeDelta = new Vector2(-12f, 28f);
+        }
+        label.text = LunaLocalization.Translate(key);
+        label.alignment = TextAlignmentOptions.Center;
+        label.enableAutoSizing = true;
+        label.fontSize = 18f;
+        label.fontSizeMin = 12f;
+        label.fontSizeMax = 18f;
+        label.fontStyle = FontStyles.Bold;
+        label.color = new Color32(255, 226, 160, 255);
+        label.raycastTarget = false;
+        label.outlineWidth = 0.16f;
+        label.outlineColor = new Color32(57, 22, 78, 255);
+        if (settings != null && settings.masterValue != null)
+            label.font = settings.masterValue.font;
+    }
+
     private void EnsureTitleLabel()
     {
         GameObject title = GameObject.Find("Tittle");
         if (title == null) return;
 
         Transform existing = title.transform.Find("Settings Title");
-        if (existing != null) return;
+        if (existing != null)
+        {
+            TMP_Text existingLabel = existing.GetComponent<TMP_Text>();
+            if (existingLabel != null)
+                existingLabel.text = LunaLocalization.Translate("SETTINGS");
+            return;
+        }
 
         var labelObject = new GameObject("Settings Title", typeof(RectTransform), typeof(TextMeshProUGUI));
         labelObject.transform.SetParent(title.transform, false);
@@ -137,10 +176,25 @@ public class FantasySettingsPROController : MonoBehaviour
 
     private void UpdateLanguageLabel()
     {
-        if (languageButton == null) return;
-        TMP_Text label = languageButton.GetComponentInChildren<TMP_Text>();
-        if (label != null)
-            label.text = LunaLocalization.Translate("LANGUAGE: ENGLISH");
+        if (languageButton != null)
+        {
+            TMP_Text label = languageButton.GetComponentInChildren<TMP_Text>();
+            if (label != null)
+                label.text = LunaLocalization.Translate("LANGUAGE: ENGLISH");
+        }
+        ConfigureActionButton(save, "SAVE ALL");
+        ConfigureActionButton(signOut, "SIGN OUT");
+        ConfigureActionButton(reset, "RESET");
+        EnsureTitleLabel();
+        EnsureNavigationLabel(audioTabButton, "AUDIO");
+        EnsureNavigationLabel(graphics, "DISPLAY");
+        EnsureNavigationLabel(back, "BACK");
+        EnsureNavigationLabel(music, musicEnabled ? "MUSIC: ON" : "MUSIC: OFF");
+        bool showingAudio = audioPage == null || audioPage.activeSelf;
+        SetTabSelected(audioTabButton, showingAudio);
+        SetTabSelected(graphics, !showingAudio);
+        if (musicState)
+            musicState.text = LunaLocalization.Translate("APPLIES NOW • SAVE ALL");
     }
     Button FindButton(string objectName)
     {
@@ -148,13 +202,41 @@ public class FantasySettingsPROController : MonoBehaviour
             if (candidate.gameObject.name == objectName) return candidate;
         return null;
     }
-    public void ShowAudio() { if (audioPage) audioPage.SetActive(true); if (graphicsPage) graphicsPage.SetActive(false); }
-    public void ShowGraphics() { if (audioPage) audioPage.SetActive(false); if (graphicsPage) graphicsPage.SetActive(true); }
+    public void ShowAudio()
+    {
+        if (audioPage) audioPage.SetActive(true);
+        if (graphicsPage) graphicsPage.SetActive(false);
+        SetTabSelected(audioTabButton, true);
+        SetTabSelected(graphics, false);
+    }
+
+    public void ShowGraphics()
+    {
+        if (audioPage) audioPage.SetActive(false);
+        if (graphicsPage) graphicsPage.SetActive(true);
+        SetTabSelected(audioTabButton, false);
+        SetTabSelected(graphics, true);
+    }
+
+    private static void SetTabSelected(Button button, bool selected)
+    {
+        if (button == null) return;
+        TMP_Text label = button.GetComponentInChildren<TMP_Text>(true);
+        if (label != null)
+            label.color = selected ? new Color32(255, 226, 160, 255) : new Color32(205, 190, 225, 255);
+    }
 
     private void SaveAllSettings()
     {
         if (settings) settings.SaveSettings();
+        TMP_Text label = save != null ? save.GetComponentInChildren<TMP_Text>(true) : null;
+        if (label == null) return;
+        label.text = LunaLocalization.Translate("SAVED");
+        CancelInvoke(nameof(RestoreSaveLabel));
+        Invoke(nameof(RestoreSaveLabel), 1.5f);
     }
+
+    private void RestoreSaveLabel() => ConfigureActionButton(save, "SAVE ALL");
 
     private void SignOut()
     {
@@ -182,7 +264,15 @@ public class FantasySettingsPROController : MonoBehaviour
     }
     void UpdateMusic()
     {
-        if (musicState) musicState.text = musicEnabled ? "Music ON" : "Music OFF";
+        EnsureNavigationLabel(music, musicEnabled ? "MUSIC: ON" : "MUSIC: OFF");
+        if (musicState)
+        {
+            musicState.text = LunaLocalization.Translate("APPLIES NOW • SAVE ALL");
+            musicState.enableAutoSizing = true;
+            musicState.fontSize = 22f;
+            musicState.fontSizeMin = 14f;
+            musicState.fontSizeMax = 22f;
+        }
         FantasyAudioChannelSource.SetMusicEnabled(musicEnabled);
         if (settings && settings.mixer) settings.mixer.SetFloat(settings.musicParameter,
             musicEnabled && settings.musicSlider ? Mathf.Log10(Mathf.Max(0.0001f, settings.musicSlider.value)) * 20f : -80f);

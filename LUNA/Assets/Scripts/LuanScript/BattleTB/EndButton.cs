@@ -529,11 +529,19 @@ public class EndButton : MonoBehaviour
         cardEffects?.AdvanceEnemyControlDurations();
         playerStatusController?.FinishEnemyAction();
 
-        // Kiểm tra Player bị Stun / Freeze.
+        // A held Stun Cleanse grants exactly one player turn to use it. If it
+        // remains unused, Stun skips the next turn instead of granting another
+        // free window each time End Turn is pressed. Freeze still blocks all
+        // cards and therefore never receives the Stun Cleanse grace.
+        bool hasStunCleanseInHand = deckManager != null &&
+            deckManager.hand.Exists(card => card != null && card.cardID == "water_stun_cleanse");
+        bool grantStunCleanseGrace = playerStatusController != null &&
+            !playerStatusController.HasFreeze &&
+            hasStunCleanseInHand &&
+            playerStatusController.ConsumeStunCleanseGrace();
+
         if (playerStatusController != null &&
-            (playerStatusController.HasFreeze ||
-             deckManager == null ||
-             !deckManager.hand.Exists(card => card != null && card.cardID == "water_stun_cleanse")) &&
+            !grantStunCleanseGrace &&
             playerStatusController.ConsumeSkippedTurn())
         {
             StartCoroutine(SkipPlayerTurn());

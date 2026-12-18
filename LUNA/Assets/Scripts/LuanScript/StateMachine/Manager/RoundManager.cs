@@ -74,6 +74,9 @@ public class RoundManager : MonoBehaviour
     [SerializeField] private AudioClip battleMusic;
     [SerializeField] private AudioClip pauseClick;
     [SerializeField] private AudioClip battleHit;
+    [SerializeField] private AudioClip enemyAttackCue;
+    [SerializeField] private AudioClip criticalHitCue;
+    [SerializeField] private AudioClip shieldBlockCue;
     public bool CanPauseBattle => !battleFinished && !isChangingRound && Time.timeScale > 0f &&
         battleStateMachine != null && battleStateMachine.IsPlayerTurn() && !IsCardActionPlaying();
 
@@ -160,7 +163,8 @@ public class RoundManager : MonoBehaviour
         ArenaEffects.Attach(this, activeStage.order);
         battleStateMachine.StartPlayerTurn();
         PrepareEnemyIntent();
-        BattlePauseView.Attach(this, battleMusic, pauseClick, battleHit);
+        BattlePauseView.Attach(this, battleMusic, pauseClick, battleHit,
+            enemyAttackCue, criticalHitCue, shieldBlockCue);
 
         Debug.Log(
             $"START STAGE: {activeStage.displayName} | " +
@@ -574,6 +578,9 @@ public class RoundManager : MonoBehaviour
         }
 
         resultPanelShown = true;
+        BattlePauseView.PlayGameplayCue(isVictory
+            ? "Audio/Gameplay/VictoryCue"
+            : "Audio/Gameplay/DefeatCue", 0.7f);
         SetGameplayUI(false);
         finishPanel.SetActive(true);
 

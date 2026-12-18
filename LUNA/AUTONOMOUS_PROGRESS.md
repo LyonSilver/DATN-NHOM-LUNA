@@ -14,6 +14,9 @@
 
 ## Phiên hiện tại
 
+- SettingsScene được mở trực tiếp trong Unity Play Mode để rà ở 16:9. Xác nhận Audio/Display chuyển trang, ngôn ngữ English/Vietnamese cập nhật đồng bộ, Save All bấm được. Rút nhãn Reset về một dòng và helper còn `APPLIES NOW • SAVE ALL`; tiếng Việt dùng `ÁP DỤNG NGAY • LƯU TOÀN BỘ`, Master đổi thành `CHUNG` để chừa khoảng cách với slider. Runtime build qua 0 lỗi/23 warning có sẵn ở VFX importer/trường QA; Editor build 0 lỗi/0 warning. Chưa bấm Reset nhằm tránh thay đổi settings người chơi; phiên đang là Guest nên chưa xác minh thao tác sign-out tài khoản đã đăng nhập. Không build EXE.
+- Sau chỉnh sửa Settings, chạy trực tiếp `Chaos Card > Game Completion > Validate Playable Build`: pass toàn bộ scene path, stage và official card catalog; Unity Console hiển thị 0 errors/0 warnings.
+
 - Trạng thái hiện tại theo yêu cầu mới: MainCharacter là nhân vật duy nhất trong cả sáu battle scene; PlayerSkinCatalog, mua/trang bị skin và scene chọn Hero đã rời gameplay. Wardrobe là hồ sơ MainCharacter. Bộ skin/animation cũ ở archive ngoài `Resources`, save fields cũ vẫn đọc được nhưng bị bỏ qua. Unity compile + isolated Campaign QA + kiểm tra trực quan Wardrobe đã pass; không build EXE. Chi tiết lần tối ưu và phạm vi còn lại ở cuối file.
 
 - Sửa UI thanh Music/SFX trong SettingsScene: artwork thanh lấp đầy cũ chứa viên ngọc giữa, khi kéo dãn phủ thành vạch đứng gây chồng lấn; đổi sang art thanh vàng đã có trong cùng scene, thu khung slider về đúng tỷ lệ và ẩn tay kéo xanh trùng với viên ngọc gắn trên thanh. Unity Play Mode xác nhận Music và SFX đều kéo được, phần trăm thay đổi theo vị trí; sau QA thoát Play Mode, không lưu giá trị thử. Visual review ở Game View Full HD.
@@ -241,3 +244,238 @@
 - Unity Tundra compile succeeded and a refreshed Windows x64 Development QA build completed: `Builds/Windows-QA/20261211-172957-814/LUNA.exe` (856,704,914 bytes including data). Standalone sign-in/sign-out UI was not manually exercised in this pass.
 
 - Final account sign-out build output was refreshed to `Builds/Windows-QA/20261211-172957-814/LUNA.exe` after initializing the conditional button state at menu startup.
+
+## 2026-12-18 — Build scene references and save schema audit
+
+- Rà `EditorBuildSettings.asset`: tìm thấy 7 scene path cũ bị mất nhưng đều đang disabled. Đã gỡ đúng 7 entry, giữ lại 22 scene hợp lệ, 21 enabled; kiểm tra đường dẫn xác nhận không còn entry lỗi. `LunaBuildValidation` trước đó chỉ kiểm tra scene enabled nên báo pass sai khi còn disabled path hỏng; đã sửa validator để chặn mọi missing scene và thêm menu dọn entry lỗi mà không đổi enabled state scene còn dùng.
+- Unity đang nhập thư viện VFX lớn khi kiểm tra menu Editor; chưa thể xác nhận validator mới đã được Unity reload hoặc chạy lại trong Editor. Không build EXE.
+- Đọc ROM và canonical account save: `_SaveData` chưa có version/migration dù ROM yêu cầu. Thêm schema version 1, migration cho save cũ không version, normalize các list và giữ nguyên tiến trình/sao; sao được clamp 0–3. Save version tương lai bị chặn ghi để tránh làm mất dữ liệu mới. `dotnet build Assembly-CSharp.csproj --no-restore` pass 0 lỗi, 23 warning (22 từ JSON importer VFX mới thêm, 1 warning QA field hiện có); còn chờ Unity script reload và QA file migration/recovery.
+- Theo ảnh Settings được gửi, trang Audio còn tạo thêm ô “Mute all” dù đã có Master slider và nút Music ON/OFF. Đã gỡ checkbox trùng; Master vẫn điều khiển mọi kênh, còn công tắc Music chỉ bật/tắt nhạc. Bổ sung nhãn Audio/Display/Music/Fullscreen/Back, màu phân biệt tab đang mở, dòng giải thích áp dụng tức thì, phản hồi “SAVED” sau Save All, và bản dịch cho nhãn mới. Giữ đúng ba hành động Save All, Sign Out, Reset Settings; reset vẫn lưu mặc định ngay. Runtime + Editor .NET compile pass; Unity đang nhập VFX nên còn chờ xem trực tiếp.
+- Bổ sung vào account smoke QA các ca đọc save chưa version, giữ nguyên wallet/campaign khi migration, phục hồi `.bak` sau khi file chính hỏng, và từ chối ghi vào schema tương lai. Ca đã compile cùng runtime/editor assembly nhưng chưa được Unity chạy; các cảnh báo log cố ý của file hỏng và thao tác bảo vệ cần được đánh giá trong kết quả QA.
+- Build Settings hiện có 21 scene bật, trong khi `PROJECT_OPTIMIZATION_AUDIT.md` vẫn ghi 20 scene/732 dependency từ lượt audit cũ. Đánh dấu báo cáo tối ưu là cần tạo lại sau khi Unity hoàn tất import, không dùng số liệu cũ làm trạng thái hiện tại.
+- Tích hợp hai prefab CC0 từ PVFX Foundry 1.4 vào gameplay thay vì chỉ giữ trong thư mục: Stone Shield chuyển sang Emerald Shielded Orbit lặp đến khi shield vỡ; Minor Heal dùng Lotus Bloom nature animation 1.12s (thời lượng CardData 1.35s, scale 1.05, offset +0.9Y). Generator cập nhật hai card sau mỗi lần chạy và playable-build validator kiểm tra binding/lifetime. Bản `CardData` đã đồng bộ; C# compile pass. Play Mode/visual QA chưa chạy vì Unity import asset vẫn hoạt động.
+- Nâng playable-build validator để kiểm tra SettingsScene preview: manager/controller và nav references, Audio hiện mặc định, Display không chồng lên, không còn Mute All, đúng một Save All/Sign Out/Reset và không có Apply. Đồng thời validator đòi hỏi Animator/SpriteRenderer và clip loop/lifetime phù hợp cho hai VFX hỗ trợ. Editor C# compile pass; chưa chạy validator Unity sau import.
+- Kiểm tra process Unity 28428 hai lần trong khoảng chờ: process vẫn Responding, CPU time tăng từ 2876s lên 2909s trong 20s, memory ~951 MiB; `Editor.log` vẫn đứng ở 1:39:57 SA. Unity đang hoạt động nhưng backlog import chưa kết thúc, vì vậy chưa chạy menu Editor hoặc Play Mode QA.
+- Quét `EnglishToVietnamese` sau khi thêm nhãn Settings phát hiện khóa AUDIO bị lặp. Đã bỏ bản trùng; quét lại toàn bộ dictionary còn 247 key, 0 duplicate; runtime compile 0 error (23 warning từ importer mới), Editor compile 0 warning.
+- Kiểm tra serialized `SettingsScene.unity`: đúng 1 SAVE ALL, 1 SIGN OUT, 1 RESET SETTINGS; không còn nhãn APPLY hay MUTE ALL; SettingsController giữ reference tới ba action cùng Audio/Display/Music/Fullscreen/Back. Đây là bằng chứng YAML tĩnh; kiểm tra Play Mode/visual sau khi Unity reload còn mở.
+- Bảo toàn preference cũ khi bỏ Mute All: nếu người chơi đã lưu `Mute=1`, migrate một lần sang Master=0 rồi xóa flag cũ. Như vậy cập nhật game không tự bật âm thanh lại cho người từng mute. Compile/QA còn chờ Unity.
+- So sánh cả path và GUID cho 22 Build Settings scene entries với `.meta` hiện tại: 21 enabled, 0 missing/mismatch. `LunaBuildValidation` nay cũng kiểm tra scene GUID trùng asset path, tránh report pass nếu entry trỏ nhầm identity.
+- Rà gameplay VFX thẻ tấn công tầm xa: Rock Throw trước đó dùng ảnh lá bài làm viên đạn rồi kết thúc bằng hiệu ứng sét. Đổi VFX trúng đích sang `VFX_Impacts_CraterImpact`, scale 1.35, giữ 1.3 giây; `OfficialCardGenerator` gán lại khi tái tạo card và validator bắt buộc prefab/target Enemy/clip đầy đủ. Đã cập nhật asset card hiện tại; Editor .NET build pass, `git diff --check` sạch. Chưa thấy trực tiếp trong Unity vì Editor còn backlog import.
+- Tiếp tục rà 20 thẻ: Fireball vốn đã có projectile chuyên dụng nhưng hiệu ứng kết thúc lại là slash lửa cỡ 7x. Đổi sang `VFX_Fire_FireballImpact` scale 1.25/lifetime 1.1s; giữ projectile đang có, thêm gán generator và validator để xác nhận projectile/impact/clip/target Enemy. Runtime và Editor .NET build đều pass; Unity chưa reload/import xong để xác nhận visuals thực tế.
+- Rà lại UX Settings sau khi đổi ba hành động: Sign Out gọi lưu thiết lập trước, đăng xuất tài khoản hiện tại và quay về MENU_GAME; nút tự khóa nếu chưa có tài khoản. Reset vẫn đặt mặc định và lưu ngay; Save All có phản hồi SAVED. Phát hiện title `SETTINGS` chưa đổi ngôn ngữ cùng các nhãn khác; đã đồng bộ title khi người chơi đổi English/Vietnamese. Runtime/Editor compile pass; cần chụp và kiểm tra layout thực tế sau khi Unity xong import.
+
+## 2026-12-18 — Visual QA hiệu ứng hỗ trợ
+
+- Chạy isolated Campaign QA trong Unity 6.3: đi qua battle/stars/rewards, ICE1–ICE3, Gacha x1/x10 và gallery, Quest Journal/claim, Wallet exchange và test storefront, Shop, card drop, difficulty replay; ca kết thúc tự động về ChaosCardLobbyScene/Edit Mode.
+- Tạo checkpoint chỉ dành cho Editor QA để chụp hiệu ứng đang chạy. Xem trực tiếp Stone Shield: vòng Emerald xanh quanh MainCharacter, thông báo +35 SHIELD và hạt phép; xem Minor Heal: +10 cùng luồng sáng/aura xanh khi HP được hồi. Cả hai effect chạy cùng thao tác thẻ và phản hồi gameplay, không chỉ hiện prefab trong Inspector.
+- Sau khi quan sát xong, gỡ checkpoint tạm để QA tự chạy liền mạch. `dotnet build Assembly-CSharp-Editor.csproj --no-restore` sau khi gỡ: 0 warning, 0 error; `git diff --check` sạch ngoài thông báo line-ending của các file hiện có.
+- Unity Console ở cuối lượt isolated QA hiển thị 0 error/0 warning. Không build EXE. Còn mở: các test đã pass không thay thế playtest từng lá/độ phân giải, nghe audio, test sign-out với tài khoản đăng nhập, profiler và release QA hồ sơ sạch.
+
+## 2026-12-18 — Validator và kiểm tra profile cô lập
+
+- Chạy `Chaos Card > Game Completion > Validate Playable Build` trong Unity 6.3 sau các sửa đổi mới nhất. Kết quả: `[LUNA] Build scene paths, stages and official card catalog passed validation.` Console lúc này 0 lỗi/0 cảnh báo.
+- Chạy `Test Local Account Saves`: pass profile Guest và 2 account tách biệt, đăng ký/đăng nhập/sai mật khẩu/trùng tên, difficulty/deck/progress/wallet riêng, claim một lần, exchange/test Gem và credential hash/salt. Cùng lượt test: migrate legacy save, phục hồi `.bak` sau JSON hỏng, chặn save schema 99 khỏi ghi đè schema 1.
+- Smoke test dùng `Application.temporaryCachePath/luna-account-qa-*` và `finally` khôi phục account ID/name hiện tại, reload profile ban đầu, rồi xóa fixture. Unity Console ghi 4 warning có chủ đích do test JSON hỏng/recovery và schema mới; smoke test kết thúc bằng pass. Không có thao tác sign-in/out lên tài khoản cá nhân.
+- Editor project compile 0 warning/0 error sau khi bỏ pause checkpoint VFX; không build EXE. UI sign-out với profile đã đăng nhập và cloud backend vẫn còn trong checklist.
+
+- Rà lại SettingsScene trong Unity Play Mode ở 1920×1080: xác nhận tiêu đề SETTINGS được dựng đúng khi chạy, Save All / Sign Out / Reset nằm một hàng và Reset không còn xuống dòng. Loại nút Fullscreen shortcut trùng chức năng ở thanh bên; Fullscreen vẫn có trong tab Display. Cập nhật cả scene lẫn controller; `dotnet build Assembly-CSharp.csproj --no-restore` qua 0 lỗi/23 cảnh báo VFX importer và QA đã có, `git diff --check` sạch. Chưa bấm Reset để bảo toàn tùy chọn hiện có; Sign Out chưa thử vì phiên Guest.
+
+- Audit click listener của nút X phát hiện component SceneTransition cũ trỏ TutorialScene (không tồn tại trong Build Settings) và chạy song song với `settings.Back()`. Đã gỡ component cùng persistent listener; Close chỉ còn điều khiển Back qua Settings controller. Mở rộng `Validate Playable Build` để chặn lại SceneTransition stale và shortcut Fullscreen trùng; sau refresh chạy validator trực tiếp trong Unity: `[LUNA] Build scene paths, stages and official card catalog passed validation.` Editor compile 0 warning/0 error. Quét scene/prefab xác nhận không còn reference SceneTransition serialized khác. Không bấm Close/Reset/Sign Out để tránh ghi thiết lập hoặc đổi phiên tài khoản.
+
+## 2026-12-18 — Combat UI locale and campaign regression
+
+- Status badge rows now refresh when the saved UI language changes; English IDs remain stable internally while abbreviations and tooltips redraw using the selected locale.
+- HP shield readouts now localize the Shield label through the shared English/Vietnamese dictionary.
+- Unity Assets Refresh/compile completed. Runtime dotnet build succeeded with 0 errors and 23 existing importer/QA-field warnings; Editor compilation succeeded with 0 warnings/0 errors.
+- Re-ran Isolated Campaign QA in Unity. Console showed passes for the status-effect suite, Stone Shield/Minor Heal card clicks and VFX, Earth Curse Break, ICE3 campaign victory/reward, Gacha, starter inventory, real LV1 card clicks and unlock, difficulty scaling, Quest Journal, wallet/test Gem, card-drop notification and replay economy. The run returned to Lobby/Edit Mode with 0 Console warnings/errors. No executable build.
+- Remaining localization QA: inspect combat popups/telegraphs in both languages and verify Vietnamese font/layout; current QA run used the saved English profile.
+
+- Post-regression Validate Playable Build passed in Unity 6.3: build scene paths, stages and official card catalog. Console remained at 0 warnings/0 errors; no EXE build.
+
+## 2026-12-18 — Complete Weak status support from ROM
+
+- ROM audit found StatusEffectType.Weak was declared but had no runtime behavior or HUD representation.
+- Implemented configurable 25% enemy attack damage reduction while Weak is active; authored status duration refreshes, counts down once per enemy action, and resets when the enemy changes or dies.
+- Added Weak to the enemy status badge row, status icon catalog, English/Vietnamese label and bilingual tooltip.
+- Extended isolated Campaign QA with checks for reduced incoming attack damage, two-action duration, expiry back to baseline damage, and a visible icon badge.
+- First QA pass exposed a duplicate case-insensitive WEAK translation key; removed the duplicate and reran. Final Campaign QA passed and returned to Lobby/Edit Mode with 0 warnings/0 errors. Validate Playable Build also passed for build scenes, stages and official cards. Runtime/editor .NET builds succeeded (runtime 0 errors/23 existing warnings, Editor 0 errors/0 warnings). No EXE build.
+
+
+## 2026-12-18 — Official card effect coverage
+
+- Bổ sung Campaign QA bằng `CardData` chính thức cho Rock Throw (damage), Burning Magic (damage + Burn), Greater Heal, Regeneration theo lượt, Immortality lethal protection, Lisa revive, Kuriana skill lock và cả ba hit của Nala.
+- Unity Editor log xác nhận `[LUNA Campaign QA] Passed Rock Throw, Burning Magic, Greater Heal, Regeneration, Immortality, Lisa, Kuriana and all three Nala hits through their official CardData effects.`
+- Chạy lại `Validate Playable Build`: log xác nhận build scene paths, six stages và official card catalog passed. Unity Console không có error/warning sau campaign QA. Không build EXE.
+- Giới hạn còn lại: suite thực thi API/card effect; chưa click-test toàn bộ 20 lá qua HUD và chưa chơi đủ sáu đảo bằng thao tác thủ công.
+
+
+## 2026-12-18 — Duo Slash click-path damage assertion
+
+- Thay kiểm tra yếu “có gây damage” bằng assertion yêu cầu đúng hai hit authored (16 × 2), đủ 32 damage trên Slime 35 HP, trả bài vào discard. Bài test đi qua UI click thực tế và vẫn xác nhận mana/VFX ở cùng luồng.
+- Chạy lại Isolated Campaign QA trên Unity: toàn bộ hành trình campaign, LV3 victory/reward, shop, Gacha, quest, wallet, card drop, replay reward hoàn tất và tự quay về Lobby. Console 0 warning/0 error. `dotnet build Assembly-CSharp-Editor.csproj --no-restore` pass 0 warning/0 error. Không build EXE.
+- Coverage được nâng lên cho một lá nữa qua click UI; chưa bao phủ end-to-end toàn bộ 20 lá.
+
+
+## 2026-12-18 — Earth Binding Root duration QA
+
+- Thêm `EnemyRootTurns` read-only cho controller và assert trên FrostMedusa: Earth Binding vừa gây damage authored, vừa áp Root đúng thời lượng từ CardData, Root về 0 sau một enemy action.
+- Editor Runtime/Editor C# build thành công (Runtime 0 error, 23 warning CS0649 importer/QA fixture; Editor 0 error). Unity Assets Refresh và compile hoàn tất; Isolated Campaign QA chạy lại, vượt qua kiểm tra trạng thái/thẻ chính thức, tiếp tục ICE3 reward, Gacha, quest, wallet và replay, tự quay về Lobby. Console 0 warning/0 error. Không build EXE.
+
+
+## 2026-12-18 — One-shot Stun Cleanse window
+
+- ROM turn-rule audit exposed an indefinite grace edge case: when Stun Cleanse was held, End Turn repeatedly bypassed Stun consumption even if the player never clicked Cleanse. Added a one-shot grace flag when Stun is first applied. A held Cleanse permits exactly one player turn; using Cleanse clears Stun and grace, while leaving it unused consumes Stun on the following skipped turn. Freeze still skips normally, including when Freeze and Stun are combined.
+- Extended Campaign QA to assert the grace appears once, cannot be consumed twice, and the unused Stun is consumed as a skipped turn; the same campaign case already clicks the actual Stun Cleanse card while Stunned. Unity Isolated Campaign QA ran through the status check, ICE1, shop/Gacha, LV1 replay, difficulty, quests and wallet, returned to Lobby/Edit Mode, and showed 0 Console warnings/errors. `dotnet build Assembly-CSharp-Editor.csproj --no-restore` passed; a parallel runtime build first hit a temporary DLL file lock, then sequential `dotnet build Assembly-CSharp.csproj --no-restore` passed with 0 warnings/errors. No EXE build.
+
+## 2026-12-18 — Time Stop card-click regression
+
+- Extended Isolated Campaign QA to use the real Time Stop card through the card UI flow, then verify one enemy action was skipped by unchanged player HP, Mana was paid once, the card remained in the deck cycle, and the fresh player turn unlocked its action. This exposed the reported lost-turn bug: Time Stop immediately completed the enemy turn before `OneCardTurnController` had entered `EnemyTurn`, leaving its one-action limit set and emitting a false warning. The controller now recognizes the immediate PlayerTurn return and resets the action limit; Campaign QA waits for and asserts the fresh action is available. Full Unity Campaign QA passed through Gacha, victory/rewards, quests, wallet, LV1 replay and returned to Lobby/Edit Mode. Latest Console counters: 0 errors, 0 warnings. Runtime C# build: 0 errors, 23 existing CS0649 importer/QA fixture warnings; Editor C# build: 0 errors, 0 warnings. No EXE build.
+
+
+## 2026-12-18 — Settings visual review and editor restore
+
+- Mở SettingsScene trong Play Mode, kiểm tra Audio/Display ở 1920×1080 và các tỉ lệ 1280×720, 16:10. Nhãn và các nút chính không bị cắt/chồng lấn; thử đổi English/Vietnamese rồi trả ngôn ngữ ban đầu. Không bấm Reset hoặc Sign Out, không đổi cấu hình màn hình.
+- Dừng Play Mode và trả Unity về `ChaosCardLobbyScene`; `git diff --check` sạch (chỉ còn thông báo chuẩn hóa LF/CRLF ở ba file đã sửa từ trước).
+
+## 2026-12-18 — Reset settings and local account smoke test
+
+- In SettingsScene Play Mode, clicked Reset and verified Master 100%, Music/SFX 80%, Music ON, PC quality, 60 FPS, 1920×1080, windowed. Restored the exact pre-test PlayerPrefs values (Master 84%, Music/SFX 100%, Music OFF, Mobile quality, 60 FPS, 1920×1080, windowed) after leaving Play Mode, then reopened ChaosCardLobbyScene in Edit Mode.
+- Ran `Chaos Card > Game Completion > Test Local Account Saves` (Ctrl+Shift+F8). Unity Console: `[LUNA] Local account smoke test passed: isolated wallet exchanges, test Gem purchases, quest claims and account authentication.` The actual Settings Sign Out UI flow was verified in the follow-up below.
+
+## 2026-12-18 — Settings Sign Out UI verification
+
+- Opened the lobby Settings from Unity Play Mode while signed into a temporary local QA profile, clicked the real `SIGN OUT` button, and observed the scene transition to `MENU_GAME` with the profile chooser open. This closes the previous UI verification gap; Settings controls confirmed are `SAVE ALL`, `SIGN OUT`, and `RESET`.
+- The temporary account JSON remains under LocalLow: the host rejected the cleanup command. Its account-specific save file existed before this UI test and was preserved to avoid deleting player data. The game session is signed out.
+- The first Play Mode sign-out exposed `Cannot play a disabled audio source` from `ButtonClickSound`. Added an `AudioSource.isActiveAndEnabled` guard in `Assets/Scripts/ButtonClickSound.cs`; runtime project build passes (0 errors, 23 existing importer/QA warnings). After Unity Refresh and a fresh Play Mode domain, closed the same profile UI; Console showed 0 warnings and 0 errors (only the known H.264 timestamp info). One missing-script warning appeared during the intermediate Refresh but did not recur in the fresh session; no scene/prefab was changed based on that transient log.
+
+## 2026-12-18 — Build-scene missing-script validation
+
+- Extended `Validate Playable Build` to inspect every enabled Build Settings scene for missing `MonoBehaviour` components and report the scene and full GameObject hierarchy. This addresses the ROM's explicit Editor-tool requirement and provides actionable output rather than guessing from raw Unity GUIDs.
+- `dotnet build Assembly-CSharp-Editor.csproj --no-restore` passed with 0 warnings/errors. Ran `Chaos Card > Game Completion > Validate Playable Build` in Unity 6.3; Console reported `[LUNA] Build scene paths, stages and official card catalog passed validation.` The new check covers build scenes only; independent prefab assets remain unscanned.
+
+## 2026-12-18 — Settings navigation cleanup
+- Rà SettingsScene ở Edit Mode và Play Mode, thử chuyển Audio ↔ Display. Ba thao tác chính vẫn là Save All, Sign Out và Reset; Reset defaults tiếp tục giữ nguyên hành vi đã kiểm chứng trước đó.
+- Phát hiện một nút X vẫn hiện cạnh rail dù controller đã ẩn shortcut Fullscreen khác: scene có hai GameObject tên `Fullscreen`, và reference cũ trỏ nhầm object đã tắt. Bỏ reference shortcut khỏi controller, tắt shortcut đang hiện trong scene, đồng thời ẩn nút `Close` trùng chức năng với Back.
+- Mở rộng `Validate Playable Build` để báo lỗi nếu shortcut Fullscreen hoặc Close trùng Back bật lại. Sau scene reload, Play Mode chỉ còn Display, Audio/Music và Back; tab Display hiện Resolution, Quality, Fullscreen và FPS. Unity validator pass: `[LUNA] Build scene paths, stages and official card catalog passed validation.`
+- `dotnet build Assembly-CSharp.csproj --no-restore` pass 0 errors (23 CS0649 warnings có sẵn trong VFX importer/QA fixture); `Assembly-CSharp-Editor.csproj` pass 0 warnings/0 errors ở lượt tuần tự. Một lượt build runtime/editor đồng thời bị khóa output `Assembly-CSharp.dll`; chạy lại Editor build tuần tự đã pass.
+- Đồng bộ text serialized của nút Reset thành `RESET` (không còn xuống dòng trong Edit Mode) và cập nhật validator để đòi đúng nhãn này. Unity reimport xong, `Validate Playable Build` pass lần cuối; Console: 0 error / 0 warning.
+
+## 2026-12-18 — Healing card UI click regression
+
+- Extended the real Unity card-click QA for Greater Heal and Regeneration. It now verifies Mana payment, discard, authored feedback/VFX, actual healing and Regeneration duration across an enemy action; Time Stop isolates the Greater Heal observation from enemy damage.
+- Unity Editor log confirms: `[LUNA Campaign QA] Passed Greater Heal and Regeneration through real card clicks, Mana, discard, VFX, healing and duration.` The full isolated run continued through combat/status, ICE3 victory and rewards, shop/Gacha/quests/wallet, drop notification and economy replay, then returned to the Lobby. Unity Console ended at 0 errors and 0 warnings. `dotnet build Assembly-CSharp-Editor.csproj --no-restore -v:minimal` passed with 0 warnings/errors. Playable-build validator also reports scene paths, stages and official card catalog passed.
+- Immortality remains covered by the official CardData effect/lethal-protection QA, but not by a real HUD card-click assertion; attempts were timing-sensitive around its automatic enemy turn. No EXE build.
+
+## 2026-12-18 — Combat popup localization and Settings validator scope
+
+- Routed combat popups through the EN/VI localization service, including dynamic block amounts and revive HP; QA checks now compare against the active locale and assert bidirectional translations for combat strings.
+- A first Unity QA run exposed that the new `IMMORTAL` key collided case-insensitively with the existing `Immortal` badge key. Removed the duplicate and kept the existing translation. The subsequent Isolated Campaign QA completed through ICE1, Gacha, quests, wallet, reward drop and economy replay, returning to Lobby without warnings/errors.
+- `Validate Playable Build` then exposed a validator false positive: `GameObject.Find("Close")` searched the open Lobby scene instead of the Settings preview scene. Scoped the check to objects belonging to SettingsScene. Reran the Unity validator; scene paths, stages and official card catalog passed. Editor C# build passed (0 errors; Runtime reports 23 existing CS0649 fields in VFX importer/QA fixture). No EXE build.
+- Remaining localization work: review status badges, telegraph text and popup fit visually in both languages and across resolutions.
+
+## 2026-12-18 — Battle hand layout and Pause QA
+
+- Trực tiếp kiểm tra Game View LV1 ở Full HD và phát hiện nội dung lá bài bị cắt ở đáy. Thử các offset đã cho thấy `-600` làm thẻ lọt khỏi khung, `-530/-490` còn cụt mô tả; chốt `HandContainer` ở `y=-420` đồng nhất cho LV1–LV3 và ICE1–ICE3. Game View sau chỉnh xác nhận đủ tiêu đề, description và khung dưới trong vùng nhìn 1920×1080.
+- Mở rộng `Validate Playable Build` để kiểm tra mỗi arena có đúng một `HandContainer` và offset nằm trong vùng bố cục đã nghiệm thu. Pause QA kiểm tra biên RectTransform các lá đang hoạt động; bỏ qua assertion biên khi chưa spawn lá trong khung QA để tránh false positive.
+- `dotnet build Assembly-CSharp-Editor.csproj --no-restore -v:minimal`: 0 warning/0 error. Unity `Run Pause QA` hoàn tất và báo Passed all six arenas; `Validate Playable Build` báo scene paths, stages, official card catalog passed. Console tại kết quả cuối: 0 error/0 warning. Không build EXE.
+- Settings hiện có duy nhất hàng thao tác Save All / Sign Out / Reset; giữ nguyên chức năng Reset. Play Mode đã xác minh Reset defaults và UI Sign Out với profile tạm ở các lượt trước. Chưa có dịch vụ cloud/backend để đồng bộ đa thiết bị.
+- Còn mở trong toàn dự án: full click-playtest 20 card, trải nghiệm đủ sáu đảo nhiều lần, profile GPU/memory/runtime, review EN/VI ở nhiều độ phân giải, nghe âm thanh thực tế, backend đa thiết bị và release QA trên build sạch.
+
+## 2026-12-18 — Earth Binding real click path
+
+- Extended the isolated Campaign QA to click Earth Binding through the actual hand UI and assert authored damage (including active Break), Mana, discard, VFX, melee Root and the visible pull.
+- The first click-path pass exposed two real cinematic issues: the melee attack moved the player into the target before the pull, and the attack branch never invoked `PullBoundEnemy`. Updated `PlayerCardCinematic` so Earth Binding preserves range, resolves its effect, then visibly pulls the target. Cleared leftover Poison/Burn only in the isolated QA fixture so turn-end DoT cannot contaminate the card-damage measurement.
+- Unity Editor log now confirms: `Passed Earth Binding through the real hand click: exact effective damage, Mana, discard, pull, Root and VFX.` The same full Campaign QA continued through ICE3 awakening/victory rewards, Shop, Gacha, quests, Legendary Sale, card-drop notification, and economy replay. Runtime/editor C# compile has 0 errors; `dotnet build Assembly-CSharp-Editor.csproj --no-restore -v:q` reports 23 CS0649 warnings from existing VFX importer and QA fixture fields. No EXE build.
+- Remaining top-level work is unchanged: extend real UI click coverage beyond the current subset of 20 cards; play through all six islands more extensively; review localized layouts/audio/resolutions; gather runtime GPU/memory/frame timings; and document a release pass.
+
+## 2026-12-18 — Purification real card-click coverage
+
+- Added a real battle-hand click regression for Purification. QA seeds both Player Poison and Burn, clicks the official card, and checks both statuses are removed, Mana is paid once, the card reaches discard, and its configured VFX appears.
+- The first run exposed a QA timing race at the next player turn: the Editor tick observed PlayerTurn before `OneCardTurnController.Update()` reopened the action. The scenario now waits for `CanClickCardThisTurn()` before injecting its card click.
+- Full isolated Campaign QA completed and restored the Editor to Lobby/Edit Mode. The Unity Console showed 0 errors and 0 warnings; Editor C# build passed with 0 warnings/errors. `Editor.log` confirms the Purification click assertion passed and the campaign/rewards/economy replay completed. No EXE build.
+- Continue broadening click-path coverage for the remaining official cards; direct CardData effects are not equivalent to tests of card selection, animation routing, turn closure, HUD feedback and deck flow.
+
+## 2026-12-18 — Immunity real click path and isolated deck fixture
+
+- Added an actual battle-hand click regression for Immunity: it checks the authored duration after a completed enemy action, blocks Poison and Stun, and verifies Mana, discard and VFX. Reordered the click sequence before Purification/Earth Curse and restores player HP in the fixture so ICE Freeze Breath/RNG cannot prevent the click.
+- Fixed two QA-only timing/deck issues exposed by the real click: wait for the next PlayerTurn before asserting duration expiry, and verify Mana/discard at the start of EnemyTurn before the small test deck can reshuffle that card. `SetSupportCardInHand` now removes any injected duplicate from the live piles before placing it in hand.
+- Unity `Editor.log` confirms pass markers for Immunity, Purification, Earth Curse and Earth Binding through hand clicks; the same refreshed full Campaign QA continued through ICE3 victory/rewards, Quest Journal, Legendary Sale, Wallet and the 52-Coin/0-Gem replay, returning to Lobby/Edit Mode. `dotnet build Assembly-CSharp-Editor.csproj --no-restore -v:q` passed with 0 warnings/errors. No EXE build.
+- Remaining project-wide work: click-test the other official cards, play all six islands end to end under varied decks/difficulties, finish multi-resolution EN/VI and audio review, measure runtime GPU/memory/frame time, and complete clean-profile release QA.
+
+## 2026-12-18 — Immortality real card-click protection
+
+- Extended Campaign Play Mode QA to click the official Immortality card through the hand UI, confirm its duration and configured VFX, check Mana/discard at EnemyTurn start, then apply a lethal incoming hit and assert the player remains alive at 1 HP with the IMMORTAL popup.
+- Unity 6.3 script refresh compiled the updated QA before execution. Refreshed full Isolated Campaign QA logged `Passed Immortality through real card click, Mana, discard, VFX and lethal-hit prevention.` The run continued through remaining combat/status/card, ICE3 victory rewards, Gacha, Quest Journal, Shop/Wallet and economy replay, then returned to ChaosCardLobbyScene in Edit Mode. Final Console counters showed 0 errors and 0 warnings. Editor C# build passed with 0 warnings/errors; no EXE was built.
+- Remaining: real click-path coverage for the other official cards, longer campaign playthroughs across all six islands, localization/audio/resolution review, runtime GPU/memory profiling and clean-profile release QA.
+
+## 2026-12-18 — Summon Lisa one-time revive click path
+
+- Extended the same real-hand QA to Summon Lisa. The first assertion correctly exposed a test expectation mistake: `oneTimeUse` cards are put into `exhaustedCards`, not the normal discard pile. The game implementation was correct; QA now asserts Mana charge and Exhausted disposition separately.
+- Unity 6.3 refreshed the Editor script and the updated full Campaign QA logged `Passed Immortality through real card click...` and `Passed Summon Lisa through real card click, Mana, discard, VFX and one-time revive.` The latter verifies the lethal hit revives at the authored 35% Max HP and consumes the one-time revive. Full suite continued to Quest Journal/Wallet/economy replay and returned to Lobby/Edit Mode. Latest Console: 0 errors, 0 warnings; Editor C# build: 0 warnings/errors. Historical failed QA entries remain in Editor.log from earlier attempts; the final refreshed run logged both pass markers. No EXE build.
+- Remaining card click paths and release-quality work remain open; see the sections above.
+
+## 2026-12-18 — Summon Mephiles real battle click regression
+
+- Added and ran a real hand-click Campaign QA flow for Summon Mephiles. Verified its Mana payment, one-time Exhausted disposition, authored VFX, and one physical hit being blocked with a GUARD response.
+- Unity Editor log confirms the Mephiles marker and the complete isolated campaign suite: six-island flow/ICE3 awakening and rewards, starter battle, difficulty, card effects, quests, sale, wallet, drop notification and economy replay. Unity returned to Lobby/Edit Mode; the current Console showed 0 errors and 0 warnings. Editor C# compile is checked below; no EXE was built.
+- Follow-up: ran `Chaos Card > Game Completion > Validate Playable Build` in Unity 6.3. Console confirmed build scene paths, stages and official card catalog passed validation; counters remained 0 errors / 0 warnings. Unity remained in Lobby/Edit Mode.
+
+## 2026-12-18 — Rock Throw and Burning Magic click-path QA
+
+- Extended Campaign QA from direct CardData execution to real hand clicks for Rock Throw and Burning Magic. Assertions cover authored damage, one Mana charge, discard disposition, configured VFX and Burn duration.
+- The first attempt found two fixture problems, not runtime game failures: a click was attempted before the one-card action gate reset, and the long prior combat left the player at lethal HP while the enemy kept taking actions. The fixture now waits for `CanClickCardThisTurn()`, restores HP and grants a long test-only Immortality window before these two isolated card checks.
+- Refreshed Unity 6.3 and ran the complete Isolated Campaign QA. Latest log marker: `Passed Rock Throw and Burning Magic through real hand clicks: damage, Mana, discard, VFX and Burn duration.` The same final run completed campaign/ICE3, shop/Gacha, LV1 battle, difficulty, quests, wallet, card-drop and economy-replay markers and returned to Lobby/Edit Mode. Editor compile passed 0 warnings/0 errors. No EXE built.
+
+## 2026-12-18 — Metal summon real hand-click QA
+
+- Extended Campaign QA to select Summon Kuriana and Summon Nala through the actual battle hand UI. Kuriana asserts one-time Exhausted disposition, Mana charge, configured VFX and that its skill lock persists through the enemy action. Nala asserts all three hits are absorbed by the target shield, HP remains unchanged, Mana is paid, the one-time card is Exhausted and its VFX appears.
+- Unity Editor.log confirms `Passed Summon Kuriana and Summon Nala through real hand clicks: skill lock, three hits, Mana, Exhausted disposition and VFX.` The refreshed full suite continued through status/card regressions, ICE3 campaign victory and rewards, Shop, Gacha, quests, wallet, card-drop and economy replay, returning to ChaosCardLobbyScene. The current Console showed 0 warnings and 0 errors. The terminal log contains earlier failed QA attempts from prior runs; the final rerun's markers pass. No EXE build.
+- Together with the earlier click markers, all 20 official card IDs now have at least one real battle-hand click path in Campaign QA; specialized assertions cover damage, Mana, disposition, status/heal/guard, VFX and cinematic behavior where relevant. This is not a substitute for longer balance playthroughs across every deck and difficulty.
+- Next: full-length campaign runs on each island/difficulty, deck archetype balance, visual/localization/audio review, and runtime profiling.
+
+## 2026-12-18 — Reachable prefab validation
+
+- Extended `Validate Playable Build` to inspect all Prefab assets in the recursive dependency graph of enabled Build Settings scenes, including nested prefab children. This fills the previous gap where Missing MonoBehaviour checks covered scenes only.
+- Editor C# compile passed with 0 warnings and 0 errors. Ran `Chaos Card > Game Completion > Validate Playable Build` in Unity 6.3; Console logged `Build scene paths, stages and official card catalog passed validation.` The reachable prefab scan reported no missing scripts or load errors. Console counters showed 0 warnings and 0 errors. No standalone EXE build.
+- This validator covers prefabs reachable from enabled build scenes; unused/archived standalone prefab assets are intentionally outside the gameplay dependency scan.
+
+## 2026-12-18 — Complete official card-use SFX coverage
+
+- Asset audit found 18 of 20 official CardData assets had no assigned audio clip; Flame Slash and Duo Slash shared the only card-use sound. Added five original short elemental cues (Fire, Water, Wood/Heal, Earth and Metal/Summon), synthesized in-project without third-party samples. The two sword cards retain the existing CC0 swing clip.
+- Assigned clips to all 20 official cards. Updated the idempotent official-card generator to reassign by element and updated the playable-build validator to reject a missing official card SFX clip. Documented provenance in `THIRD_PARTY_ASSETS.md`.
+- Editor C# compilation: 0 warnings / 0 errors. Static asset inspection: 20/20 generated CardData have non-empty audioClip. Unity 6.3 `Validate Playable Build` passed after import; full Campaign QA then completed actual card-click flows, ICE3 rewards, shop/gacha, quest, wallet, drop and economy replay back to Lobby. The suite intentionally exercises a Defeat route on ICE1 to verify player death/locked progression before continuing. Console ended at 0 warnings / 0 errors. No EXE build.
+- Verification limit: loopback recording is unavailable because the active model lacks audio input. Clip import, assignments, routing through `BattlePauseView.PlayCardSound` and the existing SFX channel are verified; subjective loudness/timbre still needs listening on this machine.
+- Remaining ROM audio coverage: heal/status, victory/defeat/reward/gacha/shop feedback and differentiated lobby/map/battle/boss music; preserve the existing SFX slider behavior. Enemy attack, normal hit, critical and shield cues are now assigned.
+
+## 2026-12-18 — Combat impact audio and campaign rerun
+- Added three selected Kenney Impact Sounds clips (CC0) for normal impact, critical hit and shield block; retained only the selected clips and license. Added scene bindings to LV1–LV3, ICE1–ICE3 and Chaos Rift, routed the shared enemy attack action through the existing swing cue, and play shield/critical cues through the existing SFX source.
+- Extended `Validate Playable Build` to require all six battle audio bindings on each of the seven battle scenes.
+- Verification: `dotnet build Assembly-CSharp-Editor.csproj --no-restore -v:q` passed with 0 warnings/errors; `git diff --check` passed (only expected LF/CRLF notices). Unity validator passed. Full Campaign QA ran in Unity 6.3 through card combat/status, player defeat, ICE3 victory/rewards, Gacha x10, quest journal, shop/wallet, saved difficulty stars and economy replay, and returned to Lobby/Edit Mode. Unity Console showed 0 warnings/errors.
+- Audio playback could not be judged by listening in this session; clip import, scene bindings and event routes were verified. Remaining cues include healing/status/result/shop and differentiated music; no EXE build was made.
+
+## 2026-12-18 — Region music routing
+- Added four free CC0 tracks from OpenGameArt: “Biolumina” as world-map ambience, “Attack!” as the LV1–LV2 loop, “Through the Snow” for ICE1–ICE2, and “Massive Battle” for LV3/ICE3/Chaos Rift. The general lobby/menu continues using the project’s existing music. Imported tracks as streaming audio; WAV sources use Vorbis compression.
+- Updated the scene-loaded router so it uses the map ambience resource and leaves battle music selection to each scene’s RoundManager. Assigned the scene clips, then extended `Validate Playable Build` to enforce all seven scene-to-track mappings and the map resource.
+- Verification: Editor C# build completed with 0 errors; 23 existing `CS0649` warnings remain in importer/QA fixture DTO fields. Unity 6.3 `Validate Playable Build` passed after import, checking map resource and all seven battle music bindings along with other scene/catalog checks. Console showed 0 warnings/errors. Track playback was not auditioned in this session; no EXE build.
+
+## 2026-12-18 — Healing and status audio feedback
+- Added two original short gameplay audio cues and routed healing plus successful Poison/Burn/Stun/Freeze application through the existing SFX channel. Cues are loaded once by resource path and cached; failed/missing clips safely remain silent.
+- Extended the playable-build validator to require both gameplay cue resources after import. `dotnet build Assembly-CSharp-Editor.csproj --no-restore -v:q` passed with 0 errors and 23 existing `CS0649` warnings from importer/QA fixture fields; `git diff --check` passed. Unity imported both clips and the final validator passed. Full Isolated Campaign QA then completed its combat/status, ICE3 rewards, Shop/Gacha, quest, wallet, drops and economy-replay flows and returned to Lobby/Edit Mode; Console 0 warnings/0 errors. Direct listening review remains open; no EXE build.
+
+## 2026-12-18 — Battle result audio
+- Confirmed Shop routes open/close, hover, purchase and rejection sounds through its SFX source. Added distinct original procedural Victory/Defeat cues when the result panel appears and validator checks both resources.
+- Unity imported all four gameplay cue resources and `Validate Playable Build` passed at 09:32 with Console 0 warnings/0 errors. Re-ran full Isolated Campaign QA after the result hook; it traversed campaign/reward, Shop/Gacha, quest, wallet and card-drop/economy replay, then returned to Lobby/Edit Mode. Final Console counters: 0 warnings/0 errors. The suite exercises Victory/Defeat outcomes but does not listen-assert the cue; subjective playback remains open. No new EXE build.
+
+- Import follow-up: enabled preload for the five tiny generated one-shot clips to avoid first-play disk/decode latency during a card cinematic. Re-ran Unity's validator after the importer metadata refresh; scene, stage, card catalog and reachable prefab checks passed with Console 0 warnings/0 errors.
+
+## 2026-12-18 — Lobby responsive layout review
+- Ran the Lobby in Unity Game View at 16:10, 16:9 and 1280×720. The nine radial buttons stayed within the game image at all three tested sizes; 110×110 icons remained legible and the portal/profile art stayed visible.
+- Found the serialized scene preview had all radial children anchored top-left in a vertical column, even though `RadialLayout.Arrange()` recenters and lays them out in a ring at runtime. Updated the nine child anchors/positions in `ChaosCardLobbyScene` to match the runtime radius 200/start angle 90 while retaining the smaller 110×110 button size. This makes the editor scene preview agree with actual runtime layout.
+- Re-read the saved scene YAML and validated all nine radial RectTransforms contain center anchors, x/y coordinates and 110×110 dimensions. Used Unity Assets → Refresh, accepted the external-scene reload prompt, and confirmed the editor preview now shows the ring. Re-entered Play Mode at 1280×720 and confirmed the menu opens as a ring; exited Play Mode again. `git diff --check` passed.
+- Unity's status bar reports an H.264 timestamp warning for `Assets/AssetGame/UI_N/UI_Update/menu.mp4`; it did not present as a Console warning/error during this visual pass. The clip is 5.84 MB and `ffmpeg` is not installed, so it was not re-encoded in this pass. Media validation and broader localization/resolution review remain open. No EXE build.
+
+## 2026-12-18 — Gacha audio and bilingual feedback
+- Added successful-pull and per-card reveal cues to the runtime-generated Gacha UI. Both original procedural clips are assigned in `Gacha.unity` and route through the shared SFX channel.
+- Localized the Gacha title, instructions, odds labels, summon buttons, card element/rarity/level/Mana details, duplicate conversion note, insufficient-Gem/catalog errors, and reveal totals. Official card names and descriptions continue using the existing bilingual card copy.
+- Extended `Validate Playable Build` to require exactly one Gacha controller and valid summon/reveal AudioClip references. Extended isolated Campaign QA to assert a funded x1 pull starts an AudioSource in the Gacha scene.
+- Verification pending: run the Unity validator and isolated Campaign QA after the edits, and review English/Vietnamese text fit in Play Mode. `dotnet build Assembly-CSharp-Editor.csproj --no-restore -v:q` before adding the validator/QA checks passed with 0 errors and 23 existing importer/QA-fixture CS0649 warnings. No EXE build.

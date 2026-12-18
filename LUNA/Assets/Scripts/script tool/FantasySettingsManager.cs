@@ -30,7 +30,9 @@ public class FantasySettingsManager : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void ApplySavedSettings()
     {
-        AudioListener.pause = PlayerPrefs.GetInt(Prefix + "Mute", 0) != 0;
+        MigrateLegacyMutePreference();
+        // Master volume controls all sound; the old extra mute checkbox was redundant.
+        AudioListener.pause = false;
         FantasyAudioChannelSource.SetSettings(
             PlayerPrefs.GetFloat(Prefix + "Master", 1f),
             PlayerPrefs.GetFloat(Prefix + "Music", 0.8f),
@@ -110,25 +112,13 @@ public class FantasySettingsManager : MonoBehaviour
             fpsRect.sizeDelta = new Vector2(360f, 108f);
         }
 
-        if (muteToggle != null || fullscreenToggle == null || sfxSlider == null) return;
-        muteToggle = Instantiate(fullscreenToggle, sfxSlider.transform.parent);
-        muteToggle.name = "Mute All Audio";
-        muteToggle.onValueChanged = new Toggle.ToggleEvent();
-        var muteRect = (RectTransform)muteToggle.transform;
-        var sliderRect = (RectTransform)sfxSlider.transform;
-        muteRect.anchoredPosition = sliderRect.anchoredPosition + new Vector2(-112f, -100f);
-        muteRect.sizeDelta = new Vector2(54f, 54f);
-        TMP_Text label = sfxValue != null
-            ? Instantiate(sfxValue, muteRect)
-            : new GameObject("Mute Label", typeof(RectTransform), typeof(TextMeshProUGUI)).GetComponent<TMP_Text>();
-        label.rectTransform.SetParent(muteRect, false);
-        label.name = "Mute Label";
-        label.text = "Mute all";
-        label.raycastTarget = false;
-        label.alignment = TextAlignmentOptions.MidlineLeft;
-        label.rectTransform.anchorMin = label.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-        label.rectTransform.anchoredPosition = new Vector2(137f, 0f);
-        label.rectTransform.sizeDelta = new Vector2(192f, 54f);
+        // A second "Mute all" checkbox used to be cloned beside the sliders. The
+        // Master slider already controls every channel, so remove the duplicate.
+        if (muteToggle != null)
+        {
+            muteToggle.gameObject.SetActive(false);
+            muteToggle = null;
+        }
     }
 
     void PopulateOptions()
@@ -162,12 +152,12 @@ public class FantasySettingsManager : MonoBehaviour
 
     public void LoadSettings()
     {
+        MigrateLegacyMutePreference();
         loading = true;
         if (masterSlider) masterSlider.value = PlayerPrefs.GetFloat(Prefix + "Master", 1f);
         if (musicSlider) musicSlider.value = PlayerPrefs.GetFloat(Prefix + "Music", 0.8f);
         if (sfxSlider) sfxSlider.value = PlayerPrefs.GetFloat(Prefix + "SFX", 0.8f);
         if (fullscreenToggle) fullscreenToggle.isOn = PlayerPrefs.GetInt(Prefix + "Fullscreen", Screen.fullScreen ? 1 : 0) == 1;
-        if (muteToggle) muteToggle.SetIsOnWithoutNotify(PlayerPrefs.GetInt(Prefix + "Mute", 0) != 0);
         if (fpsDropdown)
         {
             int index = Array.IndexOf(FrameRates, PlayerPrefs.GetInt(Prefix + "Fps", 60));
@@ -189,6 +179,14 @@ public class FantasySettingsManager : MonoBehaviour
         ApplyGraphics();
     }
 
+    private static void MigrateLegacyMutePreference()
+    {
+        if (PlayerPrefs.GetInt(Prefix + "Mute", 0) == 0) return;
+        PlayerPrefs.SetFloat(Prefix + "Master", 0f);
+        PlayerPrefs.SetInt(Prefix + "Mute", 0);
+        PlayerPrefs.Save();
+    }
+
     void UpdateAudioLabels()
     {
         if (masterValue && masterSlider) masterValue.text = Mathf.RoundToInt(masterSlider.value * 100) + "%";
@@ -199,7 +197,7 @@ public class FantasySettingsManager : MonoBehaviour
     void ApplyAudio()
     {
         if (loading) return;
-        AudioListener.pause = muteToggle ? muteToggle.isOn : PlayerPrefs.GetInt(Prefix + "Mute", 0) != 0;
+        AudioListener.pause = false;
         float master = masterSlider ? masterSlider.value : 1f;
         float music = musicSlider ? musicSlider.value : 0.8f;
         float sfx = sfxSlider ? sfxSlider.value : 0.8f;
@@ -246,7 +244,6 @@ public class FantasySettingsManager : MonoBehaviour
         if (musicSlider) PlayerPrefs.SetFloat(Prefix + "Music", musicSlider.value);
         if (sfxSlider) PlayerPrefs.SetFloat(Prefix + "SFX", sfxSlider.value);
         if (fullscreenToggle) PlayerPrefs.SetInt(Prefix + "Fullscreen", fullscreenToggle.isOn ? 1 : 0);
-        if (muteToggle) PlayerPrefs.SetInt(Prefix + "Mute", muteToggle.isOn ? 1 : 0);
         if (fpsDropdown) PlayerPrefs.SetInt(Prefix + "Fps", FrameRates[Mathf.Clamp(fpsDropdown.value, 0, FrameRates.Length - 1)]);
         if (qualityDropdown) PlayerPrefs.SetInt(Prefix + "Quality", qualityDropdown.value);
         if (resolutionDropdown && resolutions.Count > 0)
@@ -268,7 +265,7 @@ public class FantasySettingsManager : MonoBehaviour
         FantasyAudioChannelSource.SetMusicEnabled(true);
         if (qualityDropdown && qualityDropdown.options.Count > 0) qualityDropdown.value = Mathf.Clamp(QualitySettings.names.Length - 1, 0, qualityDropdown.options.Count - 1);
         if (fullscreenToggle) fullscreenToggle.isOn = false;
-        if (muteToggle) muteToggle.SetIsOnWithoutNotify(false);
+        PlayerPrefs.SetInt(Prefix + "Mute", 0);
         if (fpsDropdown) fpsDropdown.SetValueWithoutNotify(1);
         if (resolutionDropdown && resolutions.Count > 0) resolutionDropdown.value = resolutions.Count - 1;
         loading = false;

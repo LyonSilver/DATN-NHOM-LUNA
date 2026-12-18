@@ -406,7 +406,10 @@
             // 1. PLAYER RUN TO ENEMY
             // =====================================
 
-            if (Vector3.Distance(player.position, targetPosition) > 0.01f)
+            // Earth Binding must keep its range so its authored enemy pull is visible.
+            // Other attacks still dash to their target before striking.
+            bool preserveDistanceForBinding = card.effectType == CardEffectType.EarthBinding;
+            if (!preserveDistanceForBinding && Vector3.Distance(player.position, targetPosition) > 0.01f)
             {
                 SetRunning(true);
 
@@ -429,6 +432,9 @@
             // =====================================
 
             cardEffectManager.ExecuteCardEffect(card);
+
+            if (card.effectType == CardEffectType.EarthBinding)
+                yield return cardEffectManager.PullBoundEnemy(player);
 
             // =====================================
             // 4. WAIT FOR ATTACK

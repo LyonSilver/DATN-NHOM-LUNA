@@ -26,7 +26,8 @@ public sealed class StatusBadgeIconCatalog : ScriptableObject
             case "Guard":
             case "Revive": return shield;
             case "Root":
-            case "Break": return sword;
+            case "Break":
+            case "Weak": return sword;
             default: return null;
         }
     }

@@ -160,6 +160,19 @@ public class OneCardTurnController : MonoBehaviour
                 "[TURN] Chuyen sang Enemy Turn!"
             );
         }
+        else if (battleStateMachine.IsPlayerTurn() &&
+                 !endButton.IsResolvingTurn)
+        {
+            // Time Stop resolves synchronously inside EndTurn: the enemy
+            // action is consumed and the next player turn starts immediately.
+            // Treat that as a completed turn cycle so the one-card action
+            // limit is reset instead of leaving the player locked out.
+            ResetActionLimit();
+        }
+        else if (battleStateMachine.IsBattleFinished())
+        {
+            endTurnCoroutine = null;
+        }
         else
         {
             Debug.LogWarning(

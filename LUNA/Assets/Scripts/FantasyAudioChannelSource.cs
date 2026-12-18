@@ -23,6 +23,10 @@ public sealed class FantasyAudioChannelSource : MonoBehaviour
         "LV1", "LV2", "LV3", "ICE1", "ICE2", "ICE3", "ChaosRift",
         "BattlePause", "BattlePauseSettings", "BattlePauseExit", "BattlePauseContinue"
     };
+    private static readonly HashSet<string> BattleMusicScenes = new()
+    {
+        "LV1", "LV2", "LV3", "ICE1", "ICE2", "ICE3", "ChaosRift"
+    };
 
     [SerializeField] private Channel channel = Channel.SFX;
     [SerializeField, Range(0f, 1f)] private float baseVolume = 1f;
@@ -38,10 +42,16 @@ public sealed class FantasyAudioChannelSource : MonoBehaviour
     private static void OnMusicSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         if (mode != LoadSceneMode.Single) return;
+        // Battle scenes own their region track on RoundManager. Do not briefly
+        // replace it with the general menu theme during the scene-loaded event.
+        if (BattleMusicScenes.Contains(scene.name)) return;
         if (MusicScenes.Contains(scene.name))
         {
             if (campaignTrack == null) campaignTrack = Resources.Load<AudioClip>("Audio/nen game");
-            PlayBackgroundMusic(campaignTrack);
+            AudioClip sceneTrack = scene.name == "SelectMap1(n)"
+                ? Resources.Load<AudioClip>("Audio/SceneMusic/WorldMapAmbient")
+                : null;
+            PlayBackgroundMusic(sceneTrack != null ? sceneTrack : campaignTrack);
         }
         else if (backgroundMusic != null && !backgroundPaused)
         {

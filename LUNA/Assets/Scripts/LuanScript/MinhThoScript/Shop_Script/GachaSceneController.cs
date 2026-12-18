@@ -16,6 +16,8 @@ public sealed class GachaSceneController : MonoBehaviour
     [SerializeField] private Sprite summonButton;
     [SerializeField] private Sprite summonPrimaryButton;
     [SerializeField] private Sprite summonGem;
+    [SerializeField] private AudioClip summonSfx;
+    [SerializeField] private AudioClip revealSfx;
     [SerializeField] private CardDatabase cardDatabase;
     [SerializeField, Min(1)] private int singlePullGem = 10;
     [SerializeField, Min(1)] private int tenPullGem = 90;
@@ -29,6 +31,7 @@ public sealed class GachaSceneController : MonoBehaviour
     private static readonly List<GachaReward> lastGachaRewards = new List<GachaReward>(10);
     private CardInventory cardInventory;
     private CurrencyManager currencyManager;
+    private AudioSource gachaAudio;
     private static string rewardProfile;
     private static int selectedIndex;
     private static int rewardPullCount;
@@ -61,6 +64,13 @@ public sealed class GachaSceneController : MonoBehaviour
 
     private void Start()
     {
+        gachaAudio = GetComponent<AudioSource>();
+        if (gachaAudio == null) gachaAudio = gameObject.AddComponent<AudioSource>();
+        gachaAudio.playOnAwake = false;
+        gachaAudio.loop = false;
+        gachaAudio.spatialBlend = 0f;
+        FantasyAudioChannelSource.Attach(gachaAudio, FantasyAudioChannelSource.Channel.SFX, 0.65f);
+
         currencyManager = CurrencyManager.Instance;
         cardInventory = CardInventory.Instance;
         string profile = LocalPlayerAccount.DataRoot + "/" + LocalPlayerAccount.ActiveId;
@@ -107,8 +117,8 @@ public sealed class GachaSceneController : MonoBehaviour
         RectTransform summonWindow = GachaRect(canvasObject.transform, "Summon Layout", Vector2.zero, SummonSize);
         GachaButton(GachaRect(summonWindow, "Close Event", new Vector2(-739, 445), new Vector2(242, 68)),
             summonButton, "BACK TO SHOP", CloseGacha);
-        GachaText(summonWindow, "Metal Summon", new Vector2(0, 448), new Vector2(720, 88), 72, Gold).fontStyle = FontStyles.Bold;
-        gachaFeedback = GachaText(summonWindow, "Choose a card to see its skill. Use Gems to summon.", new Vector2(0, 384),
+        GachaText(summonWindow, LunaLocalization.Translate("Metal Summon"), new Vector2(0, 448), new Vector2(720, 88), 72, Gold).fontStyle = FontStyles.Bold;
+        gachaFeedback = GachaText(summonWindow, LunaLocalization.Translate("Choose a card to see its skill. Use Gems to summon."), new Vector2(0, 384),
             new Vector2(840, 37), 28, Cream);
         RectTransform wallet = Plate(summonWindow, "Gem Wallet", new Vector2(744, 445), new Vector2(234, 61));
         GachaImage(GachaRect(wallet, "Gem Icon", new Vector2(-80, 0), new Vector2(36, 36)), summonGem, Color.white);
@@ -119,7 +129,7 @@ public sealed class GachaSceneController : MonoBehaviour
         Image atmosphere = GachaImage(GachaRect(gallery, "Summon Portal", new Vector2(0, -25), new Vector2(877, 550)),
             portal, new Color32(153, 123, 201, 92));
         atmosphere.preserveAspect = true;
-        gachaResult = GachaText(gallery, "Featured cards", new Vector2(-4, 275), new Vector2(1070, 52), 39, Gold);
+        gachaResult = GachaText(gallery, LunaLocalization.Translate("Featured cards"), new Vector2(-4, 275), new Vector2(1070, 52), 39, Gold);
         gachaResult.alignment = TextAlignmentOptions.MidlineLeft;
         rewardsGrid = GachaRect(gallery, "Reward Grid", new Vector2(0, -29), new Vector2(1110, 516));
 
@@ -137,11 +147,11 @@ public sealed class GachaSceneController : MonoBehaviour
 
         RectTransform footer = Plate(summonWindow, "Summon Controls", new Vector2(0, -406), new Vector2(1718, 176));
         RectTransform odds = GachaRect(footer, "Drop Rates", new Vector2(-378, 1), new Vector2(876, 123));
-        GachaText(odds, "Drop rates", new Vector2(0, 34), new Vector2(860, 37), 30, Gold).alignment =
+        GachaText(odds, LunaLocalization.Translate("Drop rates"), new Vector2(0, 34), new Vector2(860, 37), 30, Gold).alignment =
             TextAlignmentOptions.MidlineLeft;
         GachaText(odds, GetGachaOdds(), new Vector2(0, -8), new Vector2(860, 33), 24, Cream).alignment =
             TextAlignmentOptions.MidlineLeft;
-        GachaText(odds, $"Cards at their ownership limit convert to {GameEconomy.DuplicateCardCoins} Coin.", new Vector2(0, -41),
+        GachaText(odds, LunaLocalization.Translate($"Cards at their ownership limit convert to {GameEconomy.DuplicateCardCoins} Coin."), new Vector2(0, -41),
             new Vector2(860, 27), 20, new Color32(205, 184, 218, 255)).alignment = TextAlignmentOptions.MidlineLeft;
 
         singlePullButton = PullButton(footer, "Pull One", summonButton, 1, singlePullGem, new Vector2(267, 0), Cream);
@@ -170,7 +180,7 @@ public sealed class GachaSceneController : MonoBehaviour
     {
         RectTransform rect = GachaRect(parent, name, position, new Vector2(334, 97));
         Button button = GachaButton(rect, sprite, "", () => StartGachaPull(count));
-        TMP_Text action = GachaText(rect, $"Summon ×{count}", new Vector2(0, 15), new Vector2(271, 43), 34, color);
+        TMP_Text action = GachaText(rect, LunaLocalization.Translate($"Summon ×{count}"), new Vector2(0, 15), new Vector2(271, 43), 34, color);
         action.fontStyle = FontStyles.Bold;
         GachaText(rect, $"{price} Gems", new Vector2(0, -22), new Vector2(230, 29), 23, color);
         return button;
@@ -256,7 +266,10 @@ public sealed class GachaSceneController : MonoBehaviour
                 new Vector2(size.x - 20, 2)), null, surface.color);
             GachaText(tile, LunaLocalization.CardName(card), new Vector2(0, -size.y * 0.5f + footerHeight * 0.66f),
                 new Vector2(size.x - 20, compact ? 29 : 42), compact ? 22 : 27, Cream);
-            GachaText(tile, reward.Converted ? $"+{GameEconomy.DuplicateCardCoins} Coin" : metal ? "Metal · Lv. 4" : $"{card.element} · Lv. {card.level}",
+            string levelLabel = LunaLocalization.IsVietnamese ? "Cấp" : "Lv.";
+            string cardLevel = reward.Converted ? $"+{GameEconomy.DuplicateCardCoins} Coin"
+                : $"{LunaLocalization.Translate(card.element.ToString())} · {levelLabel} {(metal ? 4 : card.level)}";
+            GachaText(tile, cardLevel,
                 new Vector2(0, -size.y * 0.5f + footerHeight * 0.24f), new Vector2(size.x - 20, 24), 20,
                 reward.Converted ? Gold : surface.color);
             CanvasGroup group = tile.gameObject.AddComponent<CanvasGroup>();
@@ -293,8 +306,11 @@ public sealed class GachaSceneController : MonoBehaviour
         detailImage.sprite = card.cardSprite != null ? card.cardSprite : card.artwork;
         detailImage.enabled = detailImage.sprite != null;
         detailName.text = LunaLocalization.CardName(card);
-        detailLevel.text = $"{card.element}  •  {card.rarity}  •  Lv. {card.level}  •  {card.cost} Mana";
-        detailDescription.text = reward.Converted ? $"Ownership limit reached. Converted to {GameEconomy.DuplicateCardCoins} Coin."
+        string levelLabel = LunaLocalization.IsVietnamese ? "Cấp" : "Lv.";
+        string rarity = LunaLocalization.Translate(card.rarity.ToString());
+        string mana = LunaLocalization.IsVietnamese ? "Năng lượng" : "Mana";
+        detailLevel.text = $"{LunaLocalization.Translate(card.element.ToString())}  •  {rarity}  •  {levelLabel} {card.level}  •  {card.cost} {mana}";
+        detailDescription.text = reward.Converted ? LunaLocalization.Translate($"Ownership limit reached. Converted to {GameEconomy.DuplicateCardCoins} Coin.")
             : LunaLocalization.CardDescription(card);
     }
 
@@ -318,6 +334,8 @@ public sealed class GachaSceneController : MonoBehaviour
             }
             tile.alpha = 1f;
             tile.transform.localScale = fullSize;
+            PlayGachaSfx(revealSfx, 0.38f, Random.Range(0.96f, 1.04f));
+            yield return new WaitForSecondsRealtime(0.09f);
         }
         int featured = lastGachaRewards.FindIndex(reward => reward.Card.element == CardElement.Metal);
         selectedIndex = Mathf.Max(0, featured);
@@ -335,8 +353,9 @@ public sealed class GachaSceneController : MonoBehaviour
         selectedIndex = Mathf.Clamp(selectedIndex, 0, lastGachaRewards.Count - 1);
         ShowGachaDetail(lastGachaRewards[selectedIndex], rewardTiles[selectedIndex].GetComponent<Outline>());
         int coins = lastGachaRewards.FindAll(reward => reward.Converted).Count * GameEconomy.DuplicateCardCoins;
-        gachaResult.text = coins > 0 ? $"{lastGachaRewards.Count} rewards   ·   +{coins} Coin"
+        string result = coins > 0 ? $"{lastGachaRewards.Count} rewards   ·   +{coins} Coin"
             : lastGachaRewards.Count == 1 ? "1 card revealed" : $"{lastGachaRewards.Count} cards revealed";
+        gachaResult.text = LunaLocalization.Translate(result);
         pulling = false;
         singlePullButton.interactable = tenPullButton.interactable = true;
     }
@@ -398,16 +417,28 @@ public sealed class GachaSceneController : MonoBehaviour
         }
         return button;
     }
+
+    private void PlayGachaSfx(AudioClip clip, float volume = 0.65f, float pitch = 1f)
+    {
+        if (clip == null || gachaAudio == null || !gachaAudio.isActiveAndEnabled) return;
+        gachaAudio.pitch = pitch;
+        gachaAudio.PlayOneShot(clip, volume);
+        gachaAudio.pitch = 1f;
+    }
+
     private string GetGachaOdds()
     {
         float total = 0f;
         for (int level = 0; level < 4; level++) total += Mathf.Max(0f, standardLevelWeights[level]);
-        string odds = $"Metal summons  {summonPercent:0.##}%";
+        string odds = LunaLocalization.IsVietnamese
+            ? $"Triệu hồi Kim  {summonPercent:0.##}%"
+            : $"Metal summons  {summonPercent:0.##}%";
         for (int level = 0; level < 4; level++)
         {
             float percent = total > 0f ? (100f - summonPercent) * Mathf.Max(0f, standardLevelWeights[level]) / total
                 : (100f - summonPercent) / 4f;
-            odds += $"   •   Lv. {level + 1}  {percent:0.##}%";
+            string levelLabel = LunaLocalization.IsVietnamese ? "Cấp" : "Lv.";
+            odds += $"   •   {levelLabel} {level + 1}  {percent:0.##}%";
         }
         return odds;
     }
@@ -440,6 +471,7 @@ public sealed class GachaSceneController : MonoBehaviour
                 return;
             }
 
+        PlayGachaSfx(summonSfx);
         pulling = true;
         gachaFeedback.text = "Select any revealed card to inspect it.";
         gachaFeedback.color = Cream;
@@ -469,7 +501,7 @@ public sealed class GachaSceneController : MonoBehaviour
 
     private void ShowGachaError(string message)
     {
-        gachaFeedback.text = message;
+        gachaFeedback.text = LunaLocalization.Translate(message);
         gachaFeedback.color = new Color32(255, 178, 171, 255);
     }
 

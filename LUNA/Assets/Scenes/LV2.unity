@@ -3702,7 +3702,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0}
   m_AnchorMax: {x: 0.5, y: 0}
-  m_AnchoredPosition: {x: -68, y: -500}
+  m_AnchoredPosition: {x: -68, y: -420}
   m_SizeDelta: {x: 1300, y: 620}
   m_Pivot: {x: 0.5, y: 0}
 --- !u!114 &674468659
@@ -9066,9 +9066,12 @@ MonoBehaviour:
   playerCardCinematic: {fileID: 631719111}
   battleStats: {fileID: 826054986}
   testStage: {fileID: 11400000, guid: 896e21d74b742244e9561696d9f250f1, type: 2}
-  battleMusic: {fileID: 8300000, guid: 261608c3fa83dc849a038d3045378997, type: 3}
+  battleMusic: {fileID: 8300000, guid: fd4eab9befb74bef8770e687d4e72512, type: 3}
   pauseClick: {fileID: 8300000, guid: e8e3722663dd5bf428d3f200cc5fef74, type: 3}
-  battleHit: {fileID: 8300000, guid: 456e3133ac38faa4a8c95ea7c8c2b754, type: 3}
+  battleHit: {fileID: 8300000, guid: d175fff859394817a2fe947c6f668ff6, type: 3}
+  enemyAttackCue: {fileID: 8300000, guid: 456e3133ac38faa4a8c95ea7c8c2b754, type: 3}
+  criticalHitCue: {fileID: 8300000, guid: 43a75cbca5524d26b177b9f478765e10, type: 3}
+  shieldBlockCue: {fileID: 8300000, guid: 48c7b5b7ee504824b897d8486a2587ce, type: 3}
   spawnDelay: 2
   roundText: {fileID: 1514021087}
   battleHUD: {fileID: 1634544374}

@@ -18,6 +18,7 @@ public sealed class BattlePauseView : MonoBehaviour
     private static readonly Color Ink = new Color32(23, 16, 43, 255);
     private static readonly Color Cream = new Color32(250, 240, 218, 255);
     private static BattlePauseView host;
+    private static readonly Dictionary<string, AudioClip> gameplayCueCache = new();
     private RoundManager battle;
     private Button trigger;
     private Selectable first;
@@ -32,8 +33,12 @@ public sealed class BattlePauseView : MonoBehaviour
     private AudioSource interactionAudio;
     private AudioClip hitClip;
     private AudioClip clickClip;
+    private AudioClip enemyAttackClip;
+    private AudioClip criticalHitClip;
+    private AudioClip shieldBlockClip;
 
-    public static void Attach(RoundManager battle, AudioClip music, AudioClip click, AudioClip hit)
+    public static void Attach(RoundManager battle, AudioClip music, AudioClip click, AudioClip hit,
+        AudioClip enemyAttack, AudioClip criticalHit, AudioClip shieldBlock)
     {
         foreach (GameObject root in battle.gameObject.scene.GetRootGameObjects())
         foreach (Button button in root.GetComponentsInChildren<Button>(true))
@@ -45,6 +50,9 @@ public sealed class BattlePauseView : MonoBehaviour
             host.battleCamera = Camera.main;
             host.clickClip = click;
             host.hitClip = hit;
+            host.enemyAttackClip = enemyAttack;
+            host.criticalHitClip = criticalHit;
+            host.shieldBlockClip = shieldBlock;
             host.interactionAudio = host.CreateAudio(false, 0.65f);
             FantasyAudioChannelSource.PlayBackgroundMusic(music);
             button.onClick.AddListener(host.Open);
@@ -166,17 +174,46 @@ public sealed class BattlePauseView : MonoBehaviour
         if (clickClip != null) interactionAudio.PlayOneShot(clickClip);
     }
 
-    public static void Impact(float intensity)
+    public static void Impact(float intensity, bool critical = false)
     {
-        if (host != null && host.hitClip != null)
-            host.interactionAudio.PlayOneShot(host.hitClip, 0.75f);
+        if (host != null && host.interactionAudio != null)
+        {
+            AudioClip clip = critical && host.criticalHitClip != null
+                ? host.criticalHitClip
+                : host.hitClip;
+            if (clip != null)
+                host.interactionAudio.PlayOneShot(clip, critical ? 0.9f : 0.75f);
+        }
         PreviewShake(intensity);
+    }
+
+    public static void PlayEnemyAttackCue()
+    {
+        if (host != null && host.interactionAudio != null && host.enemyAttackClip != null)
+            host.interactionAudio.PlayOneShot(host.enemyAttackClip, 0.48f);
+    }
+
+    public static void PlayShieldBlockCue()
+    {
+        if (host != null && host.interactionAudio != null && host.shieldBlockClip != null)
+            host.interactionAudio.PlayOneShot(host.shieldBlockClip, 0.7f);
     }
 
     public static void PlayCardSound(AudioClip clip)
     {
         if (host == null || host.interactionAudio == null || clip == null) return;
         host.interactionAudio.PlayOneShot(clip, 0.55f);
+    }
+
+    public static void PlayGameplayCue(string resourcePath, float volume = 0.55f)
+    {
+        if (host == null || host.interactionAudio == null || string.IsNullOrEmpty(resourcePath)) return;
+        if (!gameplayCueCache.TryGetValue(resourcePath, out AudioClip clip))
+        {
+            clip = Resources.Load<AudioClip>(resourcePath);
+            gameplayCueCache[resourcePath] = clip;
+        }
+        if (clip != null) host.interactionAudio.PlayOneShot(clip, Mathf.Clamp01(volume));
     }
 
     private static void PreviewShake(float intensity)

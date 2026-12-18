@@ -34,9 +34,18 @@ internal static class CampaignPlayModeQA
     private static CardData attackCard;
     private static CardData shieldCard;
     private static CardData healCard;
+    private static CardData greaterHealCard;
+    private static CardData regenerationCard;
     private static bool sawShieldBreak;
     private static int woundedHp;
     private static bool sawHeal;
+    private static int greaterHealStartHp;
+    private static int clickExpectedGreaterHeal;
+    private static int expectedRegenerationHeal;
+    private static bool sawGreaterHealPopup;
+    private static bool sawGreaterHealVfx;
+    private static bool sawRegenerationPopup;
+    private static bool sawRegenerationVfx;
     private static int startingMana;
     private static int manaAfterPayment;
     private static bool sawCardVfx;
@@ -45,6 +54,45 @@ internal static class CampaignPlayModeQA
     private static bool sawMainCharacterDeathStart;
     private const int WardrobeBudget = 1200;
     private static int coinsAfterWardrobe;
+    private static int nalaShieldBefore;
+    private static int nalaHpBefore;
+    private static CardData nalaCard;
+    private static CardData timeStopClickCard;
+    private static int playerHpBeforeTimeStopClick;
+    private static CardData earthBindingClickCard;
+    private static int earthBindingClickHpBefore;
+    private static int earthBindingClickExpectedHp;
+    private static int earthBindingClickShieldBefore;
+    private static int earthBindingClickExpectedDurabilityAfter;
+    private static bool earthBindingClickExpectedRoot;
+    private static bool sawEarthBindingClickDamage;
+    private static bool sawEarthBindingClickRoot;
+    private static bool sawEarthBindingClickPull;
+    private static bool sawEarthBindingClickVfx;
+    private static float earthBindingClickDistanceBefore;
+    private static CardData purificationClickCard;
+    private static bool sawPurificationClickVfx;
+    private static CardData earthCurseClickCard;
+    private static int earthCurseClickExpectedHp;
+    private static bool sawEarthCurseClickVfx;
+    private static CardData immunityClickCard;
+    private static CardData immortalityClickCard;
+    private static CardData lisaClickCard;
+    private static CardData mephilesClickCard;
+    private static CardData rockThrowClickCard;
+    private static CardData burningMagicClickCard;
+    private static int rockThrowClickDurabilityBefore;
+    private static int burningMagicClickDurabilityBefore;
+    private static bool sawRockThrowClickVfx;
+    private static bool sawBurningMagicClickVfx;
+    private static CardData kurianaClickCard;
+    private static CardData nalaClickCard;
+    private static bool sawKurianaClickVfx;
+    private static bool sawNalaClickVfx;
+    private static int nalaClickShieldBefore;
+    private static int nalaClickHpBefore;
+    private static bool sawImmunityClickVfx;
+    private static bool checkedImmunityClickCycle;
 
     static CampaignPlayModeQA()
     {
@@ -129,6 +177,57 @@ internal static class CampaignPlayModeQA
     {
         try
         {
+            if (greaterHealCard != null)
+            {
+                sawGreaterHealPopup |= HasCombatPopup($"+{clickExpectedGreaterHeal - greaterHealStartHp}");
+                sawGreaterHealVfx |= greaterHealCard.vfxPrefab != null &&
+                    GameObject.Find(greaterHealCard.vfxPrefab.name + "_Runtime") != null;
+            }
+            if (regenerationCard != null)
+            {
+                sawRegenerationPopup |= HasCombatPopup($"+{expectedRegenerationHeal}") || HasCombatPopup("REGEN");
+                sawRegenerationVfx |= regenerationCard.vfxPrefab != null &&
+                    GameObject.Find(regenerationCard.vfxPrefab.name + "_Runtime") != null;
+            }
+            if (earthBindingClickCard != null && cards != null && cards.cardEffectManager != null)
+            {
+                EnemyHealth bindingEnemy = UnityEngine.Object.FindFirstObjectByType<EnemyHealth>();
+                if (bindingEnemy != null)
+                {
+                    sawEarthBindingClickDamage |= bindingEnemy.CurrentHP + cards.cardEffectManager.GetEnemyShield() <=
+                        earthBindingClickExpectedDurabilityAfter;
+                    sawEarthBindingClickRoot |= cards.cardEffectManager.IsEnemyRooted;
+                    PlayerAnimationController actor = UnityEngine.Object.FindFirstObjectByType<PlayerAnimationController>();
+                    if (actor != null)
+                    {
+                        float currentDistance = Mathf.Abs(bindingEnemy.transform.root.position.x - actor.transform.root.position.x);
+                        sawEarthBindingClickPull |= currentDistance + 0.05f < earthBindingClickDistanceBefore;
+                    }
+                }
+                sawEarthBindingClickVfx |= earthBindingClickCard.vfxPrefab != null &&
+                    GameObject.Find(earthBindingClickCard.vfxPrefab.name + "_Runtime") != null;
+            }
+            if (purificationClickCard != null)
+                sawPurificationClickVfx |= purificationClickCard.vfxPrefab != null &&
+                    GameObject.Find(purificationClickCard.vfxPrefab.name + "_Runtime") != null;
+            if (earthCurseClickCard != null)
+                sawEarthCurseClickVfx |= earthCurseClickCard.vfxPrefab != null &&
+                    GameObject.Find(earthCurseClickCard.vfxPrefab.name + "_Runtime") != null;
+            if (immunityClickCard != null)
+                sawImmunityClickVfx |= immunityClickCard.vfxPrefab != null &&
+                    GameObject.Find(immunityClickCard.vfxPrefab.name + "_Runtime") != null;
+            if (rockThrowClickCard != null)
+                sawRockThrowClickVfx |= rockThrowClickCard.vfxPrefab != null &&
+                    GameObject.Find(rockThrowClickCard.vfxPrefab.name + "_Runtime") != null;
+            if (burningMagicClickCard != null)
+                sawBurningMagicClickVfx |= burningMagicClickCard.vfxPrefab != null &&
+                    GameObject.Find(burningMagicClickCard.vfxPrefab.name + "_Runtime") != null;
+            if (kurianaClickCard != null)
+                sawKurianaClickVfx |= kurianaClickCard.vfxPrefab != null &&
+                    GameObject.Find(kurianaClickCard.vfxPrefab.name + "_Runtime") != null;
+            if (nalaClickCard != null)
+                sawNalaClickVfx |= nalaClickCard.vfxPrefab != null &&
+                    GameObject.Find(nalaClickCard.vfxPrefab.name + "_Runtime") != null;
             if (EditorApplication.timeSinceStartup >= deadline)
                 throw new InvalidOperationException("Timed out at step " + step);
 
@@ -138,6 +237,12 @@ internal static class CampaignPlayModeQA
                     battle = UnityEngine.Object.FindFirstObjectByType<RoundManager>();
                     if (battle == null || battle.CurrentRound != 1) return;
                     cards = UnityEngine.Object.FindFirstObjectByType<CardManager>();
+                    Require(LunaLocalization.Translate("BLOCK 12", true) == "CHẶN 12" &&
+                        LunaLocalization.Translate("CHẶN 12", false) == "BLOCK 12" &&
+                        LunaLocalization.Translate("+20 SHIELD", true) == "+20 KHIÊN" &&
+                        LunaLocalization.Translate("REVIVE +35 HP", true) == "HỒI SINH +35 HP" &&
+                        LunaLocalization.Translate("IMMORTAL", true) == "BẤT TỬ",
+                        "Combat popups translate numeric and status feedback in both locales");
                     attackCard = AssetDatabase.LoadAssetAtPath<CardData>(
                         "Assets/ScriptableObjects/Generated/CardData_fire_duo_slash.asset");
                     Require(cards != null && attackCard != null, "Battle card and manager are available");
@@ -289,6 +394,13 @@ internal static class CampaignPlayModeQA
                     var resumedStatuses = resumedEffects.GetComponent<PlayerStatusController>();
                     Require(!resumedStatuses.HasStun && !resumedStatuses.HasFreeze,
                         "Combined Freeze and Stun consume their durations and return control to the player");
+                    resumedStatuses.ApplyStun(1);
+                    Require(resumedStatuses.HasPendingStunCleanseGrace &&
+                        resumedStatuses.ConsumeStunCleanseGrace() && !resumedStatuses.HasPendingStunCleanseGrace,
+                        "A newly applied Stun grants one Cleanse window");
+                    Require(!resumedStatuses.ConsumeStunCleanseGrace() &&
+                        resumedStatuses.ConsumeSkippedTurn() && !resumedStatuses.HasStun,
+                        "An unused Cleanse cannot repeatedly prevent the following Stun skip");
                     Debug.Log("[LUNA Campaign QA] Passed Stun Cleanse card click and combined Freeze/Stun turn recovery.");
                     var statusEffectsAfterTurn = cards.cardEffectManager;
                     var statusesAfterTurn = statusEffectsAfterTurn.GetComponent<PlayerStatusController>();
@@ -323,7 +435,8 @@ internal static class CampaignPlayModeQA
                     statusEffectsAfterTurn.TakeAttackDamage(int.MaxValue, false);
                     Require(statusEffectsAfterTurn.GetPlayerHP() == 1 && !battle.BattleFinished &&
                         statusEffectsAfterTurn.GetComponentsInChildren<TextMeshPro>().Any(label =>
-                            label.gameObject.name == "Combat Popup" && label.text == "IMMORTAL"),
+                            label.gameObject.name == "Combat Popup" &&
+                            label.text == LunaLocalization.Translate("IMMORTAL")),
                         "Immortality holds the player at 1 HP and reports the save clearly");
                     statusesAfterTurn.FinishEnemyAction();
                     statusesAfterTurn.ApplyRevive(0.35f);
@@ -380,6 +493,18 @@ internal static class CampaignPlayModeQA
                     statusEffectsAfterTurn.ExecuteCardEffect(earthBinding);
                     Require(statusEffectsAfterTurn.GetEnemyHP() == enemyHpBeforeBinding - earthBinding.baseDamage,
                         "Earth Binding deals authored damage when its control effect resolves");
+                    Require(statusEffectsAfterTurn.IsEnemyRooted &&
+                        statusEffectsAfterTurn.EnemyRootTurns == earthBinding.statusDuration,
+                        "Earth Binding applies its authored Root duration after dealing damage to a melee enemy");
+                    statusEffectsAfterTurn.AdvanceEnemyControlDurations();
+                    Require(!statusEffectsAfterTurn.IsEnemyRooted && statusEffectsAfterTurn.EnemyRootTurns == 0,
+                        "Earth Binding Root expires after its configured enemy action");
+                    // Keep the later exact-damage assertion independent from Earth Binding's hit.
+                    // Otherwise a 35 HP campaign enemy can die before the 18 + 15 damage check.
+                    EnemyHealth breakTestEnemy = UnityEngine.Object.FindFirstObjectByType<EnemyHealth>();
+                    Require(breakTestEnemy != null && !breakTestEnemy.IsDead,
+                        "A live enemy is available for the Break damage check");
+                    breakTestEnemy.Heal(breakTestEnemy.MaxHP);
                     int enemyHpBeforeCurse = statusEffectsAfterTurn.GetEnemyHP();
                     statusEffectsAfterTurn.ApplyEnemyShield(20);
                     statusEffectsAfterTurn.ExecuteCardEffect(earthCurse);
@@ -399,12 +524,370 @@ internal static class CampaignPlayModeQA
                     statusEffectsAfterTurn.AdvanceEnemyControlDurations();
                     Require(statusEffectsAfterTurn.EnemyBreakTurns == 0,
                         "Break expires at the end of the enemy action");
-                    Debug.Log("[LUNA Campaign QA] Passed Earth Curse Break, shield shatter, +25% direct card damage, expiry and status badge creation.");
 
+                    CardData weakQaCard = ScriptableObject.CreateInstance<CardData>();
+                    weakQaCard.cardID = "qa_weak_status";
+                    weakQaCard.effectType = CardEffectType.ApplyStatus;
+                    weakQaCard.targetType = CardTargetType.SingleEnemy;
+                    weakQaCard.statusEffect = StatusEffectType.Weak;
+                    weakQaCard.statusDuration = 2;
+                    weakQaCard.effectChance = 100f;
+                    int unweakenedAttack = statusEffectsAfterTurn.CalculateEnemyAttackDamage(20);
+                    statusEffectsAfterTurn.ExecuteCardEffect(weakQaCard);
+                    int weakenedAttack = statusEffectsAfterTurn.CalculateEnemyAttackDamage(20);
+                    int expectedWeakAttack = Mathf.Max(1, Mathf.RoundToInt(
+                        20 * StageData.EnemyAttackMultiplier(battle.ActiveDifficulty) * 0.75f));
+                    Require(statusEffectsAfterTurn.EnemyWeakTurns == 2 &&
+                        weakenedAttack == expectedWeakAttack && weakenedAttack < unweakenedAttack,
+                        "Weak reduces enemy attack damage by 25% and uses its authored duration");
+                    enemyBar.SetStatusReadout("<color=#B7B8FF>Weak 2</color>");
+                    Require(badgeRow.GetComponentsInChildren<Image>(true)
+                        .Any(image => image.name == "Icon" && image.sprite != null),
+                        "Weak status HUD builds a visible status icon");
+                    statusEffectsAfterTurn.AdvanceEnemyControlDurations();
+                    Require(statusEffectsAfterTurn.EnemyWeakTurns == 1 &&
+                        statusEffectsAfterTurn.CalculateEnemyAttackDamage(20) == weakenedAttack,
+                        "Weak persists for the remaining enemy action");
+                    statusEffectsAfterTurn.AdvanceEnemyControlDurations();
+                    Require(statusEffectsAfterTurn.EnemyWeakTurns == 0 &&
+                        statusEffectsAfterTurn.CalculateEnemyAttackDamage(20) == unweakenedAttack,
+                        "Weak expires after its configured enemy actions");
+                    UnityEngine.Object.DestroyImmediate(weakQaCard);
+                    Debug.Log("[LUNA Campaign QA] Passed Earth Curse Break, Weak damage reduction and duration, shield shatter, +25% direct card damage, expiry and status badge creation.");
+
+                    timeStopClickCard = AssetDatabase.LoadAssetAtPath<CardData>(
+                        "Assets/ScriptableObjects/Generated/CardData_water_time_stop.asset");
+                    Require(timeStopClickCard != null, "Time Stop card is available for click-path QA");
+                    cards.deckManager.hand.Clear();
+                    cards.deckManager.hand.Add(timeStopClickCard);
+                    cards.handManager.RefreshHand();
+                    cards.turnManager.RecoverEnergy(cards.turnManager.MaxEnergy);
+                    playerHpBeforeTimeStopClick = statusEffectsAfterTurn.GetPlayerHP();
+                    Require(ClickSupportCard(timeStopClickCard), "Time Stop is clicked through the battle hand UI");
+                    step = 69;
+                    break;
+                case 67:
+                    var remainingEffects = UnityEngine.Object.FindFirstObjectByType<CardEffectManager>();
+                    var effectEnemy = UnityEngine.Object.FindFirstObjectByType<EnemyHealth>();
+                    Require(remainingEffects != null && effectEnemy != null && !effectEnemy.IsDead,
+                        "A live battle is available for official card effect regression");
+
+                    var rockThrow = AssetDatabase.LoadAssetAtPath<CardData>(
+                        "Assets/ScriptableObjects/Generated/CardData_earth_rock_throw.asset");
+                    var burningMagic = AssetDatabase.LoadAssetAtPath<CardData>(
+                        "Assets/ScriptableObjects/Generated/CardData_fire_burning_magic.asset");
+                    Require(rockThrow != null && burningMagic != null,
+                        "Rock Throw and Burning Magic card data are available");
+                    effectEnemy.Heal(effectEnemy.MaxHP);
+                    int hpBeforeRock = effectEnemy.CurrentHP;
+                    remainingEffects.ExecuteCardEffect(rockThrow);
+                    Require(effectEnemy.CurrentHP == hpBeforeRock - rockThrow.baseDamage,
+                        "Rock Throw deals its authored damage on impact");
+                    effectEnemy.Heal(effectEnemy.MaxHP);
+                    int hpBeforeBurn = effectEnemy.CurrentHP;
+                    remainingEffects.ExecuteCardEffect(burningMagic);
+                    Require(effectEnemy.CurrentHP == hpBeforeBurn - burningMagic.baseDamage &&
+                        remainingEffects.EnemyBurnTurns == burningMagic.statusDuration,
+                        "Burning Magic deals direct damage and applies its authored Burn duration");
+
+                    var greaterHeal = AssetDatabase.LoadAssetAtPath<CardData>(
+                        "Assets/ScriptableObjects/Generated/CardData_wood_greater_heal.asset");
+                    var regeneration = AssetDatabase.LoadAssetAtPath<CardData>(
+                        "Assets/ScriptableObjects/Generated/CardData_wood_regeneration.asset");
+                    var immortality = AssetDatabase.LoadAssetAtPath<CardData>(
+                        "Assets/ScriptableObjects/Generated/CardData_wood_immortality.asset");
+                    var lisa = AssetDatabase.LoadAssetAtPath<CardData>(
+                        "Assets/ScriptableObjects/Generated/CardData_metal_summon_lisa.asset");
+                    var kuriana = AssetDatabase.LoadAssetAtPath<CardData>(
+                        "Assets/ScriptableObjects/Generated/CardData_metal_summon_kuriana.asset");
+                    var nala = AssetDatabase.LoadAssetAtPath<CardData>(
+                        "Assets/ScriptableObjects/Generated/CardData_metal_summon_nala.asset");
+                    Require(greaterHeal != null && regeneration != null && immortality != null &&
+                        lisa != null && kuriana != null && nala != null,
+                        "Remaining official heal and Metal summon cards are available");
+
+                    var playerStatuses = remainingEffects.GetComponent<PlayerStatusController>();
+                    int hpToHeal = remainingEffects.GetPlayerHP();
+                    if (remainingEffects.GetPlayerShield() > 0)
+                        remainingEffects.TakeAttackDamage(remainingEffects.GetPlayerShield() + 10, false);
+                    else if (hpToHeal >= remainingEffects.GetMaxPlayerHP())
+                        remainingEffects.TakeAttackDamage(10, false);
+                    hpToHeal = remainingEffects.GetPlayerHP();
+                    int expectedGreaterHeal = Mathf.Min(remainingEffects.GetMaxPlayerHP(),
+                        hpToHeal + Mathf.CeilToInt(remainingEffects.GetMaxPlayerHP() * greaterHeal.healPercentage));
+                    remainingEffects.ExecuteCardEffect(greaterHeal);
+                    Require(remainingEffects.GetPlayerHP() == expectedGreaterHeal,
+                        "Greater Heal restores its authored 20% max HP");
+
+                    int hpBeforeRegeneration = remainingEffects.GetPlayerHP();
+                    remainingEffects.ExecuteCardEffect(regeneration);
+                    Require(playerStatuses.RegenerationTurns == regeneration.statusDuration,
+                        "Regeneration card applies its configured duration");
+                    playerStatuses.FinishEnemyAction();
+                    int expectedRegeneration = Mathf.Min(remainingEffects.GetMaxPlayerHP(), hpBeforeRegeneration +
+                        Mathf.CeilToInt(remainingEffects.GetMaxPlayerHP() * regeneration.healPercentage));
+                    Require(remainingEffects.GetPlayerHP() == expectedRegeneration &&
+                        playerStatuses.RegenerationTurns == regeneration.statusDuration - 1,
+                        "Regeneration card heals once and advances one turn");
+
+                    remainingEffects.ExecuteCardEffect(immortality);
+                    Require(playerStatuses.ImmortalityTurns == immortality.statusDuration,
+                        "Immortality card applies its authored fatal protection");
+                    playerStatuses.FinishEnemyAction();
+                    remainingEffects.ExecuteCardEffect(lisa);
+                    Require(playerStatuses.HasRevive, "Lisa arms her one-time revival");
+                    remainingEffects.TakeAttackDamage(int.MaxValue, false);
+                    Require(!remainingEffects.IsPlayerDefeated && !battle.BattleFinished && !playerStatuses.HasRevive &&
+                        remainingEffects.GetPlayerHP() == Mathf.CeilToInt(remainingEffects.GetMaxPlayerHP() * lisa.healPercentage),
+                        "Lisa revives the player at her configured HP before Defeat");
+
+                    remainingEffects.ExecuteCardEffect(kuriana);
+                    Require(remainingEffects.IsEnemySkillLocked,
+                        "Kuriana blocks enemy skills while preserving normal attacks");
+                    remainingEffects.AdvanceEnemyControlDurations();
+                    Require(remainingEffects.IsEnemySkillLocked,
+                        "Kuriana skill lock remains active for the configured duration");
+                    remainingEffects.AdvanceEnemyControlDurations();
+                    Require(!remainingEffects.IsEnemySkillLocked,
+                        "Kuriana skill lock expires after its configured enemy actions");
+
+                    effectEnemy.Heal(effectEnemy.MaxHP);
+                    remainingEffects.ApplyEnemyShield(50);
+                    nalaShieldBefore = remainingEffects.GetEnemyShield();
+                    nalaHpBefore = effectEnemy.CurrentHP;
+                    nalaCard = nala;
+                    remainingEffects.ExecuteCardEffect(nalaCard);
+                    step = 68;
+                    break;
+                case 68:
+                    var nalaEffects = UnityEngine.Object.FindFirstObjectByType<CardEffectManager>();
+                    var nalaEnemy = UnityEngine.Object.FindFirstObjectByType<EnemyHealth>();
+                    if (nalaEffects == null || nalaEffects.IsResolvingCardEffect) return;
+                    Require(nalaEnemy != null &&
+                        nalaEffects.GetEnemyShield() == nalaShieldBefore - nalaCard.baseDamage * nalaCard.EffectiveHitCount &&
+                        nalaEnemy.CurrentHP == nalaHpBefore,
+                        "Nala performs all three authored attacks before leaving the shielded target alive");
+                    Debug.Log("[LUNA Campaign QA] Passed Rock Throw, Burning Magic, Greater Heal, Regeneration, Immortality, Lisa, Kuriana and all three Nala hits through their official CardData effects.");
+
+                    earthBindingClickCard = AssetDatabase.LoadAssetAtPath<CardData>(
+                        "Assets/ScriptableObjects/Generated/CardData_earth_binding.asset");
+                    Require(earthBindingClickCard != null && earthBindingClickCard.baseDamage > 0,
+                        "Earth Binding click-path card and authored damage are available");
+                    EnemyHealth bindingTarget = UnityEngine.Object.FindFirstObjectByType<EnemyHealth>();
+                    PlayerAnimationController bindingActor = UnityEngine.Object.FindFirstObjectByType<PlayerAnimationController>();
+                    EnemyAttack bindingAttack = bindingTarget != null
+                        ? bindingTarget.GetComponentInParent<EnemyAttack>() ?? bindingTarget.GetComponentInChildren<EnemyAttack>(true)
+                        : null;
+                    Require(bindingTarget != null && bindingActor != null && bindingAttack != null,
+                        "Earth Binding has a real enemy attack and player target");
+                    bindingTarget.Heal(bindingTarget.MaxHP);
+                    ClearEnemyDamageOverTimeForIsolatedCardCheck(UnityEngine.Object.FindFirstObjectByType<CardEffectManager>());
+                    earthBindingClickHpBefore = bindingTarget.CurrentHP;
+                    earthBindingClickShieldBefore = nalaEffects.GetEnemyShield();
+                    int expectedBindingDamage = earthBindingClickCard.baseDamage;
+                    if (nalaEffects.EnemyBreakTurns > 0)
+                        expectedBindingDamage = Mathf.Max(1, Mathf.CeilToInt(expectedBindingDamage * 1.25f));
+                    earthBindingClickExpectedHp = Mathf.Max(0, earthBindingClickHpBefore - expectedBindingDamage);
+                    earthBindingClickExpectedDurabilityAfter = earthBindingClickHpBefore + earthBindingClickShieldBefore - expectedBindingDamage;
+                    earthBindingClickExpectedRoot = !bindingAttack.IsRanged;
+                    earthBindingClickDistanceBefore = Mathf.Abs(
+                        bindingTarget.transform.root.position.x - bindingActor.transform.root.position.x);
+                    sawEarthBindingClickDamage = false;
+                    sawEarthBindingClickRoot = false;
+                    sawEarthBindingClickPull = false;
+                    sawEarthBindingClickVfx = false;
+                    SetSupportCardInHand(earthBindingClickCard);
+                    Require(ClickSupportCard(earthBindingClickCard),
+                        "Earth Binding is clicked through the battle hand UI");
+                    step = 76;
+                    break;
+                case 76:
+                    if (cards.IsUsingCard || !cards.battleStateMachine.IsEnemyTurn()) return;
+                    EnemyHealth bindingResolved = UnityEngine.Object.FindFirstObjectByType<EnemyHealth>();
+                    Require(bindingResolved != null &&
+                        bindingResolved.CurrentHP + cards.cardEffectManager.GetEnemyShield() == earthBindingClickExpectedDurabilityAfter &&
+                        sawEarthBindingClickDamage,
+                        $"Earth Binding UI click deals its authored damage through HP and Shield (HP {earthBindingClickHpBefore}->{bindingResolved?.CurrentHP}, Shield {earthBindingClickShieldBefore}->{cards.cardEffectManager.GetEnemyShield()})");
+                    Require(!earthBindingClickExpectedRoot || (sawEarthBindingClickRoot && sawEarthBindingClickPull),
+                        "Earth Binding UI click pulls and roots its melee target");
+                    Require(sawEarthBindingClickVfx,
+                        "Earth Binding UI click plays its authored VFX");
+                    CheckSupportCostAndDiscard(earthBindingClickCard);
+                    Debug.Log("[LUNA Campaign QA] Passed Earth Binding through the real hand click: exact effective damage, Mana, discard, pull, Root and VFX.");
+                    step = 78;
+                    break;
+                case 78:
+                    if (battle != null && battle.BattleFinished)
+                    {
+                        step = 25;
+                        break;
+                    }
+                    if (!cards.battleStateMachine.IsPlayerTurn() || !CanClickCardThisTurn()) return;
+                    immunityClickCard = AssetDatabase.LoadAssetAtPath<CardData>(
+                        "Assets/ScriptableObjects/Generated/CardData_water_immunity.asset");
+                    PlayerStatusController immunityTarget = UnityEngine.Object.FindFirstObjectByType<PlayerStatusController>();
+                    CardEffectManager immunityEffects = UnityEngine.Object.FindFirstObjectByType<CardEffectManager>();
+                    Require(immunityClickCard != null && immunityTarget != null && immunityEffects != null,
+                        "Immunity card and live player status controller are available for a UI click");
+                    immunityEffects.HealPlayer(immunityEffects.GetMaxPlayerHP());
+                    immunityTarget.RemovePoison();
+                    immunityTarget.RemoveBurn();
+                    immunityTarget.RemoveStun();
+                    FieldInfo immunityTurnsField = typeof(PlayerStatusController).GetField(
+                        "immunityTurns", BindingFlags.Instance | BindingFlags.NonPublic);
+                    Require(immunityTurnsField != null, "Immunity click QA can isolate player Immunity");
+                    immunityTurnsField.SetValue(immunityTarget, 0);
+                    sawImmunityClickVfx = false;
+                    checkedImmunityClickCycle = false;
+                    SetSupportCardInHand(immunityClickCard);
+                    Require(ClickSupportCard(immunityClickCard), "Immunity is clicked through the battle hand UI");
+                    step = 79;
+                    break;
+                case 79:
+                    if (!checkedImmunityClickCycle && !cards.IsUsingCard &&
+                        cards.battleStateMachine.IsEnemyTurn())
+                    {
+                        // Verify discard before the following turn can reshuffle the small
+                        // isolated deck and draw the same CardData instance again.
+                        CheckSupportCostAndDiscard(immunityClickCard);
+                        checkedImmunityClickCycle = true;
+                    }
+                    // Confirm the enemy action has completed and the next player action is
+                    // available; merely observing EnemyTurn can race before duration ticks.
+                    if (cards.IsUsingCard || !cards.battleStateMachine.IsPlayerTurn() ||
+                        !CanClickCardThisTurn()) return;
+                    PlayerStatusController immunePlayer = UnityEngine.Object.FindFirstObjectByType<PlayerStatusController>();
+                    Require(immunePlayer != null && immunePlayer.ImmunityTurns == immunityClickCard.statusDuration - 1,
+                        "Immunity remains active for the authored duration after one enemy action");
+                    immunePlayer.ApplyPoison(3, 2);
+                    immunePlayer.ApplyStun(2);
+                    Require(!immunePlayer.HasPoison && !immunePlayer.HasStun,
+                        "The UI-applied Immunity blocks incoming Poison and Stun");
+                    Require(sawImmunityClickVfx, "Immunity UI click plays its authored VFX");
+                    Debug.Log("[LUNA Campaign QA] Passed Immunity through the real hand click: incoming debuffs blocked, duration, Mana, discard and VFX.");
+                    step = 80;
+                    break;
+                case 80:
+                    if (battle != null && battle.BattleFinished)
+                    {
+                        step = 25;
+                        break;
+                    }
+                    if (!cards.battleStateMachine.IsPlayerTurn() || !CanClickCardThisTurn()) return;
+                    purificationClickCard = AssetDatabase.LoadAssetAtPath<CardData>(
+                        "Assets/ScriptableObjects/Generated/CardData_water_purification.asset");
+                    var purificationStatus = UnityEngine.Object.FindFirstObjectByType<PlayerStatusController>();
+                    CardEffectManager purificationEffects = UnityEngine.Object.FindFirstObjectByType<CardEffectManager>();
+                    Require(purificationClickCard != null && purificationStatus != null && purificationEffects != null,
+                        "Purification card and player status controller are available for a UI click");
+                    purificationEffects.HealPlayer(purificationEffects.GetMaxPlayerHP());
+                    purificationStatus.RemovePoison();
+                    purificationStatus.RemoveBurn();
+                    FieldInfo immunityField = typeof(PlayerStatusController).GetField(
+                        "immunityTurns", BindingFlags.Instance | BindingFlags.NonPublic);
+                    Require(immunityField != null, "Purification click QA can isolate player Immunity");
+                    immunityField.SetValue(purificationStatus, 0);
+                    purificationStatus.ApplyPoison(3, 2);
+                    purificationStatus.ApplyBurn(4, 2);
+                    Require(purificationStatus.PoisonTurns > 0 && purificationStatus.BurnTurns > 0,
+                        "Purification click test begins with both harmful statuses active");
+                    sawPurificationClickVfx = false;
+                    SetSupportCardInHand(purificationClickCard);
+                    Require(ClickSupportCard(purificationClickCard),
+                        "Purification is clicked through the battle hand UI");
+                    step = 81;
+                    break;
+                case 81:
+                    if (battle != null && battle.BattleFinished)
+                    {
+                        step = 25;
+                        break;
+                    }
+                    if (cards.IsUsingCard || !cards.battleStateMachine.IsEnemyTurn()) return;
+                    var purifiedPlayer = UnityEngine.Object.FindFirstObjectByType<PlayerStatusController>();
+                    Require(purifiedPlayer != null && purifiedPlayer.PoisonTurns == 0 && purifiedPlayer.BurnTurns == 0,
+                        "Purification UI click removes Poison and Burn from the player");
+                    Require(sawPurificationClickVfx, "Purification UI click plays its authored VFX");
+                    CheckSupportCostAndDiscard(purificationClickCard);
+                    Debug.Log("[LUNA Campaign QA] Passed Purification through the real hand click: Poison/Burn removed, Mana paid, discard and VFX.");
+                    step = 82;
+                    break;
+                case 82:
+                    if (battle != null && battle.BattleFinished)
+                    {
+                        step = 25;
+                        break;
+                    }
+                    if (!cards.battleStateMachine.IsPlayerTurn() || !CanClickCardThisTurn()) return;
+                    earthCurseClickCard = AssetDatabase.LoadAssetAtPath<CardData>(
+                        "Assets/ScriptableObjects/Generated/CardData_earth_curse.asset");
+                    EnemyHealth curseTarget = UnityEngine.Object.FindFirstObjectByType<EnemyHealth>();
+                    CardEffectManager curseEffects = UnityEngine.Object.FindFirstObjectByType<CardEffectManager>();
+                    Require(earthCurseClickCard != null && curseTarget != null && curseEffects != null,
+                        "Earth Curse card and live target are available for a UI click");
+                    curseEffects.HealPlayer(curseEffects.GetMaxPlayerHP());
+                    curseTarget.Heal(curseTarget.MaxHP);
+                    ClearEnemyDamageOverTimeForIsolatedCardCheck(curseEffects);
+                    curseEffects.ApplyEnemyShield(20);
+                    int expectedCurseDamage = earthCurseClickCard.healthReduction;
+                    StageData curseStage = battle.ActiveStage;
+                    if (curseStage != null && curseStage.isBossStage && battle.CurrentRound == curseStage.RoundCount)
+                        expectedCurseDamage = Mathf.Min(expectedCurseDamage,
+                            Mathf.Max(1, Mathf.CeilToInt(curseTarget.MaxHP * 0.2f)));
+                    earthCurseClickExpectedHp = Mathf.Max(0, curseTarget.CurrentHP - expectedCurseDamage);
+                    sawEarthCurseClickVfx = false;
+                    SetSupportCardInHand(earthCurseClickCard);
+                    Require(ClickSupportCard(earthCurseClickCard),
+                        "Earth Curse is clicked through the battle hand UI");
+                    step = 83;
+                    break;
+                case 83:
+                    if (battle != null && battle.BattleFinished)
+                    {
+                        step = 25;
+                        break;
+                    }
+                    if (cards.IsUsingCard || !cards.battleStateMachine.IsEnemyTurn()) return;
+                    EnemyHealth cursedTarget = UnityEngine.Object.FindFirstObjectByType<EnemyHealth>();
+                    CardEffectManager curseResult = UnityEngine.Object.FindFirstObjectByType<CardEffectManager>();
+                    Require(cursedTarget != null && cursedTarget.CurrentHP == earthCurseClickExpectedHp &&
+                        curseResult != null && curseResult.GetEnemyShield() == 0 && curseResult.EnemyBreakTurns > 0,
+                        "Earth Curse UI click reduces enemy HP, breaks Shield and applies Break");
+                    Require(sawEarthCurseClickVfx, "Earth Curse UI click plays its authored VFX");
+                    CheckSupportCostAndDiscard(earthCurseClickCard);
+                    Debug.Log("[LUNA Campaign QA] Passed Earth Curse through the real hand click: direct HP reduction, shield shatter, Break, Mana, discard and VFX.");
+                    step = 77;
+                    break;
+                case 77:
+                    if (battle != null && battle.BattleFinished)
+                    {
+                        step = 25;
+                        break;
+                    }
+                    if (!cards.battleStateMachine.IsPlayerTurn()) return;
                     sawMainCharacterDeathStart = false;
-                    statusEffectsAfterTurn.TakeAttackDamage(int.MaxValue, false);
+                    cards.cardEffectManager.TakeAttackDamage(int.MaxValue, false);
                     Require(!battle.BattleFinished, "Lethal damage waits for the death animation");
                     step = 25;
+                    break;
+                case 69:
+                    var stoppedActionEnd = UnityEngine.Object.FindFirstObjectByType<EndButton>();
+                    var stoppedActionLimit = UnityEngine.Object.FindFirstObjectByType<OneCardTurnController>();
+                    if (cards == null || cards.IsUsingCard || stoppedActionEnd == null ||
+                        stoppedActionEnd.IsResolvingTurn || stoppedActionLimit == null ||
+                        stoppedActionLimit.ActionUsedThisTurn || !cards.battleStateMachine.IsPlayerTurn()) return;
+                    Require(cards.cardEffectManager.GetPlayerHP() == playerHpBeforeTimeStopClick,
+                        "Time Stop click cancels the enemy's actual attack instead of damaging the player");
+                    Require(cards.deckManager.discardPile.Contains(timeStopClickCard) ||
+                        cards.deckManager.drawPile.Contains(timeStopClickCard) ||
+                        cards.deckManager.hand.Contains(timeStopClickCard) ||
+                        cards.deckManager.exhaustedCards.Contains(timeStopClickCard),
+                        "Time Stop remains in a valid deck cycle after its skipped enemy action");
+                    Require(manaAfterPayment == startingMana - timeStopClickCard.cost,
+                        "Time Stop charges its Mana cost exactly once");
+                    CheckManaHud();
+                    Debug.Log("[LUNA Campaign QA] Passed Time Stop real card click, one skipped enemy action, fresh player action, Mana charge and deck-cycle retention.");
+                    step = 67;
                     break;
                 case 25:
                     sawMainCharacterDeathStart |=
@@ -524,6 +1007,9 @@ internal static class CampaignPlayModeQA
                     summonSave.gem = 100;
                     _SaveSystem.Save();
                     Require(ClickWardrobeButton("Pull One"), "Gacha x1 accepts a funded wallet");
+                    bool summonCuePlaying = UnityEngine.Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None).Any(source => source != null &&
+                        source.gameObject.scene.name == "Gacha" && source.isPlaying);
+                    Require(summonCuePlaying, "Gacha pull plays an SFX cue in the Gacha scene");
                     _SaveData single = _SaveSystem.ReloadFromDisk();
                     int singleQuantity = single.cardInventory.Sum(stack => stack.quantity);
                     bool singleDelivered = singleQuantity == quantity + 1 && single.coin == coinsBeforePull;
@@ -663,7 +1149,8 @@ internal static class CampaignPlayModeQA
                     break;
                 case 34:
                     if (SceneManager.GetActiveScene().name != "LV1") return;
-                    if (!CheckEncounterDifficulty(Difficulty.Easy, 40, 8)) return;
+                    // LV1 Slime's authored base HP is 35: Easy = round(35 * 0.8) = 28.
+                    if (!CheckEncounterDifficulty(Difficulty.Easy, 28, 8)) return;
                     battle = UnityEngine.Object.FindFirstObjectByType<RoundManager>();
                     var difficultyFixture = _SaveSystem.Load().Get("stage_01");
                     bool wasUnlocked = difficultyFixture.CanPlay(Difficulty.Hard);
@@ -679,7 +1166,8 @@ internal static class CampaignPlayModeQA
                 case 35:
                     if (SceneManager.GetActiveScene().name != "LV1") return;
                     if (UnityEngine.Object.FindFirstObjectByType<RoundManager>() == battle) return;
-                    if (!CheckEncounterDifficulty(Difficulty.Hard, 62, 12)) return;
+                    // Hard = round(35 * 1.25) = 44.
+                    if (!CheckEncounterDifficulty(Difficulty.Hard, 44, 12)) return;
                     Debug.Log("[LUNA Campaign QA] Passed Easy and Hard enemy HP, attack damage and map preview.");
                     PrepareQuestChecks();
                     SceneManager.LoadScene("ChaosCardLobbyScene");
@@ -885,8 +1373,10 @@ internal static class CampaignPlayModeQA
                     sawCardVfx |= GameObject.Find(attackCard.vfxPrefab.name + "_Runtime") != null;
                     if (!cards.battleStateMachine.IsEnemyTurn()) return;
                     EnemyHealth enemy = UnityEngine.Object.FindFirstObjectByType<EnemySpawner>().GetCurrentEnemyHealth();
-                    Require(enemy.CurrentHP < enemy.MaxHP && cards.deckManager.discardPile.Contains(attackCard),
-                        "Attack damages the enemy and goes to the discard pile");
+                    Require(enemy.CurrentHP == Mathf.Max(0,
+                            enemy.MaxHP - attackCard.baseDamage * attackCard.EffectiveHitCount) &&
+                        attackCard.EffectiveHitCount == 2 && cards.deckManager.discardPile.Contains(attackCard),
+                        "Duo Slash resolves both authored hits for exact damage and goes to the discard pile");
                     Require(manaAfterPayment == startingMana - attackCard.cost, "The card charges its mana cost once");
                     CheckManaHud();
                     Require(sawCardVfx, "The card spawns its authored effect during the action");
@@ -939,9 +1429,10 @@ internal static class CampaignPlayModeQA
                     int maxHp = cards.cardEffectManager.GetMaxPlayerHP();
                     int healedHp = Mathf.Min(maxHp, woundedHp + Mathf.Max(healCard.healValue,
                         Mathf.CeilToInt(maxHp * healCard.healPercentage)));
-                    sawHeal |= healedHp > woundedHp && cards.cardEffectManager.GetPlayerHP() == healedHp &&
+                    bool healVfxActive = healedHp > woundedHp && cards.cardEffectManager.GetPlayerHP() == healedHp &&
                         HasCombatPopup($"+{healedHp - woundedHp}") &&
                         GameObject.Find(healCard.vfxPrefab.name + "_Runtime") != null;
+                    sawHeal |= healVfxActive;
                     if (!cards.battleStateMachine.IsEnemyTurn()) return;
                     CheckSupportCostAndDiscard(healCard);
                     Require(sawHeal, "Minor Heal restores lost HP and plays its aura");
@@ -950,11 +1441,273 @@ internal static class CampaignPlayModeQA
                     break;
                 case 42:
                     if (!cards.battleStateMachine.IsPlayerTurn()) return;
+                    if (!CanClickCardThisTurn()) return;
                     var fullHealth = cards.cardEffectManager;
                     fullHealth.HealPlayer(fullHealth.GetMaxPlayerHP());
                     fullHealth.ApplyHeal(healCard);
                     Require(fullHealth.GetPlayerHP() == fullHealth.GetMaxPlayerHP() && HasCombatPopup("HP FULL"),
                         "Healing at maximum HP reports that health is full");
+                    greaterHealCard = AssetDatabase.LoadAssetAtPath<CardData>(
+                        "Assets/ScriptableObjects/Generated/CardData_wood_greater_heal.asset");
+                    regenerationCard = AssetDatabase.LoadAssetAtPath<CardData>(
+                        "Assets/ScriptableObjects/Generated/CardData_wood_regeneration.asset");
+                    Require(greaterHealCard != null && regenerationCard != null,
+                        "Greater Heal and Regeneration data are available");
+                    fullHealth.ExecuteCardEffect(AssetDatabase.LoadAssetAtPath<CardData>(
+                        "Assets/ScriptableObjects/Generated/CardData_water_time_stop.asset"));
+                    fullHealth.TakeAttackDamage(25, false);
+                    greaterHealStartHp = fullHealth.GetPlayerHP();
+                    clickExpectedGreaterHeal = Mathf.Min(fullHealth.GetMaxPlayerHP(), greaterHealStartHp +
+                        Mathf.CeilToInt(fullHealth.GetMaxPlayerHP() * greaterHealCard.healPercentage));
+                    SetSupportCardInHand(greaterHealCard);
+                    Require(ClickSupportCard(greaterHealCard), "Greater Heal is clicked through the battle hand UI");
+                    step = 70;
+                    break;
+                case 70:
+                    if (cards.IsUsingCard || !cards.battleStateMachine.IsPlayerTurn()) return;
+                    int greaterHealAmount = clickExpectedGreaterHeal - greaterHealStartHp;
+                    Require(cards.cardEffectManager.GetPlayerHP() == clickExpectedGreaterHeal && greaterHealAmount > 0 &&
+                        sawGreaterHealPopup && sawGreaterHealVfx,
+                        "Greater Heal restores its authored 20% Max HP and displays healing VFX");
+                    CheckSupportCostAndDiscard(greaterHealCard);
+                    step = 71;
+                    break;
+                case 71:
+                    if (!cards.battleStateMachine.IsPlayerTurn()) return;
+                    if (!CanClickCardThisTurn()) return;
+                    var regenerationEffects = cards.cardEffectManager;
+                    regenerationEffects.TakeAttackDamage(20, false);
+                    expectedRegenerationHeal = Mathf.CeilToInt(regenerationEffects.GetMaxPlayerHP() *
+                        regenerationCard.healPercentage);
+                    SetSupportCardInHand(regenerationCard);
+                    Require(ClickSupportCard(regenerationCard), "Regeneration is clicked through the battle hand UI");
+                    step = 72;
+                    break;
+                case 72:
+                    if (cards.IsUsingCard || !cards.battleStateMachine.IsEnemyTurn()) return;
+                    var regenerationAfterClick = cards.cardEffectManager.GetComponent<PlayerStatusController>();
+                    Require(regenerationAfterClick.RegenerationTurns == regenerationCard.statusDuration,
+                        "Regeneration click applies its full authored duration before the enemy action");
+                    Require(sawRegenerationVfx,
+                        "Regeneration displays its authored VFX during its click path");
+                    CheckSupportCostAndDiscard(regenerationCard);
+                    step = 73;
+                    break;
+                case 73:
+                    if (!cards.battleStateMachine.IsPlayerTurn()) return;
+                    if (!CanClickCardThisTurn()) return;
+                    var regenerationResolved = cards.cardEffectManager.GetComponent<PlayerStatusController>();
+                    Require(regenerationResolved.RegenerationTurns == regenerationCard.statusDuration - 1 &&
+                        sawRegenerationPopup,
+                        "Regeneration heals once after the enemy action and consumes one duration");
+                    Debug.Log("[LUNA Campaign QA] Passed Greater Heal and Regeneration through real card clicks, Mana, discard, VFX, healing and duration.");
+                    immortalityClickCard = AssetDatabase.LoadAssetAtPath<CardData>(
+                        "Assets/ScriptableObjects/Generated/CardData_wood_immortality.asset");
+                    Require(immortalityClickCard != null, "Immortality card data is available");
+                    SetSupportCardInHand(immortalityClickCard);
+                    Require(ClickSupportCard(immortalityClickCard), "Immortality is clicked through the battle hand UI");
+                    step = 84;
+                    break;
+                case 84:
+                    if (cards.IsUsingCard || !cards.battleStateMachine.IsEnemyTurn()) return;
+                    var immortalityStatus = cards.cardEffectManager.GetComponent<PlayerStatusController>();
+                    Require(immortalityStatus.ImmortalityTurns == immortalityClickCard.statusDuration,
+                        "Immortality click applies the authored duration before the enemy action");
+                    Require(GameObject.Find(immortalityClickCard.vfxPrefab.name + "_Runtime") != null,
+                        "Immortality click displays its configured VFX");
+                    CheckSupportCostAndDiscard(immortalityClickCard);
+                    cards.cardEffectManager.TakeAttackDamage(cards.cardEffectManager.GetMaxPlayerHP() * 2, false);
+                    Require(cards.cardEffectManager.GetPlayerHP() == 1 && !battle.BattleFinished &&
+                        !cards.cardEffectManager.IsPlayerDefeated && HasCombatPopup("IMMORTAL"),
+                        "Immortality prevents a lethal incoming hit and leaves the player at 1 HP");
+                    step = 85;
+                    break;
+                case 85:
+                    if (!cards.battleStateMachine.IsPlayerTurn()) return;
+                    if (!CanClickCardThisTurn()) return;
+                    Debug.Log("[LUNA Campaign QA] Passed Immortality through real card click, Mana, discard, VFX and lethal-hit prevention.");
+                    lisaClickCard = AssetDatabase.LoadAssetAtPath<CardData>(
+                        "Assets/ScriptableObjects/Generated/CardData_metal_summon_lisa.asset");
+                    Require(lisaClickCard != null, "Summon Lisa card data is available");
+                    SetSupportCardInHand(lisaClickCard);
+                    Require(ClickSupportCard(lisaClickCard), "Summon Lisa is clicked through the battle hand UI");
+                    step = 86;
+                    break;
+                case 86:
+                    if (cards.IsUsingCard || !cards.battleStateMachine.IsEnemyTurn()) return;
+                    var lisaStatus = cards.cardEffectManager.GetComponent<PlayerStatusController>();
+                    Require(lisaStatus.HasRevive, "Summon Lisa click arms its one-time revive");
+                    Require(GameObject.Find(lisaClickCard.vfxPrefab.name + "_Runtime") != null,
+                        "Summon Lisa click displays its configured VFX");
+                    Require(manaAfterPayment == startingMana - lisaClickCard.cost,
+                        "Summon Lisa charges its Mana cost once");
+                    Require(cards.deckManager.exhaustedCards.Contains(lisaClickCard),
+                        "One-time Summon Lisa moves to Exhausted instead of returning to discard");
+                    int expectedRevivedHp = Mathf.Max(1,
+                        Mathf.CeilToInt(cards.cardEffectManager.GetMaxPlayerHP() * lisaClickCard.healPercentage));
+                    cards.cardEffectManager.TakeAttackDamage(cards.cardEffectManager.GetMaxPlayerHP() * 2, false);
+                    Require(cards.cardEffectManager.GetPlayerHP() == expectedRevivedHp && !lisaStatus.HasRevive &&
+                        !battle.BattleFinished && !cards.cardEffectManager.IsPlayerDefeated &&
+                        HasCombatPopup($"REVIVE +{expectedRevivedHp} HP"),
+                        "Summon Lisa consumes its revive and returns the player at 35% Max HP");
+                    step = 87;
+                    break;
+                case 87:
+                    if (!cards.battleStateMachine.IsPlayerTurn()) return;
+                    if (!CanClickCardThisTurn()) return;
+                    Debug.Log("[LUNA Campaign QA] Passed Summon Lisa through real card click, Mana, VFX and one-time revive.");
+                    mephilesClickCard = AssetDatabase.LoadAssetAtPath<CardData>(
+                        "Assets/ScriptableObjects/Generated/CardData_metal_summon_mephiles.asset");
+                    Require(mephilesClickCard != null, "Summon Mephiles card data is available");
+                    SetSupportCardInHand(mephilesClickCard);
+                    Require(ClickSupportCard(mephilesClickCard), "Summon Mephiles is clicked through the battle hand UI");
+                    step = 88;
+                    break;
+                case 88:
+                    if (cards.IsUsingCard || !cards.battleStateMachine.IsEnemyTurn()) return;
+                    var mephilesStatus = cards.cardEffectManager.GetComponent<PlayerStatusController>();
+                    Require(mephilesStatus.PhysicalBlocks == 1,
+                        "Summon Mephiles click arms one physical block");
+                    Require(GameObject.Find(mephilesClickCard.vfxPrefab.name + "_Runtime") != null,
+                        "Summon Mephiles click displays its configured VFX");
+                    Require(manaAfterPayment == startingMana - mephilesClickCard.cost,
+                        "Summon Mephiles charges its Mana cost once");
+                    Require(cards.deckManager.exhaustedCards.Contains(mephilesClickCard),
+                        "One-time Summon Mephiles moves to Exhausted");
+                    int hpBeforeMephilesBlock = cards.cardEffectManager.GetPlayerHP();
+                    cards.cardEffectManager.TakeAttackDamage(cards.cardEffectManager.GetMaxPlayerHP() * 2, true);
+                    Require(cards.cardEffectManager.GetPlayerHP() == hpBeforeMephilesBlock &&
+                        mephilesStatus.PhysicalBlocks == 0 && HasCombatPopup("GUARDED"),
+                        "Summon Mephiles blocks one physical attack without HP loss");
+                    step = 89;
+                    break;
+                case 89:
+                    if (!cards.battleStateMachine.IsPlayerTurn() || !CanClickCardThisTurn()) return;
+                    Debug.Log("[LUNA Campaign QA] Passed Summon Mephiles through real card click, Mana, Exhausted disposition, VFX and one physical block.");
+                    rockThrowClickCard = AssetDatabase.LoadAssetAtPath<CardData>(
+                        "Assets/ScriptableObjects/Generated/CardData_earth_rock_throw.asset");
+                    EnemyHealth rockTarget = UnityEngine.Object.FindFirstObjectByType<EnemyHealth>();
+                    Require(rockThrowClickCard != null && rockTarget != null && !rockTarget.IsDead,
+                        "Rock Throw card and living click-path target are available");
+                    cards.cardEffectManager.HealPlayer(cards.cardEffectManager.GetMaxPlayerHP());
+                    cards.cardEffectManager.GetComponent<PlayerStatusController>().ApplyImmortality(100);
+                    rockTarget.Heal(rockTarget.MaxHP);
+                    rockThrowClickDurabilityBefore = rockTarget.CurrentHP + cards.cardEffectManager.GetEnemyShield();
+                    sawRockThrowClickVfx = false;
+                    SetSupportCardInHand(rockThrowClickCard);
+                    Require(ClickSupportCard(rockThrowClickCard), "Rock Throw is clicked through the battle hand UI");
+                    step = 90;
+                    break;
+                case 90:
+                    if (cards.IsUsingCard || !cards.battleStateMachine.IsEnemyTurn()) return;
+                    EnemyHealth rockClickTarget = UnityEngine.Object.FindFirstObjectByType<EnemyHealth>();
+                    int rockDurabilityAfter = rockClickTarget.CurrentHP + cards.cardEffectManager.GetEnemyShield();
+                    Require(rockClickTarget != null && rockDurabilityAfter <=
+                        rockThrowClickDurabilityBefore - rockThrowClickCard.baseDamage && sawRockThrowClickVfx,
+                        "Rock Throw click deals its authored damage and shows the configured VFX");
+                    CheckSupportCostAndDiscard(rockThrowClickCard);
+                    step = 91;
+                    break;
+                case 91:
+                    if (!cards.battleStateMachine.IsPlayerTurn() || !CanClickCardThisTurn()) return;
+                    burningMagicClickCard = AssetDatabase.LoadAssetAtPath<CardData>(
+                        "Assets/ScriptableObjects/Generated/CardData_fire_burning_magic.asset");
+                    EnemyHealth burnTarget = UnityEngine.Object.FindFirstObjectByType<EnemyHealth>();
+                    Require(burningMagicClickCard != null && burnTarget != null && !burnTarget.IsDead,
+                        "Burning Magic card and living click-path target are available");
+                    cards.cardEffectManager.HealPlayer(cards.cardEffectManager.GetMaxPlayerHP());
+                    cards.cardEffectManager.GetComponent<PlayerStatusController>().ApplyImmortality(100);
+                    burnTarget.Heal(burnTarget.MaxHP);
+                    ClearEnemyDamageOverTimeForIsolatedCardCheck(cards.cardEffectManager);
+                    burningMagicClickDurabilityBefore = burnTarget.CurrentHP + cards.cardEffectManager.GetEnemyShield();
+                    sawBurningMagicClickVfx = false;
+                    SetSupportCardInHand(burningMagicClickCard);
+                    Require(ClickSupportCard(burningMagicClickCard),
+                        "Burning Magic is clicked through the battle hand UI");
+                    step = 92;
+                    break;
+                case 92:
+                    if (cards.IsUsingCard || !cards.battleStateMachine.IsEnemyTurn()) return;
+                    EnemyHealth burnedClickTarget = UnityEngine.Object.FindFirstObjectByType<EnemyHealth>();
+                    int burnedDurabilityAfter = burnedClickTarget.CurrentHP + cards.cardEffectManager.GetEnemyShield();
+                    Require(burnedClickTarget != null && burnedDurabilityAfter <=
+                        burningMagicClickDurabilityBefore - burningMagicClickCard.baseDamage &&
+                        cards.cardEffectManager.EnemyBurnTurns >= burningMagicClickCard.statusDuration - 1 &&
+                        sawBurningMagicClickVfx,
+                        "Burning Magic click deals direct damage, applies Burn and displays its VFX");
+                    CheckSupportCostAndDiscard(burningMagicClickCard);
+                    step = 93;
+                    break;
+                case 93:
+                    if (!cards.battleStateMachine.IsPlayerTurn() || !CanClickCardThisTurn()) return;
+                    Debug.Log("[LUNA Campaign QA] Passed Rock Throw and Burning Magic through real hand clicks: damage, Mana, discard, VFX and Burn duration.");
+                    kurianaClickCard = AssetDatabase.LoadAssetAtPath<CardData>(
+                        "Assets/ScriptableObjects/Generated/CardData_metal_summon_kuriana.asset");
+                    EnemyHealth kurianaTarget = UnityEngine.Object.FindFirstObjectByType<EnemyHealth>();
+                    Require(kurianaClickCard != null && kurianaTarget != null && !kurianaTarget.IsDead,
+                        "Summon Kuriana and living click-path target are available");
+                    cards.cardEffectManager.HealPlayer(cards.cardEffectManager.GetMaxPlayerHP());
+                    cards.cardEffectManager.GetComponent<PlayerStatusController>().ApplyImmortality(100);
+                    kurianaTarget.Heal(kurianaTarget.MaxHP);
+                    ClearEnemyDamageOverTimeForIsolatedCardCheck(cards.cardEffectManager);
+                    sawKurianaClickVfx = false;
+                    SetSupportCardInHand(kurianaClickCard);
+                    Require(ClickSupportCard(kurianaClickCard),
+                        "Summon Kuriana is clicked through the battle hand UI");
+                    step = 94;
+                    break;
+                case 94:
+                    if (cards.IsUsingCard || !cards.battleStateMachine.IsEnemyTurn()) return;
+                    Require(cards.cardEffectManager.IsEnemySkillLocked && sawKurianaClickVfx &&
+                        manaAfterPayment == startingMana - kurianaClickCard.cost &&
+                        cards.deckManager.exhaustedCards.Contains(kurianaClickCard),
+                        "Summon Kuriana click locks enemy skills, charges Mana, exhausts the one-time card and shows VFX");
+                    step = 95;
+                    break;
+                case 95:
+                    if (!cards.battleStateMachine.IsPlayerTurn() || !CanClickCardThisTurn()) return;
+                    Require(cards.cardEffectManager.IsEnemySkillLocked,
+                        "Summon Kuriana skill lock survives the first enemy action");
+                    nalaClickCard = AssetDatabase.LoadAssetAtPath<CardData>(
+                        "Assets/ScriptableObjects/Generated/CardData_metal_summon_nala.asset");
+                    EnemyHealth nalaClickTarget = UnityEngine.Object.FindFirstObjectByType<EnemyHealth>();
+                    Require(nalaClickCard != null && nalaClickTarget != null && !nalaClickTarget.IsDead,
+                        "Summon Nala and living click-path target are available");
+                    cards.cardEffectManager.HealPlayer(cards.cardEffectManager.GetMaxPlayerHP());
+                    cards.cardEffectManager.GetComponent<PlayerStatusController>().ApplyImmortality(100);
+                    nalaClickTarget.Heal(nalaClickTarget.MaxHP);
+                    ClearEnemyDamageOverTimeForIsolatedCardCheck(cards.cardEffectManager);
+                    nalaClickShieldBefore = cards.cardEffectManager.GetEnemyShield();
+                    nalaClickHpBefore = nalaClickTarget.CurrentHP;
+                    cards.cardEffectManager.ApplyEnemyShield(50);
+                    nalaClickShieldBefore = cards.cardEffectManager.GetEnemyShield();
+                    sawNalaClickVfx = false;
+                    SetSupportCardInHand(nalaClickCard);
+                    Require(ClickSupportCard(nalaClickCard),
+                        "Summon Nala is clicked through the battle hand UI");
+                    step = 96;
+                    break;
+                case 96:
+                    if (cards.IsUsingCard || cards.cardEffectManager.IsResolvingCardEffect ||
+                        !cards.battleStateMachine.IsEnemyTurn()) return;
+                    EnemyHealth nalaResolvedTarget = UnityEngine.Object.FindFirstObjectByType<EnemyHealth>();
+                    Require(nalaResolvedTarget != null &&
+                        nalaResolvedTarget.CurrentHP == nalaClickHpBefore &&
+                        cards.cardEffectManager.GetEnemyShield() == nalaClickShieldBefore -
+                            nalaClickCard.baseDamage * nalaClickCard.EffectiveHitCount && sawNalaClickVfx &&
+                        manaAfterPayment == startingMana - nalaClickCard.cost &&
+                        cards.deckManager.exhaustedCards.Contains(nalaClickCard),
+                        "Summon Nala click resolves all three hits into Shield, charges Mana, exhausts and plays VFX");
+                    step = 97;
+                    break;
+                case 97:
+                    if (!cards.battleStateMachine.IsPlayerTurn() || !CanClickCardThisTurn()) return;
+                    Debug.Log("[LUNA Campaign QA] Passed Summon Kuriana and Summon Nala through real hand clicks: skill lock, three hits, Mana, Exhausted disposition and VFX.");
+                    step = 75;
+                    break;
+                case 75:
+                    if (!cards.battleStateMachine.IsPlayerTurn()) return;
+                    Require(!battle.BattleFinished, "Immortality keeps the player in battle after the enemy action");
                     DefeatEnemy("Qua");
                     Require(!_SaveSystem.Load().Get("stage_03").cleared, "Round one grants no clear");
                     step = 1;
@@ -1024,7 +1777,7 @@ internal static class CampaignPlayModeQA
         Require(manager.ActiveDifficulty == difficulty, "Battle uses selected difficulty");
         EnemyHealth enemy = UnityEngine.Object.FindFirstObjectByType<EnemySpawner>().GetCurrentEnemyHealth();
         Require(enemy != null && enemy.MaxHP == expectedHp && enemy.CurrentHP == expectedHp,
-            "Difficulty scales the spawned enemy");
+            $"Difficulty scales the spawned enemy (expected {expectedHp} HP, actual {enemy?.CurrentHP}/{enemy?.MaxHP})");
         var effects = UnityEngine.Object.FindFirstObjectByType<CardEffectManager>();
         int hp = effects.GetPlayerHP();
         effects.TakeAttackDamage(10, false);
@@ -1172,16 +1925,65 @@ internal static class CampaignPlayModeQA
     private static bool ClickSupportCard(CardData card)
     {
         var actionLimit = UnityEngine.Object.FindFirstObjectByType<OneCardTurnController>();
-        if (actionLimit == null || !actionLimit.CanUseCard()) return false;
+        if (actionLimit == null || !actionLimit.CanUseCard())
+        {
+            Debug.Log($"[LUNA Campaign QA] Waiting for player action before clicking {card?.cardName}; " +
+                $"turn={cards?.battleStateMachine?.CurrentState}, actionUsed={actionLimit?.ActionUsedThisTurn}.");
+            return false;
+        }
         var target = UnityEngine.Object.FindObjectsByType<CardInputHandler>(FindObjectsSortMode.None)
             .FirstOrDefault(handler => handler.GetCardUI()?.cardData == card);
-        if (target == null) return false;
+        if (target == null)
+        {
+            Debug.Log($"[LUNA Campaign QA] Card {card?.cardName} was not rendered in hand. " +
+                $"Current hand: {string.Join(", ", cards.deckManager.hand.Select(item => item?.cardName ?? "NULL"))}.");
+            return false;
+        }
         cards.turnManager.RecoverEnergy(cards.turnManager.MaxEnergy);
         startingMana = manaAfterPayment = cards.turnManager.CurrentEnergy;
         var click = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left };
+        cards.turnManager.OnEnergyChanged -= TrackSupportCardMana;
+        cards.turnManager.OnEnergyChanged += TrackSupportCardMana;
         ExecuteEvents.Execute(target.gameObject, click, ExecuteEvents.pointerClickHandler);
         Require(cards.IsUsingCard, card.cardName + " click starts its action");
         return true;
+    }
+
+    private static void TrackSupportCardMana()
+    {
+        if (cards != null && cards.turnManager != null)
+            manaAfterPayment = Math.Min(manaAfterPayment, cards.turnManager.CurrentEnergy);
+    }
+
+    private static bool CanClickCardThisTurn()
+    {
+        var actionLimit = UnityEngine.Object.FindFirstObjectByType<OneCardTurnController>();
+        return actionLimit != null && actionLimit.CanUseCard();
+    }
+
+    private static void SetSupportCardInHand(CardData card)
+    {
+        Require(card != null && cards != null && cards.deckManager != null && cards.handManager != null,
+            "Support card can be placed in the live battle hand");
+        // Isolate the injected copy from its normal draw/discard cycle. Without this,
+        // a starter-deck copy can be drawn again during the enemy turn before assertions.
+        cards.deckManager.drawPile.RemoveAll(candidate => candidate == card);
+        cards.deckManager.discardPile.RemoveAll(candidate => candidate == card);
+        cards.deckManager.exhaustedCards.RemoveAll(candidate => candidate == card);
+        cards.deckManager.hand.Clear();
+        cards.deckManager.hand.Add(card);
+        cards.handManager.RefreshHand();
+    }
+
+    private static void ClearEnemyDamageOverTimeForIsolatedCardCheck(CardEffectManager effects)
+    {
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        foreach (string fieldName in new[] { "enemyPoisonTurns", "enemyPoisonDamage", "enemyBurnTurns", "enemyBurnDamage" })
+        {
+            FieldInfo field = typeof(CardEffectManager).GetField(fieldName, flags);
+            Require(field != null, "Enemy DoT state is available for isolated Earth Binding click QA: " + fieldName);
+            field.SetValue(effects, 0);
+        }
     }
 
     private static bool ClickCardInput(CardData card)
@@ -1215,8 +2017,10 @@ internal static class CampaignPlayModeQA
 
     private static bool HasCombatPopup(string message)
     {
-        return cards.cardEffectManager.GetComponentsInChildren<TextMeshPro>()
-            .Any(label => label.gameObject.name == "Combat Popup" && label.text == message);
+        string localizedMessage = LunaLocalization.Translate(message);
+        return cards != null && cards.cardEffectManager != null &&
+            cards.cardEffectManager.GetComponentsInChildren<TextMeshPro>()
+            .Any(label => label.gameObject.name == "Combat Popup" && label.text == localizedMessage);
     }
 
     private static bool CheckResultAndClick(bool victory, string buttonField)
@@ -1307,12 +2111,15 @@ internal static class BattlePausePlayModeQA
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode ||
             !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-        foreach (string key in new[] { "Music", "SFX", "Shake" })
+        foreach (string key in new[] { "Music", "SFX", "Shake", "MusicEnabled" })
         {
             SessionState.SetBool(Running + key, PlayerPrefs.HasKey(Prefs + key));
-            SessionState.SetFloat(Running + key, key == "Shake"
-                ? PlayerPrefs.GetInt(Prefs + key, 1) : PlayerPrefs.GetFloat(Prefs + key, 0.8f));
+            SessionState.SetFloat(Running + key, key is "Shake" or "MusicEnabled"
+                ? PlayerPrefs.GetInt(Prefs + key, 1)
+                : PlayerPrefs.GetFloat(Prefs + key, 0.8f));
         }
+        PlayerPrefs.SetInt(Prefs + "MusicEnabled", 1);
+        PlayerPrefs.Save();
         EditorSceneManager.OpenScene("Assets/Scenes/LV1.unity");
         SessionState.SetBool(Running, true);
         EditorApplication.isPlaying = true;
@@ -1325,6 +2132,8 @@ internal static class BattlePausePlayModeQA
         {
             wasMuted = AudioListener.pause;
             AudioListener.pause = false;
+            PlayerPrefs.SetInt(Prefs + "MusicEnabled", 1);
+            FantasyAudioChannelSource.SetMusicEnabled(true);
             arena = step = 0;
             deadline = EditorApplication.timeSinceStartup + 75;
             EditorApplication.update += Tick;
@@ -1336,13 +2145,15 @@ internal static class BattlePausePlayModeQA
         }
         else if (change == PlayModeStateChange.EnteredEditMode)
         {
-            foreach (string key in new[] { "Music", "SFX", "Shake" })
+            foreach (string key in new[] { "Music", "SFX", "Shake", "MusicEnabled" })
             {
                 if (!SessionState.GetBool(Running + key, false)) PlayerPrefs.DeleteKey(Prefs + key);
-                else if (key == "Shake") PlayerPrefs.SetInt(Prefs + key, (int)SessionState.GetFloat(Running + key, 1f));
+                else if (key is "Shake" or "MusicEnabled")
+                    PlayerPrefs.SetInt(Prefs + key, (int)SessionState.GetFloat(Running + key, 1f));
                 else PlayerPrefs.SetFloat(Prefs + key, SessionState.GetFloat(Running + key, 0.8f));
             }
             PlayerPrefs.Save();
+            FantasyAudioChannelSource.SetMusicEnabled(PlayerPrefs.GetInt(Prefs + "MusicEnabled", 1) != 0);
             SessionState.EraseBool(Running);
         }
     }
@@ -1586,8 +2397,29 @@ internal static class BattlePausePlayModeQA
         Check(corners[0].x >= 0 && corners[0].y >= 0 &&
             corners[2].x <= Screen.width && corners[2].y <= Screen.height,
             "Settings fits the active Game View");
+        HandManager hand = battle.GetComponentInChildren<HandManager>(true);
+        int visibleCards = 0;
+        bool cardsFit = true;
+        if (hand != null && hand.handContainer != null)
+        {
+            for (int i = 0; i < hand.handContainer.childCount; i++)
+            {
+                RectTransform card = hand.handContainer.GetChild(i) as RectTransform;
+                if (card == null || !card.gameObject.activeInHierarchy) continue;
+                card.GetWorldCorners(corners);
+                visibleCards++;
+                if (corners[0].x < 0 || corners[0].y < 0 ||
+                    corners[2].x > Screen.width || corners[2].y > Screen.height)
+                {
+                    cardsFit = false;
+                    break;
+                }
+            }
+        }
+        if (visibleCards > 0)
+            Check(cardsFit, $"Battle hand cards fit the active Game View ({visibleCards} visible)");
+        AudioSource track = GameObject.Find("Campaign Background Music")?.GetComponent<AudioSource>();
         AudioSource[] sources = battle.GetComponents<AudioSource>();
-        AudioSource track = Array.Find(sources, source => source.loop && source.clip != null);
         AudioSource effects = Array.Find(sources, source => !source.loop);
         Check(music != null && sfx != null && track != null && effects != null && track.isPlaying,
             $"Audio setup: musicSlider={music != null}, sfxSlider={sfx != null}, " +
