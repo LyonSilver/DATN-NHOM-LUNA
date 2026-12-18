@@ -20,7 +20,9 @@ public class StageSelectManager : MonoBehaviour
     {
         if (stages == null || nodes == null || stages.Length == 0 || stages.Length != nodes.Length)
         {
-            Debug.LogWarning("StageSelectManager: Stages và Nodes phải có cùng số phần tử (5) và không được để trống.");
+            int stageCount = stages != null ? stages.Length : 0;
+            int nodeCount = nodes != null ? nodes.Length : 0;
+            Debug.LogWarning($"StageSelectManager: Stages ({stageCount}) và Nodes ({nodeCount}) phải có cùng số phần tử và không được để trống.");
             return;
         }
 

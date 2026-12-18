@@ -130,7 +130,8 @@ public class StagePanel : MonoBehaviour
         if (hardLabel != null) hardLabel.text = "Hard";
         bestText.text = $"Easy {progress.easyStars}/3   •   Normal {progress.normalStars}/3   •   Hard {progress.hardStars}/3";
         descriptionText.text = current.GetEncounterPreview(difficulty);
-        rewardText.text = current.GetRewardPreview(difficulty, progress.cleared, progress.hardStars > 0) +
+        rewardText.text = current.GetRewardPreview(difficulty, progress.cleared, progress.hardStars > 0,
+            progress.Stars(difficulty) == 0) +
             (hardUnlocked ? "" : "\nHard locked: earn 3 stars on Normal");
     }
 

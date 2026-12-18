@@ -108,34 +108,33 @@ public class ResultRewardUI : MonoBehaviour
         // 3. TEMPORARY REWARD DISPLAY
         // =====================================
 
-        bool showRewards = isVictory;
         bool gemUsesCardSlot = gemRewardText != null && cardRewardObject != null &&
             gemRewardText.transform.IsChildOf(cardRewardObject.transform);
 
         UpdateRewardObjects(
-            showRewards,
-            showRewards,
-            showRewards && gemUsesCardSlot
+            true,
+            true,
+            gemUsesCardSlot
         );
 
         if (expRewardText != null)
         {
-            expRewardText.text =
-                (isVictory ? expCollected : 0).ToString("N0");
+            SetRewardAmount(expRewardText,
+                (isVictory ? expCollected : 0).ToString("N0"));
         }
 
         if (goldRewardText != null)
         {
-            goldRewardText.text =
-                (isVictory ? goldCollected : 0).ToString("N0");
+            string amount = (isVictory ? goldCollected : 0).ToString("N0");
             if (gemRewardText == null && isVictory && roundManager.EarnedGems > 0)
-                goldRewardText.text += $"  +{roundManager.EarnedGems} Gem";
+                amount += $"  +{roundManager.EarnedGems} Gem";
+            SetRewardAmount(goldRewardText, amount);
         }
 
         if (gemRewardText != null)
         {
-            gemRewardText.gameObject.SetActive(isVictory);
-            gemRewardText.text = roundManager.EarnedGems.ToString("N0");
+            SetRewardAmount(gemRewardText,
+                (isVictory ? roundManager.EarnedGems : 0).ToString("N0"));
         }
 
         if (cardRewardText != null && cardRewardText != gemRewardText)
@@ -184,6 +183,19 @@ public class ResultRewardUI : MonoBehaviour
         DropLabel(body, card.cardName, 29, 12, Color.white);
         DropLabel(body, "Added to Collection", 18, -62, new Color32(179, 233, 205, 255));
         StartCoroutine(AnimateDrop(popup));
+    }
+
+    private static void SetRewardAmount(TMP_Text label, string value)
+    {
+        if (label == null) return;
+        label.gameObject.SetActive(true);
+        label.text = value;
+        label.enableAutoSizing = false;
+        label.fontSize = value != null && value.Length > 4 ? 24f : 34f;
+        label.fontStyle = FontStyles.Bold;
+        label.alignment = TextAlignmentOptions.Center;
+        label.margin = Vector4.zero;
+        label.raycastTarget = false;
     }
 
     private void DropLabel(Transform parent, string value, int size, float y, Color color)

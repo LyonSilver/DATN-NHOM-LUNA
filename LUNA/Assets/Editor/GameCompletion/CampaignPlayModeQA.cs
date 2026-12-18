@@ -25,10 +25,12 @@ internal static class CampaignPlayModeQA
     private static int coinsBeforeQuests;
     private static int gemsBeforeQuests;
     private static double mainQuestsVisibleUntil;
+    private static bool waitingForSideQuestRow;
     private static int walletStartingCoins;
     private static double walletVisibleUntil;
     private static int coinsBeforeReplay;
     private static int gemsBeforeReplay;
+    private static long experienceBeforeReplay;
     private static RoundManager battle;
     private static CardManager cards;
     private static CardData attackCard;
@@ -132,6 +134,7 @@ internal static class CampaignPlayModeQA
                 _SaveData save = _SaveSystem.ReloadFromDisk();
                 save.playerLevel = 6;
                 save.coin = WardrobeBudget;
+                save.hasWallet = true;
                 save.equippedSkinId = "dragon";
                 save.ownedSkinIds.Clear();
                 save.ownedSkinIds.Add("dragon");
@@ -164,12 +167,12 @@ internal static class CampaignPlayModeQA
             SessionState.EraseString(Running + ".Scratch");
             SessionState.EraseBool(Running);
             SessionState.EraseBool(Running + ".QuestsOnly");
-            if (Directory.Exists(root))
-            {
-                foreach (string saveFile in Directory.EnumerateFiles(root, "chaoscard_*.json*"))
-                    File.Delete(saveFile);
-                Directory.Delete(root);
-            }
+            string temporaryRoot = Path.GetFullPath(Application.temporaryCachePath)
+                .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            string scratchRoot = string.IsNullOrEmpty(root) ? "" : Path.GetFullPath(root);
+            if (Directory.Exists(scratchRoot) && scratchRoot.StartsWith(temporaryRoot, StringComparison.OrdinalIgnoreCase) &&
+                Path.GetFileName(scratchRoot).StartsWith("luna-campaign-", StringComparison.Ordinal))
+                Directory.Delete(scratchRoot, recursive: true);
         }
     }
 
@@ -241,8 +244,22 @@ internal static class CampaignPlayModeQA
                         LunaLocalization.Translate("CHẶN 12", false) == "BLOCK 12" &&
                         LunaLocalization.Translate("+20 SHIELD", true) == "+20 KHIÊN" &&
                         LunaLocalization.Translate("REVIVE +35 HP", true) == "HỒI SINH +35 HP" &&
-                        LunaLocalization.Translate("IMMORTAL", true) == "BẤT TỬ",
-                        "Combat popups translate numeric and status feedback in both locales");
+                        LunaLocalization.Translate("IMMORTAL", true) == "BẤT TỬ" &&
+                        LunaLocalization.Translate("CRIT -12", true) == "CHÍ MẠNG -12" &&
+                        LunaLocalization.Translate("CHÍ MẠNG -12", false) == "CRIT -12" &&
+                        LunaLocalization.Translate("FROZEN - CANNOT PLAY", true) == "ĐANG ĐÓNG BĂNG - KHÔNG THỂ DÙNG THẺ" &&
+                        LunaLocalization.Translate("Ready to claim", true) == "Sẵn sàng nhận" &&
+                        LunaLocalization.Translate("Objective complete. Your reward is ready.", true) == "Đã hoàn thành mục tiêu. Phần thưởng đang chờ bạn." &&
+                        LunaLocalization.Translate("Main Quests  ·  2 ready", true) == "Các nhiệm vụ chính  ·  2 sẵn sàng" &&
+                        LunaLocalization.Translate("Test purchase  ·  +40 Gems  ·  No payment", true) == "Nạp thử  ·  +40 ngọc  ·  Không thu tiền" &&
+                        LunaLocalization.Translate("Đã nhận", false) == "Claimed" &&
+                        LunaLocalization.Translate("CARD RECEIVED", true) == "ĐÃ NHẬN THẺ" &&
+                        LunaLocalization.Translate("Đã thêm vào Bộ sưu tập", false) == "Added to Collection" &&
+                        LunaLocalization.Translate("ENERGY: 8 / 10", true) == "NĂNG LƯỢNG: 8 / 10" &&
+                        LunaLocalization.Translate("NĂNG LƯỢNG: 8 / 10", false) == "ENERGY: 8 / 10" &&
+                        LunaLocalization.Translate("Lv. 7     EXP 75/350     Coin 2930     Stars 4/18", true) == "CẤP 7     EXP 75/350     XU 2930     SAO 4/18" &&
+                        LunaLocalization.Translate("CẤP 7     EXP 75/350     XU 2930     SAO 4/18", false) == "Lv. 7     EXP 75/350     Coin 2930     Stars 4/18",
+                        "Combat, quest, wallet, battle rewards and campaign HUD copy translate between both locales");
                     attackCard = AssetDatabase.LoadAssetAtPath<CardData>(
                         "Assets/ScriptableObjects/Generated/CardData_fire_duo_slash.asset");
                     Require(cards != null && attackCard != null, "Battle card and manager are available");
@@ -373,11 +390,20 @@ internal static class CampaignPlayModeQA
                     cards.turnManager.RecoverEnergy(cards.turnManager.MaxEnergy);
                     int manaBeforeFreezeBlock = cards.turnManager.CurrentEnergy;
                     cleanseStatuses.ApplyFreeze(1);
-                    Require(ClickCardInput(frozenCard), "A card click is dispatched while Frozen");
-                    Require(!cards.IsUsingCard && cards.deckManager.hand.Contains(frozenCard) &&
-                        cards.turnManager.CurrentEnergy == manaBeforeFreezeBlock &&
-                        HasCombatPopup("FROZEN - CANNOT PLAY"),
-                        "Freeze explains the restriction without spending Mana or removing the card");
+                    bool wasVietnameseAtFreezeBlock = LunaLocalization.IsVietnamese;
+                    try
+                    {
+                        LunaLocalization.SetVietnamese(true);
+                        Require(ClickCardInput(frozenCard), "A card click is dispatched while Frozen");
+                        Require(!cards.IsUsingCard && cards.deckManager.hand.Contains(frozenCard) &&
+                            cards.turnManager.CurrentEnergy == manaBeforeFreezeBlock &&
+                            HasCombatPopup("FROZEN - CANNOT PLAY"),
+                            "Freeze shows its Vietnamese restriction without spending Mana or removing the card");
+                    }
+                    finally
+                    {
+                        LunaLocalization.SetVietnamese(wasVietnameseAtFreezeBlock);
+                    }
                     cleanseStatuses.ApplyStun(1);
                     var turnEnd = UnityEngine.Object.FindFirstObjectByType<EndButton>();
                     turnEnd.EndTurn();
@@ -521,6 +547,7 @@ internal static class CampaignPlayModeQA
                     Require(badgeRow != null && badgeRow.GetComponentsInChildren<Image>(true)
                         .Any(image => image.name == "Icon" && image.sprite != null),
                         "Enemy status HUD builds a Break badge with its authored sprite icon");
+                    ValidateStunTooltip(enemyBar, badgeRow);
                     statusEffectsAfterTurn.AdvanceEnemyControlDurations();
                     Require(statusEffectsAfterTurn.EnemyBreakTurns == 0,
                         "Break expires at the end of the enemy action");
@@ -918,6 +945,33 @@ internal static class CampaignPlayModeQA
                     Require(elsa != null && elsa.CurrentPhase == 1 && elsa.CurrentHP > 0, "ICE3 starts with base Elsa");
                     Require(ArenaEffects.HasEnemyIntentPreview,
                         "ICE3 shows Elsa's next action during the player turn");
+                    EnemyAttack elsaAttack = UnityEngine.Object.FindFirstObjectByType<EnemySpawner>()
+                        .GetCurrentEnemyAttack();
+                    var attackType = typeof(EnemyAttack);
+                    var authoredSkills = (EnemySkillBase[])attackType.GetField("skills",
+                        BindingFlags.Instance | BindingFlags.NonPublic).GetValue(elsaAttack);
+                    EnemySkillBase[] usableSkills = authoredSkills.Where(skill => skill != null).ToArray();
+                    Require(usableSkills.Length >= 2, "Elsa has at least two authored base-phase skills for decision-variety QA");
+                    var skillChanceField = attackType.GetField("skillChance", BindingFlags.Instance | BindingFlags.NonPublic);
+                    var previousSkillField = attackType.GetField("lastSelectedSkill", BindingFlags.Instance | BindingFlags.NonPublic);
+                    var selectedSkillField = attackType.GetField("selectedSkill", BindingFlags.Instance | BindingFlags.NonPublic);
+                    float previousChance = (float)skillChanceField.GetValue(elsaAttack);
+                    object previousSkill = previousSkillField.GetValue(elsaAttack);
+                    object selectedSkill = selectedSkillField.GetValue(elsaAttack);
+                    try
+                    {
+                        skillChanceField.SetValue(elsaAttack, 100f);
+                        previousSkillField.SetValue(elsaAttack, usableSkills[0]);
+                        Require(!elsaAttack.RandomAction() && elsaAttack.SelectedSkill != usableSkills[0],
+                            "Elsa selects a different authored skill instead of repeating when another is available");
+                        Debug.Log("[LUNA Campaign QA] Passed enemy intent variety: consecutive skill selection avoids repeating an available skill.");
+                    }
+                    finally
+                    {
+                        skillChanceField.SetValue(elsaAttack, previousChance);
+                        previousSkillField.SetValue(elsaAttack, previousSkill);
+                        selectedSkillField.SetValue(elsaAttack, selectedSkill);
+                    }
                     var phaseLabel = new SerializedObject(battle).FindProperty("roundText").objectReferenceValue as TMP_Text;
                     Require(phaseLabel != null && phaseLabel.text == "PHASE:\n1/2", "Finale HUD labels the first phase");
                     var bossHealth = elsa.GetComponent<EnemyHealth>();
@@ -956,6 +1010,7 @@ internal static class CampaignPlayModeQA
                     break;
                 case 30:
                     if (SceneManager.GetActiveScene().name != "shop" || GameObject.Find("Summon Label") == null) return;
+                    ValidateShopAudio();
                     StoreManager store = UnityEngine.Object.FindFirstObjectByType<StoreManager>();
                     var inventory = CardInventory.Instance;
                     var equippedDeck = EquippedDeckManager.Instance;
@@ -1094,6 +1149,10 @@ internal static class CampaignPlayModeQA
                     break;
                 case 31:
                     if (SceneManager.GetActiveScene().name != "LV1") return;
+                    Require(RoundManager.CalculateBattleScore(50, 1) == 450 &&
+                        RoundManager.CalculateBattleScore(100, 2) == 450 &&
+                        RoundManager.CalculateBattleScore(100, 1) == 300,
+                        "Stage stars normalize damage against the authored encounter count");
                     var starterDeck = UnityEngine.Object.FindFirstObjectByType<DeckManager>();
                     if (starterDeck == null || starterDeck.hand.Count == 0) return;
                     _SaveData fresh = _SaveSystem.ReloadFromDisk();
@@ -1138,8 +1197,67 @@ internal static class CampaignPlayModeQA
                     if (SceneManager.GetActiveScene().name != "SelectMap1(n)") return;
                     var firstMap = UnityEngine.Object.FindFirstObjectByType<IslandStageManager>();
                     if (firstMap == null || firstMap.CurrentIndex < 0) return;
+                    var islandSelector = UnityEngine.Object.FindFirstObjectByType<IslandSelector>();
+                    if (islandSelector == null || islandSelector.InputLocked) return;
                     Require(firstMap.IsIslandUnlocked(1) && !firstMap.IsIslandUnlocked(2),
                         "LV1 victory unlocks LV2 and keeps LV3 locked");
+                    IslandStage lockedIsland = firstMap.Islands.FirstOrDefault(island => island != null &&
+                        island.isActiveAndEnabled && island.State == IslandState.Locked);
+                    Require(lockedIsland != null && lockedIsland.Data.stageId == "stage_03",
+                        "The locked LV3 island can be selected for an unlock explanation");
+                    islandSelector.SelectIsland(lockedIsland);
+                    step = 98;
+                    break;
+                case 98:
+                    var lockedPanel = UnityEngine.Object.FindFirstObjectByType<IslandStagePanel>();
+                    if (lockedPanel == null) return;
+                    var lockedPanelType = typeof(IslandStagePanel);
+                    var lockedGroup = (CanvasGroup)lockedPanelType.GetField("group", BindingFlags.Instance | BindingFlags.NonPublic)
+                        .GetValue(lockedPanel);
+                    if (lockedGroup == null || lockedGroup.alpha < 0.99f) return;
+                    TMP_Text lockedRequirement = (TMP_Text)lockedPanelType.GetField("bestText", BindingFlags.Instance | BindingFlags.NonPublic)
+                        .GetValue(lockedPanel);
+                    TMP_Text lockedTitle = (TMP_Text)lockedPanelType.GetField("titleText", BindingFlags.Instance | BindingFlags.NonPublic)
+                        .GetValue(lockedPanel);
+                    Button lockedStart = (Button)lockedPanelType.GetField("startButton", BindingFlags.Instance | BindingFlags.NonPublic)
+                        .GetValue(lockedPanel);
+                    Button[] lockedDifficultyButtons = new[] { "easyButton", "normalButton", "hardButton" }
+                        .Select(fieldName => (Button)lockedPanelType.GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic)
+                            .GetValue(lockedPanel)).ToArray();
+                    bool originalMapLanguage = LunaLocalization.IsVietnamese;
+                    LunaLocalization.SetVietnamese(false);
+                    string englishUnlockRequirement = lockedRequirement.text;
+                    lockedRequirement.ForceMeshUpdate();
+                    bool englishRequirementFits = !lockedRequirement.isTextOverflowing;
+                    lockedTitle.ForceMeshUpdate();
+                    bool englishTitleFits = !lockedTitle.isTextOverflowing;
+                    LunaLocalization.SetVietnamese(true);
+                    string vietnameseUnlockRequirement = lockedRequirement.text;
+                    lockedRequirement.ForceMeshUpdate();
+                    bool vietnameseRequirementFits = !lockedRequirement.isTextOverflowing;
+                    lockedTitle.ForceMeshUpdate();
+                    bool vietnameseTitleFits = !lockedTitle.isTextOverflowing;
+                    LunaLocalization.SetVietnamese(originalMapLanguage);
+                    Require(englishUnlockRequirement == "Clear previous island: Graveyard Card." &&
+                        vietnameseUnlockRequirement == "Hoàn thành đảo trước: Nghĩa Địa Thẻ Bài." &&
+                        englishRequirementFits && vietnameseRequirementFits && englishTitleFits && vietnameseTitleFits &&
+                        !lockedStart.IsInteractable() && lockedDifficultyButtons.All(button => !button.IsInteractable()),
+                        "Locked-island requirement and title fit in EN/VI, and battle/difficulty controls stay disabled");
+                    Debug.Log("[LUNA Campaign QA] Passed locked-island requirement panel and language switching.");
+                    var closeLockedPreview = (Button)lockedPanelType.GetField("closeButton", BindingFlags.Instance | BindingFlags.NonPublic)
+                        .GetValue(lockedPanel);
+                    closeLockedPreview.onClick.Invoke();
+                    step = 99;
+                    break;
+                case 99:
+                    var closedLockedPanel = UnityEngine.Object.FindFirstObjectByType<IslandStagePanel>();
+                    if (closedLockedPanel == null) return;
+                    var closedGroup = (CanvasGroup)typeof(IslandStagePanel)
+                        .GetField("group", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(closedLockedPanel);
+                    if (closedGroup != null && closedGroup.alpha > 0.01f) return;
+                    var unlockedSelector = UnityEngine.Object.FindFirstObjectByType<IslandSelector>();
+                    Require(unlockedSelector != null && !unlockedSelector.InputLocked,
+                        "Closing the locked-stage preview restores map input");
                     Debug.Log("[LUNA Campaign QA] Passed the ten-point Mana HUD and card spending in LV1 and LV3.");
                     Debug.Log("[LUNA Campaign QA] Passed both LV1 rounds using actual starter card clicks. LV2 unlocked.");
                     GameSession.CurrentStage = null;
@@ -1169,6 +1287,144 @@ internal static class CampaignPlayModeQA
                     // Hard = round(35 * 1.25) = 44.
                     if (!CheckEncounterDifficulty(Difficulty.Hard, 44, 12)) return;
                     Debug.Log("[LUNA Campaign QA] Passed Easy and Hard enemy HP, attack damage and map preview.");
+                    BeginStarterProgressionProbe("stage_02", "LV2");
+                    deadline = EditorApplication.timeSinceStartup + 90;
+                    step = 100;
+                    break;
+                case 100:
+                    if (SceneManager.GetActiveScene().name != "LV2") return;
+                    battle = UnityEngine.Object.FindFirstObjectByType<RoundManager>();
+                    cards = UnityEngine.Object.FindFirstObjectByType<CardManager>();
+                    if (battle == null || cards == null || battle.CurrentRound < 1) return;
+                    if (!battle.BattleFinished)
+                    {
+                        PlayStarterTurn();
+                        return;
+                    }
+                    if (Time.timeScale > 0) return;
+                    _SaveData lv2StarterResult = _SaveSystem.ReloadFromDisk();
+                    int lv2DamageTaken = UnityEngine.Object.FindFirstObjectByType<BattleResultTracker>()?.DamageReceived ?? 0;
+                    bool clearedLv2 = lv2StarterResult.Get("stage_02").cleared;
+                    Debug.Log($"[LUNA Progression Probe] Fresh four-card deck at LV2 Normal: " +
+                        $"clear={clearedLv2}, stars={battle.EarnedStars}, damageTaken={lv2DamageTaken}, " +
+                        $"playerLevel={lv2StarterResult.playerLevel}, HP=" +
+                        $"{UnityEngine.Object.FindFirstObjectByType<CardEffectManager>()?.GetPlayerHP() ?? 0}/100.");
+                    if (!clearedLv2)
+                    {
+                        Debug.LogWarning("[LUNA Progression Probe] Fresh starter deck cannot clear LV2 Normal without collection upgrades.");
+                        PrepareQuestChecks();
+                        SceneManager.LoadScene("ChaosCardLobbyScene");
+                        break;
+                    }
+                    StageData lv3ProbeStage = AssetDatabase.LoadAssetAtPath<StageData>(
+                        "Assets/ScriptableObjects/Stages/Stage_03.asset");
+                    Require(lv3ProbeStage != null && lv2StarterResult.playerLevel >= lv3ProbeStage.requiredPlayerLevel,
+                        "The actual LV2 starter-deck win reaches LV3's player-level gate");
+                    BeginStarterProgressionProbe("stage_03", "LV3");
+                    deadline = EditorApplication.timeSinceStartup + 120;
+                    step = 101;
+                    break;
+                case 101:
+                    if (SceneManager.GetActiveScene().name != "LV3") return;
+                    battle = UnityEngine.Object.FindFirstObjectByType<RoundManager>();
+                    cards = UnityEngine.Object.FindFirstObjectByType<CardManager>();
+                    if (battle == null || cards == null || battle.CurrentRound < 1) return;
+                    if (!battle.BattleFinished)
+                    {
+                        PlayStarterTurn();
+                        return;
+                    }
+                    if (Time.timeScale > 0) return;
+                    _SaveData lv3StarterResult = _SaveSystem.ReloadFromDisk();
+                    int lv3DamageTaken = UnityEngine.Object.FindFirstObjectByType<BattleResultTracker>()?.DamageReceived ?? 0;
+                    bool clearedLv3 = lv3StarterResult.Get("stage_03").cleared;
+                    Debug.Log($"[LUNA Progression Probe] Fresh four-card deck at LV3 Normal: " +
+                        $"clear={clearedLv3}, stars={battle.EarnedStars}, damageTaken={lv3DamageTaken}, " +
+                        $"playerLevel={lv3StarterResult.playerLevel}, HP=" +
+                        $"{UnityEngine.Object.FindFirstObjectByType<CardEffectManager>()?.GetPlayerHP() ?? 0}/100.");
+                    Require(clearedLv3 && battle.EarnedStars == 3 &&
+                        lv3StarterResult.Get("stage_03").normalStars == 3,
+                        "The real four-card starter deck can clear LV3 Normal with three stars and unlock its Hard route");
+                    Debug.Log("[LUNA Progression Probe] Fresh starter deck clears LV1–LV3 on Normal and earns the LV3 three-star unlock.");
+                    BeginStarterProgressionProbe("stage_04", "ICE1");
+                    deadline = EditorApplication.timeSinceStartup + 150;
+                    step = 102;
+                    break;
+                case 102:
+                    if (SceneManager.GetActiveScene().name != "ICE1") return;
+                    battle = UnityEngine.Object.FindFirstObjectByType<RoundManager>();
+                    cards = UnityEngine.Object.FindFirstObjectByType<CardManager>();
+                    if (battle == null || cards == null || battle.CurrentRound < 1) return;
+                    if (!battle.BattleFinished)
+                    {
+                        PlayStarterTurn();
+                        return;
+                    }
+                    if (Time.timeScale > 0) return;
+                    _SaveData ice1Result = _SaveSystem.ReloadFromDisk();
+                    bool clearedIce1 = ice1Result.Get("stage_04").cleared;
+                    int ice1Damage = UnityEngine.Object.FindFirstObjectByType<BattleResultTracker>()?.DamageReceived ?? 0;
+                    Debug.Log($"[LUNA Progression Probe] Fresh four-card deck at ICE1 Normal: " +
+                        $"clear={clearedIce1}, stars={battle.EarnedStars}, damageTaken={ice1Damage}, " +
+                        $"playerLevel={ice1Result.playerLevel}.");
+                    if (!clearedIce1)
+                    {
+                        ResetIceProbeProgress();
+                        PrepareQuestChecks();
+                        SceneManager.LoadScene("ChaosCardLobbyScene");
+                        break;
+                    }
+                    BeginStarterProgressionProbe("stage_05", "ICE2");
+                    deadline = EditorApplication.timeSinceStartup + 150;
+                    step = 103;
+                    break;
+                case 103:
+                    if (SceneManager.GetActiveScene().name != "ICE2") return;
+                    battle = UnityEngine.Object.FindFirstObjectByType<RoundManager>();
+                    cards = UnityEngine.Object.FindFirstObjectByType<CardManager>();
+                    if (battle == null || cards == null || battle.CurrentRound < 1) return;
+                    if (!battle.BattleFinished)
+                    {
+                        PlayStarterTurn();
+                        return;
+                    }
+                    if (Time.timeScale > 0) return;
+                    _SaveData ice2Result = _SaveSystem.ReloadFromDisk();
+                    bool clearedIce2 = ice2Result.Get("stage_05").cleared;
+                    int ice2Damage = UnityEngine.Object.FindFirstObjectByType<BattleResultTracker>()?.DamageReceived ?? 0;
+                    Debug.Log($"[LUNA Progression Probe] Fresh four-card deck at ICE2 Normal: " +
+                        $"clear={clearedIce2}, stars={battle.EarnedStars}, damageTaken={ice2Damage}, " +
+                        $"playerLevel={ice2Result.playerLevel}.");
+                    if (!clearedIce2)
+                    {
+                        ResetIceProbeProgress();
+                        PrepareQuestChecks();
+                        SceneManager.LoadScene("ChaosCardLobbyScene");
+                        break;
+                    }
+                    PrepareFreeCoinDeckUpgrade();
+                    BeginStarterProgressionProbe("stage_06", "ICE3");
+                    deadline = EditorApplication.timeSinceStartup + 180;
+                    step = 104;
+                    break;
+                case 104:
+                    if (SceneManager.GetActiveScene().name != "ICE3") return;
+                    battle = UnityEngine.Object.FindFirstObjectByType<RoundManager>();
+                    cards = UnityEngine.Object.FindFirstObjectByType<CardManager>();
+                    if (battle == null || cards == null || battle.CurrentRound < 1) return;
+                    if (!battle.BattleFinished)
+                    {
+                        PlayStarterTurn();
+                        return;
+                    }
+                    if (Time.timeScale > 0) return;
+                    _SaveData ice3Result = _SaveSystem.ReloadFromDisk();
+                    bool clearedIce3 = ice3Result.Get("stage_06").cleared;
+                    int ice3Damage = UnityEngine.Object.FindFirstObjectByType<BattleResultTracker>()?.DamageReceived ?? 0;
+                    Debug.Log($"[LUNA Progression Probe] Fresh four-card deck at ICE3 Normal: " +
+                        $"clear={clearedIce3}, stars={battle.EarnedStars}, damageTaken={ice3Damage}, " +
+                        $"playerLevel={ice3Result.playerLevel}.");
+                    ResetIceProbeProgress();
                     PrepareQuestChecks();
                     SceneManager.LoadScene("ChaosCardLobbyScene");
                     break;
@@ -1200,9 +1456,18 @@ internal static class CampaignPlayModeQA
                     step = 53;
                     break;
                 case 53:
-                    Require(ClickGachaNavigation("side_first_summon"), "First Summon is visible and selectable");
-                    Require(GameObject.Find("Claim Reward").GetComponent<Button>().IsInteractable(),
-                        "The side journal recognizes the completed Gacha milestone");
+                    if (!ClickGachaNavigation("side_first_summon"))
+                    {
+                        if (!waitingForSideQuestRow)
+                        {
+                            Debug.Log("[LUNA Campaign QA] Waiting for the Side Quests list to finish rebuilding.");
+                            waitingForSideQuestRow = true;
+                        }
+                        return;
+                    }
+                    waitingForSideQuestRow = false;
+                    Button sideClaim = GameObject.Find("Claim Reward")?.GetComponent<Button>();
+                    if (sideClaim == null || !sideClaim.IsInteractable()) return;
                     Require(ClickGachaNavigation("Claim Reward"), "The side reward can be claimed");
                     var sideClaimed = _SaveSystem.ReloadFromDisk();
                     Require(sideClaimed.claimedQuestIds.Contains("side_first_summon") &&
@@ -1302,6 +1567,7 @@ internal static class CampaignPlayModeQA
                     Require(replaySave.Get("stage_01").cleared, "Economy fixture has a previously cleared island");
                     coinsBeforeReplay = replaySave.coin;
                     gemsBeforeReplay = replaySave.gem;
+                    experienceBeforeReplay = TotalProgressionExperience(replaySave);
                     GameSession.CurrentStage = null;
                     GameSession.CurrentDifficulty = Difficulty.Normal;
                     SceneManager.LoadScene("LV1");
@@ -1314,11 +1580,19 @@ internal static class CampaignPlayModeQA
                     StageData replayStage = battle.ActiveStage;
                     typeof(RoundManager).GetField("rewardRollForEditorQa", BindingFlags.Instance | BindingFlags.NonPublic)
                         .SetValue(battle, (float?)0f);
+                    int replayCoinPreview = replayStage.GetRewardCoin(Difficulty.Normal, false);
+                    int replayExpPreview = replayStage.GetRewardExp(Difficulty.Normal, false);
                     Require(replayStage.GetRewardCoin(Difficulty.Normal, false) == 52 &&
                         replayStage.GetRewardCoin(Difficulty.Normal) == 150 &&
-                        replayStage.GetRewardPreview(Difficulty.Normal, true).Contains("52 Coin") &&
+                        replayStage.GetRewardExp(Difficulty.Normal) == 75 &&
+                        replayExpPreview == Mathf.RoundToInt(replayStage.rewardExp *
+                            replayStage.GetDifficultyMultiplier(Difficulty.Normal) * GameEconomy.ReplayExpMultiplier) &&
+                        replayExpPreview < replayStage.GetRewardExp(Difficulty.Normal) &&
+                        replayStage.GetRewardExp(Difficulty.Hard, false) < replayStage.GetRewardExp(Difficulty.Hard) &&
+                        replayStage.GetRewardPreview(Difficulty.Normal, true, true, false).Contains($"{replayCoinPreview} Coin") &&
+                        replayStage.GetRewardPreview(Difficulty.Normal, true, true, false).Contains($"{replayExpPreview} EXP") &&
                         replayStage.GetRewardPreview(Difficulty.Normal, true).Contains("Gem: 0"),
-                        "The map quotes the reduced replay reward and zero Gems");
+                        "The map quotes reduced replay Coin/EXP and zero Gems");
                     if (!DefeatReplayEnemy()) return;
                     step = 62;
                     break;
@@ -1330,8 +1604,9 @@ internal static class CampaignPlayModeQA
                     if (!battle.BattleFinished || Time.timeScale > 0) return;
                     var replayResult = _SaveSystem.ReloadFromDisk();
                     Require(battle.GetCurrentCoin() == 52 && battle.EarnedGems == 0 &&
-                        replayResult.coin == coinsBeforeReplay + 52 && replayResult.gem == gemsBeforeReplay,
-                        "Replay grants exactly the previewed 52 Coin and no additional Gem");
+                        replayResult.coin == coinsBeforeReplay + 52 && replayResult.gem == gemsBeforeReplay &&
+                        TotalProgressionExperience(replayResult) == experienceBeforeReplay + 26,
+                        "Replay grants exactly the previewed 52 Coin, 26 EXP and no additional Gem");
                     var replayPanel = UnityEngine.Object.FindFirstObjectByType<ResultRewardUI>();
                     Require(replayPanel != null, "Replay result is visible");
                     CheckRewardTile(new SerializedObject(replayPanel), "gemRewardText", true, 0);
@@ -1715,6 +1990,10 @@ internal static class CampaignPlayModeQA
                 case 20:
                     var home = UnityEngine.Object.FindFirstObjectByType<HomeButton>();
                     Require(home != null && EventSystem.current != null, "Lobby has a Home button and EventSystem");
+                    Require(LunaLocalization.Translate("Difficulty: 3 / 5", true) == "Độ khó: 3 / 5" &&
+                        LunaLocalization.Translate("Độ khó: 3 / 5", false) == "Difficulty: 3 / 5",
+                        "Island difficulty labels translate both ways without changing the rating");
+                    ValidateLobbyProfile();
                     Require(ClickWardrobeButton(home.name), "Lobby Home is interactable");
                     step = 24;
                     break;
@@ -1724,6 +2003,7 @@ internal static class CampaignPlayModeQA
                     break;
                 case 21:
                     if (SceneManager.GetActiveScene().name != "Wardrobe") return;
+                    ValidateWardrobeLocalization();
                     var preview = GameObject.Find("Main Character Preview")?.GetComponent<Image>();
                     Require(preview != null && preview.sprite != null &&
                         AssetDatabase.GetAssetPath(preview.sprite).EndsWith("Main_Character.png", StringComparison.Ordinal),
@@ -1795,8 +2075,41 @@ internal static class CampaignPlayModeQA
         if (turn == null || !turn.CanUseCard()) return;
         var enemy = UnityEngine.Object.FindFirstObjectByType<EnemySpawner>()?.GetCurrentEnemyHealth();
         if (enemy == null || enemy.IsDead) return;
-        var candidate = UnityEngine.Object.FindObjectsByType<CardInputHandler>(FindObjectsSortMode.None)
+        var affordable = UnityEngine.Object.FindObjectsByType<CardInputHandler>(FindObjectsSortMode.None)
             .Where(input => cards.turnManager.CanAfford(input.GetCardUI()?.cardData))
+            .ToList();
+        int currentHP = cards.cardEffectManager.GetPlayerHP();
+        bool finalBossProbe = GameSession.CurrentStage != null &&
+            GameSession.CurrentStage.stageId == "stage_06";
+        CardInputHandler candidate = null;
+        if (finalBossProbe && currentHP <= 70)
+        {
+            candidate = affordable
+                .Where(input => input.GetCardUI()?.cardData != null &&
+                    input.GetCardUI().cardData.healPercentage >= 0.18f)
+                .OrderByDescending(input => input.GetCardUI().cardData.healPercentage)
+                .FirstOrDefault();
+        }
+        if (candidate == null && currentHP <= 55)
+        {
+            candidate = affordable
+                .Where(input => input.GetCardUI()?.cardData?.healPercentage > 0f)
+                .OrderByDescending(input => input.GetCardUI().cardData.healPercentage)
+                .FirstOrDefault();
+        }
+        if (candidate == null && finalBossProbe && currentHP <= 25)
+        {
+            candidate = affordable.FirstOrDefault(input => input.GetCardUI()?.cardData?.healPercentage > 0f);
+        }
+        if (candidate == null && finalBossProbe && currentHP <= 45 && enemy.CurrentHP > 24)
+        {
+            candidate = affordable.FirstOrDefault(input => input.GetCardUI()?.cardData?.cardID == "water_time_stop");
+        }
+        if (candidate == null && finalBossProbe && enemy.CurrentHP >= enemy.MaxHP * 0.7f)
+        {
+            candidate = affordable.FirstOrDefault(input => input.GetCardUI()?.cardData?.cardID == "earth_curse");
+        }
+        candidate ??= affordable
             .OrderByDescending(input =>
             {
                 CardData card = input.GetCardUI().cardData;
@@ -1810,6 +2123,62 @@ internal static class CampaignPlayModeQA
                 new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left },
                 ExecuteEvents.pointerClickHandler);
         }
+    }
+
+    private static void PrepareFreeCoinDeckUpgrade()
+    {
+        _SaveData before = _SaveSystem.ReloadFromDisk();
+        // Stage reward and fixture setup should present an already initialized
+        // account wallet to StoreManager; do not let a first-use grant mutate
+        // the balance between this baseline and the first purchase.
+        before.hasWallet = true;
+        _SaveSystem.Save();
+        int startingCoin = before.coin;
+        Require(CurrencyManager.Instance != null && CurrencyManager.Instance.GetMoney() == startingCoin,
+            $"The progression purchase baseline matches the initialized account wallet ({startingCoin})");
+        string[] availableUpgrades = { "earth_curse", "water_time_stop", "wood_greater_heal" };
+        string[] cardIds = availableUpgrades.Take(Mathf.Min(availableUpgrades.Length, startingCoin / 500)).ToArray();
+        Require(cardIds.Length > 0, $"LV1–LV3 and ICE1–ICE2 Normal rewards leave enough Coin for a 500 Coin card upgrade (balance={startingCoin})");
+        CardDatabase database = Resources.Load<CardDatabase>("OfficialCardDatabase");
+        Require(database != null, "Free progression upgrades resolve through the official card catalog");
+        EquippedDeckManager deck = EquippedDeckManager.Instance;
+        Require(deck != null && deck.EquippedCount + cardIds.Length <= EquippedDeckManager.MaxEquippedCards,
+            "The free progression upgrade fits the saved equipped deck");
+
+        GameObject probeStoreObject = new GameObject("LUNA Progression Store Probe");
+        StoreManager store = probeStoreObject.AddComponent<StoreManager>();
+        foreach (string cardId in cardIds)
+        {
+            CardData card = database.GetById(cardId);
+            Require(card != null && card.purchaseType == PurchaseType.Money && card.moneyCost == 500,
+                "The stage-reward upgrade is a Coin-only 500 Coin card: " + cardId);
+            Require(store.BuyCard(card) == PurchaseResult.Success && deck.EquipCard(card),
+                "The player can buy and equip the free-progression upgrade: " + cardId);
+            Debug.Log($"[LUNA Progression Probe] Bought {cardId}: wallet={CurrencyManager.Instance?.GetMoney()}, profile={LocalPlayerAccount.ActiveId ?? "guest"}, save={_SaveSystem.FilePath}");
+        }
+        UnityEngine.Object.Destroy(probeStoreObject);
+
+        _SaveData upgraded = _SaveSystem.ReloadFromDisk();
+        bool coinPersisted = upgraded.coin == startingCoin - cardIds.Length * 500;
+        bool cardsPersisted = cardIds.All(id => upgraded.equippedCardIds.Contains(id) &&
+                upgraded.cardInventory.Any(stack => stack.cardId == id && stack.quantity > 0));
+        Debug.Log($"[LUNA Progression Probe] Save diagnostic start={startingCoin} expected={startingCoin - cardIds.Length * 500} after={upgraded.coin}; purchases={cardIds.Length}; coinPersisted={coinPersisted}; cardsPersisted={cardsPersisted}; equipped=[{string.Join(",", upgraded.equippedCardIds)}]; inventory=[{string.Join(",", upgraded.cardInventory.Select(stack => stack == null ? "null" : $"{stack.cardId}:{stack.quantity}"))}]; flags inventory={upgraded.hasCardInventory} deck={upgraded.hasEquippedDeck}");
+        Require(coinPersisted && cardsPersisted,
+            "Coin purchases and equipped deck persist on the active player account");
+        Debug.Log($"[LUNA Progression Probe] Used {startingCoin - upgraded.coin} earned Coin to buy/equip {string.Join(", ", cardIds)} before ICE3.");
+    }
+
+    private static void BeginStarterProgressionProbe(string stageId, string sceneName)
+    {
+        StageData stage = AssetDatabase.FindAssets("t:StageData", new[] { "Assets/ScriptableObjects/Stages" })
+            .Select(AssetDatabase.GUIDToAssetPath)
+            .Select(AssetDatabase.LoadAssetAtPath<StageData>)
+            .FirstOrDefault(candidate => candidate != null && candidate.stageId == stageId);
+        Require(stage != null && stage.sceneToLoad == sceneName,
+            $"Fresh-deck progression probe resolves {stageId} to its authored battle scene");
+        GameSession.CurrentStage = stage;
+        GameSession.RememberDifficulty(Difficulty.Normal);
+        SceneManager.LoadScene(sceneName);
     }
 
     private static bool ClickWardrobeButton(string name)
@@ -1856,8 +2225,17 @@ internal static class CampaignPlayModeQA
         coinsBeforeQuests = fixture.coin;
         gemsBeforeQuests = fixture.gem;
         mainQuestsVisibleUntil = 0;
+        waitingForSideQuestRow = false;
         deadline = EditorApplication.timeSinceStartup + 25;
         step = 46;
+    }
+
+    private static void ResetIceProbeProgress()
+    {
+        _SaveData fixture = _SaveSystem.Load();
+        fixture.stages.RemoveAll(progress => progress != null &&
+            (progress.stageId == "stage_04" || progress.stageId == "stage_05" || progress.stageId == "stage_06"));
+        _SaveSystem.Save();
     }
 
     private static bool OpenQuestJournalFromLobby()
@@ -2058,8 +2436,11 @@ internal static class CampaignPlayModeQA
     private static void CheckRewardTile(SerializedObject panel, string field, bool victory, int amount)
     {
         var text = panel.FindProperty(field).objectReferenceValue as TMP_Text;
-        Require(text != null && text.gameObject.activeInHierarchy == victory &&
-            (!victory || text.text == amount.ToString("N0")), field + " is visible on victory and matches the reward");
+        Require(text != null && text.gameObject.activeInHierarchy &&
+            text.text == (victory ? amount : 0).ToString("N0") &&
+            text.fontSize >= 32f && text.fontStyle == FontStyles.Bold &&
+            text.alignment == TextAlignmentOptions.Center,
+            field + " clearly shows the earned amount or 0 on defeat");
     }
 
     private static void DefeatEnemy(string expectedName)
@@ -2067,6 +2448,199 @@ internal static class CampaignPlayModeQA
         EnemyHealth health = UnityEngine.Object.FindFirstObjectByType<EnemySpawner>().GetCurrentEnemyHealth();
         Require(health != null && health.transform.root.name == expectedName + "(Clone)", "Expected " + expectedName);
         health.TakeDamage(health.CurrentHP);
+    }
+
+    private static long TotalProgressionExperience(_SaveData save)
+    {
+        decimal level = Math.Max(1, save.playerLevel) - 1m;
+        decimal total = Math.Max(0, save.exp) + 25m * level * (level + 1m);
+        return total >= long.MaxValue ? long.MaxValue : (long)total;
+    }
+
+    private static void ValidateStunTooltip(EnemyHPBar enemyBar, Transform badgeRow)
+    {
+        bool priorLanguage = LunaLocalization.IsVietnamese;
+        try
+        {
+            enemyBar.SetStatusReadout("<color=#9E72FF>Stun 1</color>");
+            Transform badge = badgeRow.GetComponentsInChildren<Transform>(true)
+                .FirstOrDefault(transform => transform.name == "Status Badge");
+            EventTrigger trigger = badge != null ? badge.GetComponent<EventTrigger>() : null;
+            EventTrigger.Entry enter = trigger?.triggers.FirstOrDefault(entry =>
+                entry.eventID == EventTriggerType.PointerEnter);
+            BindingFlags privateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
+            Image healthBar = (Image)typeof(EnemyHPBar).GetField("hpImage", privateInstance)?.GetValue(enemyBar);
+            Component statusReadout = healthBar != null
+                ? healthBar.GetComponents<Component>().FirstOrDefault(component =>
+                    component.GetType().Name == "BattleStatusReadoutRow")
+                : null;
+            RectTransform tooltipRect = statusReadout != null
+                ? statusReadout.GetType().GetField("tooltipRect", privateInstance)?.GetValue(statusReadout) as RectTransform
+                : null;
+            Transform tooltip = tooltipRect != null ? tooltipRect.transform : null;
+            TMP_Text tooltipText = tooltip != null
+                ? tooltip.Find("Tooltip Text")?.GetComponent<TMP_Text>()
+                : null;
+            Require(enter != null && tooltipText != null, "Stun badge has a hover tooltip");
+            var pointer = new PointerEventData(EventSystem.current)
+            {
+                position = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f)
+            };
+
+            LunaLocalization.SetVietnamese(false);
+            enter.callback.Invoke(pointer);
+            Debug.Log($"[LUNA Campaign QA] Stun tooltip probe EN: visible={tooltip.gameObject.activeInHierarchy}, text='{tooltipText.text}'");
+            Require(tooltip.gameObject.activeInHierarchy && tooltipText.text.Contains("STUN") &&
+                tooltipText.text.Contains("1 turn(s) remaining") &&
+                tooltipText.text.Contains("Skips the player's next turn."),
+                "English Stun tooltip explains the remaining duration and lost turn");
+
+            LunaLocalization.SetVietnamese(true);
+            enter.callback.Invoke(pointer);
+            Require(tooltipText.text.Contains("CHOÁNG") && tooltipText.text.Contains("Còn 1 lượt") &&
+                tooltipText.text.Contains("Bỏ qua lượt kế tiếp của người chơi."),
+                "Vietnamese Stun tooltip explains the remaining duration and lost turn");
+            Debug.Log("[LUNA Campaign QA] Passed Stun badge tooltip content in English and Vietnamese.");
+        }
+        finally
+        {
+            LunaLocalization.SetVietnamese(priorLanguage);
+            enemyBar.SetStatusReadout("<color=#E6A9FF>Break 1</color>");
+        }
+    }
+
+    private static void ValidateLobbyProfile()
+    {
+        var profile = UnityEngine.Object.FindFirstObjectByType<ChaosMiniProfile.ChaosProfile>();
+        Require(profile != null && profile.popup != null && profile.nameInput != null &&
+            profile.details != null, "Lobby profile UI and its editable name/stat fields are wired");
+
+        profile.Toggle();
+        Require(profile.popup.activeInHierarchy && profile.infoPage.activeInHierarchy &&
+            profile.nameInput.text == "Player" && profile.nameInput.textComponent != null &&
+            profile.nameInput.textComponent.isActiveAndEnabled &&
+            !string.IsNullOrWhiteSpace(profile.details.text),
+            "Profile opens with a readable default name and player stats");
+
+        bool priorLanguage = LunaLocalization.IsVietnamese;
+        try
+        {
+            LunaLocalization.SetVietnamese(false);
+            var english = profile.popup.GetComponentsInChildren<TMP_Text>(true)
+                .Select(label => label.text).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            Require(english.Contains("Info") && english.Contains("Avatar") && english.Contains("Frame") &&
+                profile.details.text.Contains("Matches") && profile.details.text.Contains("Stages cleared"),
+                "Profile tabs and player statistics render in English");
+
+            LunaLocalization.SetVietnamese(true);
+            var vietnamese = profile.popup.GetComponentsInChildren<TMP_Text>(true)
+                .Select(label => label.text).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            Require(vietnamese.Contains("Thông tin") && vietnamese.Contains("Ảnh đại diện") &&
+                vietnamese.Contains("Khung") && profile.details.text.Contains("Trận đấu") &&
+                profile.details.text.Contains("Màn đã qua"),
+                "Profile tabs and player statistics render in Vietnamese");
+        }
+        finally
+        {
+            LunaLocalization.SetVietnamese(priorLanguage);
+            profile.Close();
+        }
+
+        ValidateMenuAccountSignOut(profile);
+    }
+
+    private static void ValidateMenuAccountSignOut(ChaosMiniProfile.ChaosProfile profile)
+    {
+        profile.Toggle();
+        Transform actionTransform = profile.infoPage.transform.Find("Menu Account Action");
+        Button action = actionTransform != null ? actionTransform.GetComponent<Button>() : null;
+        TMP_Text actionLabel = actionTransform != null ? actionTransform.GetComponentInChildren<TMP_Text>(true) : null;
+        Transform accountPage = profile.popup.transform.Find("Menu Account Page");
+        Require(action != null && actionLabel != null && accountPage != null &&
+            actionLabel.text == "ACCOUNT" && string.IsNullOrEmpty(LocalPlayerAccount.ActiveId),
+            "Guest menu exposes the account action");
+
+        action.onClick.Invoke();
+        TMP_InputField username = accountPage.Find("Account Username")?.GetComponent<TMP_InputField>();
+        TMP_InputField password = accountPage.Find("Account Password")?.GetComponent<TMP_InputField>();
+        Button register = accountPage.Find("Account Register")?.GetComponent<Button>();
+        Require(accountPage.gameObject.activeInHierarchy && username != null && password != null && register != null,
+            "Menu account action opens the local account form");
+        username.SetTextWithoutNotify("qa_menu_signout");
+        password.SetTextWithoutNotify("luna-qa-only-928");
+        register.onClick.Invoke();
+        string registeredId = LocalPlayerAccount.ActiveId;
+        Require(!string.IsNullOrEmpty(registeredId) && actionLabel.text == "SIGN OUT" &&
+            profile.infoPage.activeInHierarchy,
+            "Successful menu registration updates the action to Sign Out");
+
+        action.onClick.Invoke();
+        Require(string.IsNullOrEmpty(LocalPlayerAccount.ActiveId) && actionLabel.text == "ACCOUNT" &&
+            profile.infoPage.activeInHierarchy && !accountPage.gameObject.activeSelf,
+            "Menu Sign Out returns to the guest profile without leaving the lobby");
+
+        action.onClick.Invoke();
+        username.SetTextWithoutNotify("qa_menu_signout");
+        password.SetTextWithoutNotify("luna-qa-only-928");
+        Button signIn = accountPage.Find("Account Sign In")?.GetComponent<Button>();
+        Require(signIn != null, "Menu account form has a sign-in action");
+        signIn.onClick.Invoke();
+        Require(LocalPlayerAccount.ActiveId == registeredId && actionLabel.text == "SIGN OUT",
+            "Menu sign-in restores the saved local account and Sign Out action");
+        action.onClick.Invoke();
+        Require(string.IsNullOrEmpty(LocalPlayerAccount.ActiveId) && actionLabel.text == "ACCOUNT",
+            "Menu Sign Out returns the isolated QA profile to Guest");
+        profile.Close();
+        Debug.Log("[LUNA Campaign QA] Passed menu local-account registration, sign-out and re-sign-in flow.");
+    }
+
+    private static void ValidateWardrobeLocalization()
+    {
+        WardrobeSceneController profile = UnityEngine.Object.FindFirstObjectByType<WardrobeSceneController>();
+        Require(profile != null, "MainCharacter profile scene controller is present");
+        bool priorLanguage = LunaLocalization.IsVietnamese;
+        try
+        {
+            LunaLocalization.SetVietnamese(false);
+            TMP_Text[] englishLabels = profile.GetComponentsInChildren<TMP_Text>(true);
+            Require(englishLabels.Any(label => label.text == "YOUR MAIN CHARACTER") &&
+                englishLabels.Any(label => label.text == "LUNA'S CHAMPION") &&
+                englishLabels.Any(label => label.text == "ONE HERO  ·  SIX ISLANDS") &&
+                englishLabels.Any(label => label.text.Contains("The same hero travels with you across every island.")) &&
+                englishLabels.Any(label => label.text.Contains("Build your strategy with cards, skills and upgrades.")) &&
+                englishLabels.Any(label => label.text == "BACK TO LOBBY"),
+                "Fixed hero profile content renders in English");
+
+            LunaLocalization.SetVietnamese(true);
+            TMP_Text[] vietnameseLabels = profile.GetComponentsInChildren<TMP_Text>(true);
+            Require(vietnameseLabels.Any(label => label.text == "NHÂN VẬT CHÍNH CỦA BẠN") &&
+                vietnameseLabels.Any(label => label.text == "CHIẾN BINH CỦA LUNA") &&
+                vietnameseLabels.Any(label => label.text == "MỘT ANH HÙNG  ·  SÁU HÒN ĐẢO") &&
+                vietnameseLabels.Any(label => label.text.Contains("Cùng một anh hùng đồng hành với bạn qua mọi hòn đảo.")) &&
+                vietnameseLabels.Any(label => label.text.Contains("Xây dựng chiến thuật bằng thẻ bài, kỹ năng và nâng cấp.")) &&
+                vietnameseLabels.Any(label => label.text == "QUAY VỀ SẢNH"),
+                "Fixed hero profile content updates live in Vietnamese");
+            Debug.Log("[LUNA Campaign QA] Passed MainCharacter profile EN/VI live localization.");
+        }
+        finally
+        {
+            LunaLocalization.SetVietnamese(priorLanguage);
+        }
+    }
+
+    private static void ValidateShopAudio()
+    {
+        ShopScreen shop = UnityEngine.Object.FindFirstObjectByType<ShopScreen>();
+        Require(shop != null, "Shop audio controller is present");
+        BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        AudioSource source = (AudioSource)typeof(ShopScreen).GetField("interactionAudio", flags)?.GetValue(shop);
+        string[] clipFields = { "openClip", "closeClip", "hoverClip", "purchaseClip", "rejectionClip", "interactionClip" };
+        Require(source != null && source.isActiveAndEnabled && clipFields.All(field =>
+                typeof(ShopScreen).GetField(field, flags)?.GetValue(shop) is AudioClip clip && clip != null),
+            "Shop open/close/hover/purchase/rejection/interaction cues are assigned to an active SFX source");
+        shop.PlayCardHover();
+        Require(source.isPlaying, "Shop card hover triggers an AudioSource one-shot");
+        Debug.Log("[LUNA Campaign QA] Passed Shop audio routing and hover SFX playback.");
     }
 
     private static void Require(bool condition, string scenario)
@@ -2077,6 +2651,7 @@ internal static class CampaignPlayModeQA
 
     private static void Abort(Exception error)
     {
+        SessionState.SetBool(Running, false);
         Debug.LogError("[LUNA Campaign QA] " + error);
         EditorApplication.isPlaying = false;
     }
@@ -2231,9 +2806,31 @@ internal static class BattlePausePlayModeQA
                         ArenaEffects.ShowEnemyIntent(enemy, useSkill ? breath : null, !useSkill);
                         string iceTelegraphText = ArenaEffects.EnemyIntentPreviewText;
                         string expectedIceIntent = useSkill ? "FREEZE BREATH" : "ICE STRIKE";
+                        string localizedIceIntent = LunaLocalization.Translate(expectedIceIntent);
                         Check(iceTelegraphText != null &&
-                            iceTelegraphText.IndexOf(expectedIceIntent, StringComparison.OrdinalIgnoreCase) >= 0,
-                            $"{Arenas[arena]} intent preview '{iceTelegraphText}' matches {expectedIceIntent} before the hit");
+                            iceTelegraphText.IndexOf(localizedIceIntent, StringComparison.OrdinalIgnoreCase) >= 0,
+                            $"{Arenas[arena]} intent preview '{iceTelegraphText}' matches {localizedIceIntent} before the hit");
+                        if (arena == 3)
+                        {
+                            bool wasVietnamese = LunaLocalization.IsVietnamese;
+                            string vietnamesePreview;
+                            try
+                            {
+                                LunaLocalization.SetVietnamese(true);
+                                ArenaEffects.ShowEnemyIntent(enemy, useSkill ? breath : null, !useSkill);
+                                vietnamesePreview = ArenaEffects.EnemyIntentPreviewText;
+                            }
+                            finally
+                            {
+                                LunaLocalization.SetVietnamese(wasVietnamese);
+                                ArenaEffects.ShowEnemyIntent(enemy, useSkill ? breath : null, !useSkill);
+                            }
+                            string vietnameseIntent = LunaLocalization.Translate(expectedIceIntent, true);
+                            Check(vietnamesePreview != null &&
+                                vietnamesePreview.IndexOf(vietnameseIntent, StringComparison.OrdinalIgnoreCase) >= 0 &&
+                                vietnamesePreview.IndexOf("SÁT THƯƠNG", StringComparison.OrdinalIgnoreCase) >= 0,
+                                "ICE telegraph title and damage details localize in Vietnamese");
+                        }
                         iceHpBefore = UnityEngine.Object.FindFirstObjectByType<CardEffectManager>().GetPlayerHP();
                         UnityEngine.Object.FindFirstObjectByType<EndButton>().EndTurn();
                         Check(UnityEngine.Object.FindFirstObjectByType<CardEffectManager>().GetPlayerHP() == iceHpBefore,
@@ -2273,8 +2870,9 @@ internal static class BattlePausePlayModeQA
                         .SetValue(cannonIntent, false);
                     ArenaEffects.ShowEnemyIntent(mecha, null, false);
                     string cannonTelegraphText = ArenaEffects.EnemyIntentPreviewText;
+                    string localizedCannonIntent = LunaLocalization.Translate(mecha.AlternateActionName);
                     Check(cannonTelegraphText != null &&
-                        cannonTelegraphText.IndexOf(mecha.AlternateActionName, StringComparison.OrdinalIgnoreCase) >= 0,
+                        cannonTelegraphText.IndexOf(localizedCannonIntent, StringComparison.OrdinalIgnoreCase) >= 0,
                         "Mecha Frost announces its cannon attack before the hit");
                     iceHpBefore = UnityEngine.Object.FindFirstObjectByType<CardEffectManager>().GetPlayerHP();
                     UnityEngine.Object.FindFirstObjectByType<EndButton>().EndTurn();
@@ -2292,7 +2890,48 @@ internal static class BattlePausePlayModeQA
                     hp = UnityEngine.Object.FindFirstObjectByType<CardEffectManager>().GetPlayerHP();
                     hand = UnityEngine.Object.FindFirstObjectByType<DeckManager>().hand.ToArray();
                     if (!Click(Arenas[arena], "PauseGame")) return;
-                    step = 1;
+                    step = 19;
+                    break;
+                case 19:
+                    if (!Click("BattlePause", "Battle guide")) return;
+                    CheckGuidePage(1, "Your turn", "one card");
+                    Check(Click("BattlePause", "Next"), "Guide can advance to the next page");
+                    step++;
+                    break;
+                case 20:
+                    CheckGuidePage(2, "Mana and cards", "10 Mana");
+                    Check(Click("BattlePause", "Next"), "Guide advances to the enemy-intent page");
+                    step++;
+                    break;
+                case 21:
+                    CheckGuidePage(3, "Read enemy intent", "intent banner");
+                    Check(Click("BattlePause", "Next"), "Guide advances to defensive status effects");
+                    step = 23;
+                    break;
+                case 23:
+                    CheckGuidePage(4, "Defend and recover", "Stun");
+                    Check(Click("BattlePause", "Previous"), "Guide returns from the final page");
+                    step = 24;
+                    break;
+                case 24:
+                    CheckGuidePage(3, "Read enemy intent", "intent banner");
+                    Check(Click("BattlePause", "Previous"), "Guide navigates back through its pages");
+                    step = 25;
+                    break;
+                case 25:
+                    CheckGuidePage(2, "Mana and cards", "10 Mana");
+                    Check(Click("BattlePause", "Previous"), "Guide returns to the first page");
+                    step = 26;
+                    break;
+                case 26:
+                    CheckGuidePage(1, "Your turn", "one card");
+                    Check(Click("BattlePause", "Back to pause"), "Guide returns to pause controls");
+                    step = 22;
+                    break;
+                case 22:
+                    if (GameObject.Find("Battle Guide Frame")?.activeInHierarchy == true ||
+                        !Click("BattlePause", "Settings")) return;
+                    step = 2;
                     break;
                 case 1:
                     if (!Click("BattlePause", "Settings")) return;
@@ -2446,6 +3085,31 @@ internal static class BattlePausePlayModeQA
         if (button == null || !button.IsInteractable()) return false;
         button.onClick.Invoke();
         return true;
+    }
+
+    private static void CheckGuidePage(int pageNumber, string title, string bodyFragment)
+    {
+        GameObject frame = GameObject.Find("Battle Guide Frame");
+        Check(frame != null && frame.activeInHierarchy, "Battle guide remains visible while paging");
+        TMP_Text page = frame.GetComponentsInChildren<TMP_Text>(true)
+            .FirstOrDefault(label => label.name == "Guide Page Indicator");
+        TMP_Text pageTitle = frame.GetComponentsInChildren<TMP_Text>(true)
+            .FirstOrDefault(label => label.name == "Guide Page Title");
+        TMP_Text body = frame.GetComponentsInChildren<TMP_Text>(true)
+            .FirstOrDefault(label => label.name == "Guide Page Body");
+        string localizedFragment = LunaLocalization.IsVietnamese
+            ? pageNumber switch
+            {
+                1 => "một thẻ",
+                2 => "10 Mana",
+                3 => "biểu ngữ ý đồ",
+                _ => "Choáng"
+            }
+            : bodyFragment;
+        Check(page != null && page.text == $"{pageNumber} / 4" &&
+            pageTitle != null && pageTitle.text == LunaLocalization.Translate(title) &&
+            body != null && body.text.Contains(localizedFragment),
+            $"Guide page {pageNumber} renders its title and gameplay advice");
     }
 
     private static T FindControl<T>(string sceneName, string name) where T : Selectable

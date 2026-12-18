@@ -18,6 +18,8 @@ public sealed class BattlePauseView : MonoBehaviour
     private static readonly Color Ink = new Color32(23, 16, 43, 255);
     private static readonly Color Cream = new Color32(250, 240, 218, 255);
     private static BattlePauseView host;
+    private static bool guideOpen;
+    private static int guideEscapeFrame = -1;
     private static readonly Dictionary<string, AudioClip> gameplayCueCache = new();
     private RoundManager battle;
     private Button trigger;
@@ -27,6 +29,15 @@ public sealed class BattlePauseView : MonoBehaviour
     private bool loading;
     private GameObject previousSelection;
     private float priorTimeScale;
+    private GameObject pauseMenuPanel;
+    private GameObject guidePanel;
+    private TMP_Text guidePageText;
+    private TMP_Text guideTitleText;
+    private TMP_Text guideBodyText;
+    private Button guidePreviousButton;
+    private Button guideNextButton;
+    private Button guideBackButton;
+    private int guidePage;
     private readonly Dictionary<AudioSource, float> baseVolumes = new();
     private float nextAudioRefresh;
     private Camera battleCamera;
@@ -69,7 +80,16 @@ public sealed class BattlePauseView : MonoBehaviour
 
     private void Update()
     {
-        if (battle == null) return;
+        if (battle == null)
+        {
+            if (!loading && guidePanel != null && guidePanel.activeSelf &&
+                Keyboard.current?.escapeKey.wasPressedThisFrame == true)
+            {
+                guideEscapeFrame = Time.frameCount;
+                CloseGuide();
+            }
+            return;
+        }
         bool canOpen = page == null && !loading && battle.CanPauseBattle;
         trigger.interactable = canOpen;
         if (Time.unscaledTime >= nextAudioRefresh)
@@ -78,7 +98,9 @@ public sealed class BattlePauseView : MonoBehaviour
             ApplyAudio();
         }
         if (loading || Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
-        if (canOpen) Open();
+        if (guideOpen || guideEscapeFrame == Time.frameCount) return;
+        if (guidePanel != null && guidePanel.activeSelf) CloseGuide();
+        else if (canOpen) Open();
         else if (page == Menu) Navigate(Continue);
         else if (page == Settings || page == Exit) Navigate(Menu);
     }
@@ -255,6 +277,7 @@ public sealed class BattlePauseView : MonoBehaviour
         shade.rectTransform.anchorMin = Vector2.zero;
         shade.rectTransform.anchorMax = Vector2.one;
         RectTransform panel = Plate(transform, "Frame", Gold, 0, 0, 628, 524).rectTransform;
+        if (scene == Menu) pauseMenuPanel = panel.gameObject;
         Plate(panel, "Inner", Ink, 0, 0, 622, 518);
         string title = scene == Settings ? "SETTINGS" : scene == Exit ? "LEAVE BATTLE?" : "PAUSED";
         Label(panel, title, 0, 178, 550, 65, 49, Gold);
@@ -294,9 +317,88 @@ public sealed class BattlePauseView : MonoBehaviour
             Action(panel, "Continue", 69, () => host.Navigate(Continue), 492);
             Action(panel, "Settings", -17, () => host.Navigate(Settings), 492);
             Action(panel, "Exit", -103, () => host.Navigate(Exit), 492, true);
-            Label(panel, "Esc  ·  Continue", 0, -191, 480, 40, 23, Cream);
+            Action(panel, "Battle guide", -175, OpenGuide, 492);
+            Label(panel, "Esc  ·  Continue", 0, -224, 480, 34, 21, Cream);
+            BuildGuidePanel();
         }
         if (!host.loading) EnableControls();
+    }
+
+    private void BuildGuidePanel()
+    {
+        guidePanel = Plate(transform, "Battle Guide Frame", Gold, 0, 0, 628, 524).gameObject;
+        guidePanel.SetActive(false);
+        RectTransform panel = guidePanel.transform as RectTransform;
+        Plate(panel, "Inner", Ink, 0, 0, 622, 518);
+        Label(panel, LunaLocalization.Translate("Battle guide"), 0, 190, 550, 58, 41, Gold);
+        Plate(panel, "Divider", Gold, 0, 151, 490, 2).raycastTarget = false;
+        guidePageText = Label(panel, "1 / 4", 0, 119, 480, 34, 22, new Color32(169, 149, 231, 255));
+        guideTitleText = Label(panel, string.Empty, 0, 74, 530, 48, 31, Gold);
+        guideBodyText = Label(panel, string.Empty, 0, -14, 510, 132, 25, Cream);
+        guidePageText.name = "Guide Page Indicator";
+        guideTitleText.name = "Guide Page Title";
+        guideBodyText.name = "Guide Page Body";
+        guideBodyText.enableAutoSizing = true;
+        guideBodyText.fontSizeMin = 20f;
+        guideBodyText.fontSizeMax = 25f;
+        guideBodyText.textWrappingMode = TextWrappingModes.Normal;
+        guidePreviousButton = Action(panel, "Previous", -157, -142, PreviousGuidePage, 222);
+        guideNextButton = Action(panel, "Next", 157, -142, NextGuidePage, 222);
+        guideBackButton = Action(panel, "Back to pause", -214, CloseGuide, 492);
+        RenderGuidePage();
+    }
+
+    private void OpenGuide()
+    {
+        if (guidePanel == null || pauseMenuPanel == null) return;
+        guidePage = 0;
+        RenderGuidePage();
+        pauseMenuPanel.SetActive(false);
+        guidePanel.SetActive(true);
+        guideOpen = true;
+        EventSystem.current?.SetSelectedGameObject(guideBackButton.gameObject);
+    }
+
+    private void CloseGuide()
+    {
+        if (guidePanel == null || pauseMenuPanel == null) return;
+        guidePanel.SetActive(false);
+        pauseMenuPanel.SetActive(true);
+        guideOpen = false;
+        Transform guideButton = pauseMenuPanel.transform.Find("Battle guide");
+        EventSystem.current?.SetSelectedGameObject(guideButton != null ? guideButton.gameObject : null);
+    }
+
+    private void PreviousGuidePage()
+    {
+        guidePage = Mathf.Max(0, guidePage - 1);
+        RenderGuidePage();
+        guidePreviousButton?.Select();
+    }
+
+    private void NextGuidePage()
+    {
+        guidePage = Mathf.Min(3, guidePage + 1);
+        RenderGuidePage();
+        guideNextButton?.Select();
+    }
+
+    private void RenderGuidePage()
+    {
+        if (guidePageText == null) return;
+        string[] titles = { "Your turn", "Mana and cards", "Read enemy intent", "Defend and recover" };
+        string[] bodies =
+        {
+            "Play one card on your turn. Once its action resolves, the enemy takes its turn automatically. End Turn can pass without playing a card.",
+            "The bar shows your Mana. Each card lists its cost; cards you cannot afford are disabled. Start a battle with 10 Mana and recover 4 at the start of each player turn, up to 10.",
+            "Watch the enemy intent banner before ending your turn. It previews an attack or skill so you can choose a shield, heal, or control card first.",
+            "Shield absorbs incoming damage. Burn and Poison deal damage over time; Stun and Freeze can make you lose a turn. Stun Cleanse removes Stun, Purification removes Burn and Poison, and Immunity blocks harmful effects."
+        };
+        guidePageText.text = $"{guidePage + 1} / {titles.Length}";
+        guideTitleText.text = LunaLocalization.Translate(titles[guidePage]);
+        guideBodyText.text = LunaLocalization.Translate(bodies[guidePage]);
+        guidePreviousButton.interactable = guidePage > 0;
+        guideNextButton.interactable = guidePage < titles.Length - 1;
     }
 
     private void AddVolume(Transform parent, string key, float y)
@@ -321,7 +423,19 @@ public sealed class BattlePauseView : MonoBehaviour
 
     private Button Action(Transform parent, string title, float y, UnityEngine.Events.UnityAction action, float width, bool danger = false)
     {
-        Image image = Plate(parent, title, danger ? new Color32(89, 41, 59, 255) : new Color32(68, 43, 103, 255), 0, y, width, 64);
+        return ActionAt(parent, title, 0, y, action, width, danger);
+    }
+
+    private Button Action(Transform parent, string title, float x, float y,
+        UnityEngine.Events.UnityAction action, float width)
+    {
+        return ActionAt(parent, title, x, y, action, width, false);
+    }
+
+    private Button ActionAt(Transform parent, string title, float x, float y,
+        UnityEngine.Events.UnityAction action, float width, bool danger)
+    {
+        Image image = Plate(parent, title, danger ? new Color32(89, 41, 59, 255) : new Color32(68, 43, 103, 255), x, y, width, 64);
         var outline = image.gameObject.AddComponent<Outline>();
         outline.effectColor = Gold;
         outline.effectDistance = new Vector2(1, 1);
@@ -334,7 +448,10 @@ public sealed class BattlePauseView : MonoBehaviour
         colors.colorMultiplier = 1.25f;
         button.colors = colors;
         button.onClick.AddListener(() => { host.PlayClick(); action(); });
-        Label(image.transform, title, 0, 0, width - 22, 60, 30, Cream);
+        TMP_Text caption = Label(image.transform, LunaLocalization.Translate(title), 0, 0, width - 22, 60, 30, Cream);
+        caption.enableAutoSizing = true;
+        caption.fontSizeMin = 18f;
+        caption.fontSizeMax = 30f;
         if (first == null) first = button;
         return button;
     }

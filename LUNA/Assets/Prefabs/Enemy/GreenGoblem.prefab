@@ -131,7 +131,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dfdae745c68154946b49c64b4e223386, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
-  maxHP: 100
+  maxHP: 48
   animator: {fileID: 5103193520543830773}
   hurtTrigger: Hurt
   deathTrigger: Death
@@ -149,7 +149,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 50149f3b5aa6cba4a9c8fa103b12c011, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyAttack
-  damage: 20
+  damage: 10
   animator: {fileID: 5103193520543830773}
   attackTrigger: Attack
   shieldTrigger: Shield
@@ -193,7 +193,7 @@ MonoBehaviour:
   skillTrigger: Skill
   dashToPlayer: 1
   animationDuration: 1
-  baseDamage: 10
+  baseDamage: 4
   criticalMultiplier: 1.25
   criticalChance: 30
   hitCount: 2

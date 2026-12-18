@@ -14,6 +14,7 @@ public class IslandSelector : MonoBehaviour
     [SerializeField] float dragThreshold = 10f;
 
     public event Action<StageData> StageChosen;
+    public event Action<StageData> LockedStageChosen;
     public event Action Moved;
     public event Action LockedClicked;
 
@@ -154,6 +155,7 @@ public class IslandSelector : MonoBehaviour
                 island.Data.displayName
             );
 
+            LockedStageChosen?.Invoke(island.Data);
             LockedClicked?.Invoke();
             return;
         }

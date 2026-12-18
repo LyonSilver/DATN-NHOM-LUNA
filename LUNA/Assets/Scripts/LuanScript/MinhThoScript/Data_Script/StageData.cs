@@ -90,10 +90,11 @@ public class StageData : ScriptableObject
         );
     }
 
-    public int GetRewardExp(Difficulty difficulty)
+    public int GetRewardExp(Difficulty difficulty, bool firstClearForDifficulty = true)
     {
         return Mathf.RoundToInt(
-            rewardExp * GetDifficultyMultiplier(difficulty)
+            rewardExp * GetDifficultyMultiplier(difficulty) *
+            (firstClearForDifficulty ? 1f : GameEconomy.ReplayExpMultiplier)
         );
     }
 
@@ -115,10 +116,11 @@ public class StageData : ScriptableObject
         return $"{description}\nĐịch: {hp}% HP · {attack}% sát thương";
     }
 
-    public string GetRewardPreview(Difficulty difficulty, bool cleared, bool hardCleared = true)
+    public string GetRewardPreview(Difficulty difficulty, bool cleared, bool hardCleared = true,
+        bool firstClearForDifficulty = true)
     {
         bool fullCoin = !cleared || difficulty == Difficulty.Hard && !hardCleared;
-        return $"{GetRewardCoin(difficulty, fullCoin)} Coin  ·  {GetRewardExp(difficulty)} EXP  ·  Gem: {(cleared ? 0 : GetFirstClearGem())}\n" +
+        return $"{GetRewardCoin(difficulty, fullCoin)} Coin  ·  {GetRewardExp(difficulty, firstClearForDifficulty)} EXP  ·  Gem: {(cleared ? 0 : GetFirstClearGem())}\n" +
             $"Card drop: {BattleCardDrop.ChancePercent(difficulty)}% per win";
     }
 }

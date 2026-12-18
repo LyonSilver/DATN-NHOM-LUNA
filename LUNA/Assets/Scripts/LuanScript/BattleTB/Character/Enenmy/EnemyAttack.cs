@@ -12,6 +12,7 @@ public class EnemyAttack : EnemyAttackBase
     [SerializeField] private float skillChance = 50f;
 
     private EnemySkillBase selectedSkill;
+    private EnemySkillBase lastSelectedSkill;
     private EnemyHealth phaseHealth;
 
     private bool secondPhase;
@@ -232,13 +233,19 @@ public class EnemyAttack : EnemyAttackBase
         selectedSkill = null;
 
         if (awakenedSkillUsedOnLastAction)
+        {
+            lastSelectedSkill = null;
             return true;
+        }
 
         // Không có Skill thì kiểm tra Alternate.
         if (skills == null || skills.Length == 0)
         {
-            return alternateDamage <= 0 ||
-                   Random.value * 100f >= skillChance;
+            bool useNormalAttack = alternateDamage <= 0 ||
+                                   Random.value * 100f >= skillChance;
+            if (useNormalAttack)
+                lastSelectedSkill = null;
+            return useNormalAttack;
         }
 
         float randomValue =
@@ -247,6 +254,7 @@ public class EnemyAttack : EnemyAttackBase
         // True = Normal Attack.
         if (randomValue >= skillChance)
         {
+            lastSelectedSkill = null;
             Debug.Log(
                 $"{gameObject.name} chọn Normal Attack."
             );
@@ -254,17 +262,33 @@ public class EnemyAttack : EnemyAttackBase
             return true;
         }
 
-        int startIndex =
-            Random.Range(0, skills.Length);
+        // Avoid repeating the same special when another authored skill is
+        // available. A one-skill enemy keeps its original behavior.
+        int validSkills = 0;
+        int alternatives = 0;
+        for (int i = 0; i < skills.Length; i++)
+        {
+            if (skills[i] == null)
+                continue;
+
+            validSkills++;
+            if (skills[i] != lastSelectedSkill)
+                alternatives++;
+        }
+
+        bool canAvoidRepeat = alternatives > 0;
+        int eligibleCount = canAvoidRepeat ? alternatives : validSkills;
+        int selectedOrdinal = Random.Range(0, eligibleCount);
 
         for (int i = 0; i < skills.Length; i++)
         {
-            int index =
-                (startIndex + i) % skills.Length;
+            EnemySkillBase candidate = skills[i];
+            if (candidate == null || (canAvoidRepeat && candidate == lastSelectedSkill))
+                continue;
 
-            if (skills[index] != null)
+            if (selectedOrdinal-- == 0)
             {
-                selectedSkill = skills[index];
+                selectedSkill = candidate;
                 break;
             }
         }
@@ -276,6 +300,8 @@ public class EnemyAttack : EnemyAttackBase
             $"{gameObject.name} chọn Skill: " +
             selectedSkill.GetType().Name
         );
+
+        lastSelectedSkill = selectedSkill;
 
         return false;
     }

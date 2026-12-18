@@ -5,6 +5,7 @@ public static class GameEconomy
     public const int StartingCoins = 250;
     public const int StartingGems = 0;
     public const float ReplayCoinMultiplier = 0.35f;
+    public const float ReplayExpMultiplier = 0.35f;
     public const int DuplicateCardCoins = 15;
     public const int CoinsPerGem = 8;
 

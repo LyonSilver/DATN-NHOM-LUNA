@@ -37,7 +37,8 @@ public class FantasySettingsManager : MonoBehaviour
             PlayerPrefs.GetFloat(Prefix + "Master", 1f),
             PlayerPrefs.GetFloat(Prefix + "Music", 0.8f),
             PlayerPrefs.GetFloat(Prefix + "SFX", 0.8f));
-        FantasyAudioChannelSource.SetMusicEnabled(PlayerPrefs.GetInt(Prefix + "MusicEnabled", 1) != 0);
+        // The Music slider is the only music control; always route its channel.
+        FantasyAudioChannelSource.SetMusicEnabled(true);
         ApplyFrameRate(PlayerPrefs.GetInt(Prefix + "Fps", 60));
         if (PlayerPrefs.HasKey(Prefix + "Quality") && QualitySettings.names.Length > 0)
             QualitySettings.SetQualityLevel(Mathf.Clamp(PlayerPrefs.GetInt(Prefix + "Quality"),
@@ -107,9 +108,9 @@ public class FantasySettingsManager : MonoBehaviour
             fpsDropdown.name = "FPS Limit";
             fpsDropdown.onValueChanged = new TMP_Dropdown.DropdownEvent();
             var fpsRect = (RectTransform)fpsDropdown.transform;
-            var fullscreenRect = (RectTransform)fullscreenToggle.transform;
-            fpsRect.anchoredPosition = fullscreenRect.anchoredPosition + new Vector2(312f, 0f);
-            fpsRect.sizeDelta = new Vector2(360f, 108f);
+            fpsRect.anchoredPosition = new Vector2(154f, -280f);
+            fpsRect.sizeDelta = new Vector2(542f, 109f);
+            EnsureFpsLimitLabel(fpsRect.parent);
         }
 
         // A second "Mute all" checkbox used to be cloned beside the sliders. The
@@ -119,6 +120,67 @@ public class FantasySettingsManager : MonoBehaviour
             muteToggle.gameObject.SetActive(false);
             muteToggle = null;
         }
+
+        NormalizeDisplayOptionLabels();
+    }
+
+    private void NormalizeDisplayOptionLabels()
+    {
+        if (qualityDropdown == null) return;
+        Transform parent = qualityDropdown.transform.parent;
+        if (parent == null) return;
+        foreach (TMP_Text label in parent.GetComponentsInChildren<TMP_Text>(true))
+        {
+            if (label == null) continue;
+            string objectName = label.gameObject.name;
+            if (objectName != "Resolution" && objectName != "Quality" &&
+                objectName != "Fullscreen" && objectName != "FPS Limit Label")
+                continue;
+
+            label.enableAutoSizing = true;
+            label.fontSize = 23f;
+            label.fontSizeMin = 18f;
+            label.fontSizeMax = 23f;
+        }
+    }
+
+    private void EnsureFpsLimitLabel(Transform parent)
+    {
+        if (parent == null) return;
+        Transform existing = parent.Find("FPS Limit Label");
+        if (existing != null) return;
+
+        TMP_Text reference = null;
+        foreach (TMP_Text candidate in parent.GetComponentsInChildren<TMP_Text>(true))
+        {
+            if (candidate != null && candidate.gameObject.name == "Resolution")
+            {
+                reference = candidate;
+                break;
+            }
+        }
+
+        var labelObject = new GameObject("FPS Limit Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+        labelObject.transform.SetParent(parent, false);
+        var rect = (RectTransform)labelObject.transform;
+        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = new Vector2(-185f, -280f);
+        rect.sizeDelta = new Vector2(382.9f, 61.85f);
+
+        var label = labelObject.GetComponent<TextMeshProUGUI>();
+        label.text = LunaLocalization.Translate("FPS LIMIT");
+        label.font = reference != null ? reference.font : TMP_Settings.defaultFontAsset;
+        label.fontSize = reference != null ? reference.fontSize : 26f;
+        label.fontStyle = reference != null ? reference.fontStyle : FontStyles.Bold;
+        label.color = reference != null ? reference.color : new Color32(255, 226, 160, 255);
+        label.alignment = reference != null ? reference.alignment : TextAlignmentOptions.Midline;
+        label.enableAutoSizing = true;
+        label.fontSizeMin = 16f;
+        label.fontSizeMax = label.fontSize;
+        label.raycastTarget = false;
+        label.outlineWidth = 0.16f;
+        label.outlineColor = new Color32(57, 22, 78, 255);
     }
 
     void PopulateOptions()
@@ -243,6 +305,7 @@ public class FantasySettingsManager : MonoBehaviour
         if (masterSlider) PlayerPrefs.SetFloat(Prefix + "Master", masterSlider.value);
         if (musicSlider) PlayerPrefs.SetFloat(Prefix + "Music", musicSlider.value);
         if (sfxSlider) PlayerPrefs.SetFloat(Prefix + "SFX", sfxSlider.value);
+        PlayerPrefs.SetInt(Prefix + "MusicEnabled", 1);
         if (fullscreenToggle) PlayerPrefs.SetInt(Prefix + "Fullscreen", fullscreenToggle.isOn ? 1 : 0);
         if (fpsDropdown) PlayerPrefs.SetInt(Prefix + "Fps", FrameRates[Mathf.Clamp(fpsDropdown.value, 0, FrameRates.Length - 1)]);
         if (qualityDropdown) PlayerPrefs.SetInt(Prefix + "Quality", qualityDropdown.value);

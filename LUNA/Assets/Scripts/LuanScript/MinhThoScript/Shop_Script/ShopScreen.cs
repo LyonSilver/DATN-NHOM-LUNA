@@ -84,6 +84,9 @@ public class ShopScreen : MonoBehaviour
     private Coroutine balancePulse;
     private Color coinBeforePulse;
     private Color gemBeforePulse;
+    private TMP_Text purchaseFeedback;
+    private CanvasGroup purchaseFeedbackGroup;
+    private Coroutine purchaseFeedbackRoutine;
 
     // =====================================================
     // INITIALIZATION
@@ -124,6 +127,7 @@ public class ShopScreen : MonoBehaviour
         }
         ConfigureLevelButtons();
         ConfigureLegendaryEvent();
+        BuildPurchaseFeedback();
 
         Bind(metalButton,
             () => SelectElement(CardElement.Metal));
@@ -393,11 +397,100 @@ public class ShopScreen : MonoBehaviour
         balancePulse = null;
     }
 
+    private void BuildPurchaseFeedback()
+    {
+        Canvas canvas = content != null ? content.GetComponentInParent<Canvas>() : null;
+        if (canvas == null && coinValueText != null) canvas = coinValueText.GetComponentInParent<Canvas>();
+        if (canvas == null) return;
+
+        var toast = new GameObject("Shop Purchase Feedback", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
+        RectTransform rect = toast.GetComponent<RectTransform>();
+        rect.SetParent(canvas.transform, false);
+        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 1f);
+        rect.pivot = new Vector2(0.5f, 1f);
+        rect.anchoredPosition = new Vector2(0f, -150f);
+        rect.sizeDelta = new Vector2(680f, 58f);
+
+        Image panel = toast.GetComponent<Image>();
+        panel.color = new Color32(37, 19, 61, 244);
+        panel.raycastTarget = false;
+        Outline outline = toast.AddComponent<Outline>();
+        outline.effectColor = new Color32(255, 197, 89, 230);
+        outline.effectDistance = new Vector2(2f, -2f);
+        outline.useGraphicAlpha = true;
+
+        purchaseFeedbackGroup = toast.GetComponent<CanvasGroup>();
+        purchaseFeedbackGroup.alpha = 0f;
+        purchaseFeedbackGroup.interactable = false;
+        purchaseFeedbackGroup.blocksRaycasts = false;
+
+        var labelObject = new GameObject("Feedback Text", typeof(RectTransform), typeof(TextMeshProUGUI));
+        RectTransform labelRect = labelObject.GetComponent<RectTransform>();
+        labelRect.SetParent(rect, false);
+        labelRect.anchorMin = Vector2.zero;
+        labelRect.anchorMax = Vector2.one;
+        labelRect.offsetMin = new Vector2(18f, 4f);
+        labelRect.offsetMax = new Vector2(-18f, -4f);
+        purchaseFeedback = labelObject.GetComponent<TextMeshProUGUI>();
+        purchaseFeedback.font = coinValueText != null ? coinValueText.font : TMP_Settings.defaultFontAsset;
+        purchaseFeedback.fontSize = 22f;
+        purchaseFeedback.fontSizeMin = 17f;
+        purchaseFeedback.fontSizeMax = 22f;
+        purchaseFeedback.enableAutoSizing = true;
+        purchaseFeedback.alignment = TextAlignmentOptions.Center;
+        purchaseFeedback.textWrappingMode = TextWrappingModes.NoWrap;
+        purchaseFeedback.raycastTarget = false;
+        purchaseFeedback.color = new Color32(255, 236, 194, 255);
+    }
+
+    private void ShowPurchaseFeedback(PurchaseResult result)
+    {
+        if (purchaseFeedback == null || purchaseFeedbackGroup == null) return;
+        string message = result switch
+        {
+            PurchaseResult.Success => "Added to Collection",
+            PurchaseResult.NotEnoughMoney => "Not enough Coins.",
+            PurchaseResult.NotEnoughGem => "Not enough Gems.",
+            PurchaseResult.NotEnoughMoneyAndGem => "Not enough Coins.",
+            PurchaseResult.InventoryFull => "Card inventory is full.",
+            PurchaseResult.EventClosed => "This sale has ended.",
+            PurchaseResult.SaveFailed => "Could not save the purchase. No currency was spent; try again.",
+            _ => "Purchase unavailable."
+        };
+        purchaseFeedback.text = LunaLocalization.Translate(message);
+        purchaseFeedback.color = result == PurchaseResult.Success
+            ? new Color32(255, 236, 194, 255)
+            : new Color32(255, 174, 164, 255);
+        purchaseFeedbackGroup.alpha = 1f;
+        if (purchaseFeedbackRoutine != null) StopCoroutine(purchaseFeedbackRoutine);
+        purchaseFeedbackRoutine = StartCoroutine(HidePurchaseFeedback());
+    }
+
+    private IEnumerator HidePurchaseFeedback()
+    {
+        yield return new WaitForSecondsRealtime(1.8f);
+        for (float t = 0f; t < 0.22f; t += Time.unscaledDeltaTime)
+        {
+            if (purchaseFeedbackGroup == null) yield break;
+            purchaseFeedbackGroup.alpha = 1f - Mathf.Clamp01(t / 0.22f);
+            yield return null;
+        }
+        if (purchaseFeedbackGroup != null) purchaseFeedbackGroup.alpha = 0f;
+        purchaseFeedbackRoutine = null;
+    }
+
     private void OnDisable()
     {
-        if (balancePulse == null) return;
-        StopCoroutine(balancePulse);
-        RestoreBalanceColor();
+        if (balancePulse != null)
+        {
+            StopCoroutine(balancePulse);
+            RestoreBalanceColor();
+        }
+        if (purchaseFeedbackRoutine != null)
+        {
+            StopCoroutine(purchaseFeedbackRoutine);
+            purchaseFeedbackRoutine = null;
+        }
     }
 
     public void PlayInteractionFeedback(Transform target)
@@ -640,6 +733,7 @@ public class ShopScreen : MonoBehaviour
 
         PurchaseResult result =
             storeManager.BuyCard(card);
+        ShowPurchaseFeedback(result);
 
         if (result == PurchaseResult.Success)
         {

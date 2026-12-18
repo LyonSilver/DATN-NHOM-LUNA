@@ -251,10 +251,8 @@ internal sealed class BattleStatusReadoutRow : MonoBehaviour
         if (tooltipRect == null)
             return;
 
-        Canvas canvas = GetComponentInParent<Canvas>();
-        Canvas rootCanvas = canvas != null ? canvas.rootCanvas : null;
-        RectTransform canvasRect = rootCanvas != null ? rootCanvas.transform as RectTransform : null;
-        if (canvasRect == null)
+        RectTransform tooltipSpace = tooltipRect.parent as RectTransform;
+        if (tooltipSpace == null)
             return;
 
         bool vietnamese = LunaLocalization.IsVietnamese;
@@ -269,12 +267,19 @@ internal sealed class BattleStatusReadoutRow : MonoBehaviour
         tooltipText.text = $"<b>{LunaLocalization.Translate(fullName).ToUpperInvariant()}</b>  <color=#EBC46E>{remaining}</color>\n{description}";
 
         Vector2 local;
-        Camera eventCamera = rootCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : eventData.pressEventCamera;
-        RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, eventData.position, eventCamera, out local);
+        Canvas rootCanvas = tooltipSpace.GetComponentInParent<Canvas>()?.rootCanvas;
+        Camera eventCamera = rootCanvas == null || rootCanvas.renderMode == RenderMode.ScreenSpaceOverlay
+            ? null
+            : eventData.pressEventCamera != null ? eventData.pressEventCamera : rootCanvas.worldCamera;
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                tooltipSpace, eventData.position, eventCamera, out local))
+            return;
         local += new Vector2(0f, 20f);
-        Rect bounds = canvasRect.rect;
-        local.x = Mathf.Clamp(local.x, bounds.xMin + 120f, bounds.xMax - 120f);
-        local.y = Mathf.Clamp(local.y, bounds.yMin + 38f, bounds.yMax - 38f);
+        Rect bounds = tooltipSpace.rect;
+        float horizontalMargin = Mathf.Min(120f, bounds.width * 0.5f);
+        float verticalMargin = Mathf.Min(38f, bounds.height * 0.5f);
+        local.x = Mathf.Clamp(local.x, bounds.xMin + horizontalMargin, bounds.xMax - horizontalMargin);
+        local.y = Mathf.Clamp(local.y, bounds.yMin + verticalMargin, bounds.yMax - verticalMargin);
         tooltipRect.anchoredPosition = local;
         tooltipRect.SetAsLastSibling();
         tooltipRect.gameObject.SetActive(true);

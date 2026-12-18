@@ -30,6 +30,6 @@ public class StageSelectHud : MonoBehaviour
         foreach (StageProgress p in d.stages) total += p.bestStars;
         int need = 50 * d.playerLevel;
         hudText.text = "Lv. " + d.playerLevel + "     EXP " + d.exp + "/" + need
-                     + "     Coin " + d.coin + "     Sao " + total + "/" + maxStars;
+                     + "     Coin " + d.coin + "     Stars " + total + "/" + maxStars;
     }
 }

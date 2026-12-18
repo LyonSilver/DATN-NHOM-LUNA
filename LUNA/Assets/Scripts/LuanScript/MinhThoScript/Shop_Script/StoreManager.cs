@@ -8,7 +8,8 @@ public enum PurchaseResult
     NotEnoughMoney,
     NotEnoughGem,
     NotEnoughMoneyAndGem,
-    EventClosed
+    EventClosed,
+    SaveFailed
 }
 
 public class StoreManager : MonoBehaviour
@@ -119,17 +120,25 @@ public class StoreManager : MonoBehaviour
                 return PurchaseResult.InvalidCard;
         }
 
-        if (!cardInventory.AddCard(card, persist: false))
+        int coinCost = card.purchaseType == PurchaseType.Gem ? 0 : card.moneyCost;
+        int gemCost = card.purchaseType == PurchaseType.Money ? 0 : card.gemCost;
+        PurchaseResult transactionFailure = PurchaseResult.SaveFailed;
+        bool committed = _SaveSystem.TryCommitTransaction(save =>
         {
-            return PurchaseResult.InventoryFull;
-        }
+            if (!currencyManager.TrySpend(save, coinCost, gemCost))
+            {
+                transactionFailure = save.coin < coinCost && save.gem < gemCost
+                    ? PurchaseResult.NotEnoughMoneyAndGem
+                    : save.coin < coinCost
+                        ? PurchaseResult.NotEnoughMoney
+                        : PurchaseResult.NotEnoughGem;
+                return false;
+            }
 
-        _SaveData save = _SaveSystem.Load();
-        if (card.purchaseType != PurchaseType.Gem)
-            save.coin -= card.moneyCost;
-        if (card.purchaseType != PurchaseType.Money)
-            save.gem -= card.gemCost;
-        _SaveSystem.Save();
-        return PurchaseResult.Success;
+            if (cardInventory.AddCard(card, persist: false)) return true;
+            transactionFailure = PurchaseResult.InventoryFull;
+            return false;
+        });
+        return committed ? PurchaseResult.Success : transactionFailure;
     }
 }

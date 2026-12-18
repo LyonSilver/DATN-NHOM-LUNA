@@ -489,9 +489,10 @@ public class RoundManager : MonoBehaviour
         _SaveData save = _SaveSystem.Load();
         StageProgress progress = save.Get(activeStage.stageId);
         bool firstClear = !progress.cleared;
+        bool firstClearForDifficulty = progress.Stars(activeDifficulty) == 0;
         currentCoin = activeStage.GetRewardCoin(activeDifficulty,
             firstClear || activeDifficulty == Difficulty.Hard && progress.hardStars == 0);
-        currentExp = activeStage.GetRewardExp(activeDifficulty);
+        currentExp = activeStage.GetRewardExp(activeDifficulty, firstClearForDifficulty);
 
         // Cộng Coin và EXP.
         save.battlesPlayed = AddReward(save.battlesPlayed, 1);
@@ -526,7 +527,7 @@ public class RoundManager : MonoBehaviour
         }
 
         int damageTaken = battleStats != null ? battleStats.DamageReceived : 50;
-        BattleScore = Mathf.Clamp(600 - Mathf.Clamp(damageTaken, 0, 200) * 3, 0, 600);
+        BattleScore = CalculateBattleScore(damageTaken, maxRound);
         EarnedStars = BattleScore >= 450 ? 3 : BattleScore >= 250 ? 2 : 1;
         float roll = Random.value;
 #if UNITY_EDITOR
@@ -558,6 +559,18 @@ public class RoundManager : MonoBehaviour
     private static int AddReward(int balance, int amount)
     {
         return (int)System.Math.Min(int.MaxValue, (long)Mathf.Max(0, balance) + Mathf.Max(0, amount));
+    }
+
+    /// <summary>
+    /// Rates damage against the average number of encounters in a stage, so
+    /// the same per-round performance earns the same score on one- and
+    /// multi-round stages.
+    /// </summary>
+    public static int CalculateBattleScore(int damageTaken, int roundCount)
+    {
+        int rounds = Mathf.Max(1, roundCount);
+        float damagePerRound = Mathf.Clamp(damageTaken, 0, 200 * rounds) / (float)rounds;
+        return Mathf.Clamp(Mathf.RoundToInt(600f - damagePerRound * 3f), 0, 600);
     }
 
     // =====================================

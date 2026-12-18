@@ -385,8 +385,8 @@ MonoBehaviour:
   enemyHealth: {fileID: 8339816835011964806}
   transformation: {fileID: 2674974701363113691}
   enemyAttack: {fileID: 1903135371492963395}
-  baseMaxHP: 100
-  awakenedMaxHP: 120
+  baseMaxHP: 55
+  awakenedMaxHP: 65
   transformationVFX: {fileID: 0}
   currentPhase: 1
 --- !u!114 &1903135371492963395
@@ -401,7 +401,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 50149f3b5aa6cba4a9c8fa103b12c011, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyAttack
-  damage: 10
+  damage: 7
   hitCount: 1
   firstHitDelay: 0
   hitInterval: 0.5
@@ -431,7 +431,7 @@ MonoBehaviour:
   elsaBossHealth: {fileID: 2640127484768724086}
   baseCriticalChance: 30
   baseCriticalMultiplier: 1.25
-  awakenedDamage: 18
+  awakenedDamage: 9
   awakenedSkills: []
   awakenedSkillChance: 70
   awakenedFreezeChance: 30
@@ -454,7 +454,7 @@ MonoBehaviour:
   dashToPlayer: 1
   animationDuration: 1.05
   hitVfx: {fileID: 0}
-  baseDamage: 10
+  baseDamage: 6
   criticalMultiplier: 1.25
   criticalChance: 30
   hitCount: 2

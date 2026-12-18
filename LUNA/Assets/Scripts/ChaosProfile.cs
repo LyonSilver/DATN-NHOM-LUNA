@@ -47,7 +47,7 @@ namespace ChaosMiniProfile
         private void OnEnable()
         {
             _SaveSystem.ProfileChanged += OnProfileChanged;
-            LunaLocalization.LanguageChanged += UpdateAccountLabels;
+            LunaLocalization.LanguageChanged += OnLanguageChanged;
             Refresh();
             UpdateAccountLabels();
         }
@@ -55,10 +55,16 @@ namespace ChaosMiniProfile
         private void OnDisable()
         {
             _SaveSystem.ProfileChanged -= OnProfileChanged;
-            LunaLocalization.LanguageChanged -= UpdateAccountLabels;
+            LunaLocalization.LanguageChanged -= OnLanguageChanged;
         }
 
         private void OnProfileChanged()
+        {
+            Refresh();
+            UpdateAccountLabels();
+        }
+
+        private void OnLanguageChanged()
         {
             Refresh();
             UpdateAccountLabels();
@@ -348,7 +354,20 @@ namespace ChaosMiniProfile
             ShowPage(infoPage);
             Refresh();
             ConfigureNameInput();
-            if (nameInput != null) nameInput.SetTextWithoutNotify(_SaveSystem.Load().playerName ?? "Player");
+            if (nameInput != null)
+            {
+                string savedName = _SaveSystem.Load().playerName;
+                nameInput.SetTextWithoutNotify(string.IsNullOrWhiteSpace(savedName) ? "Player" : savedName);
+                if (nameInput.textComponent != null)
+                {
+                    nameInput.textComponent.color = new Color32(255, 238, 200, 255);
+                    nameInput.textComponent.enableAutoSizing = true;
+                    nameInput.textComponent.fontSizeMin = 13f;
+                    nameInput.textComponent.fontSizeMax = 16f;
+                    nameInput.textComponent.textWrappingMode = TextWrappingModes.NoWrap;
+                }
+                nameInput.ForceLabelUpdate();
+            }
         }
 
         private void ConfigureNameInput()
@@ -439,8 +458,19 @@ namespace ChaosMiniProfile
             if (details != null)
             {
                 int cleared = save.stages != null ? save.stages.FindAll(stage => stage != null && stage.cleared).Count : 0;
-                details.text = $"Trận đấu: {matches:N0}   |   Thắng: {wins:N0}\n" +
-                    $"Màn đã qua: {cleared:N0}\nCoin: {save.coin:N0}   |   Gem: {save.gem:N0}";
+                details.text = $"{LunaLocalization.Translate("Matches")}: {matches:N0}   |   " +
+                    $"{LunaLocalization.Translate("Wins")}: {wins:N0}\n" +
+                    $"{LunaLocalization.Translate("Stages cleared")}: {cleared:N0}\n" +
+                    $"{LunaLocalization.Translate("Coin")}: {save.coin:N0}   |   " +
+                    $"{LunaLocalization.Translate("Gem")}: {save.gem:N0}";
+                details.gameObject.SetActive(true);
+                details.color = new Color32(255, 226, 163, 255);
+                details.enableAutoSizing = true;
+                details.fontSizeMin = 13f;
+                details.fontSizeMax = 16f;
+                details.textWrappingMode = TextWrappingModes.Normal;
+                details.alignment = TextAlignmentOptions.TopLeft;
+                details.margin = new Vector4(8f, 4f, 8f, 4f);
             }
             ApplySprite(avatar, popupAvatar, avatars, save.avatarIndex);
             ApplySprite(frame, popupFrame, frames, save.avatarFrameIndex);

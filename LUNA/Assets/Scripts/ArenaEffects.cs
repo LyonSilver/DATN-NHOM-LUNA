@@ -255,8 +255,14 @@ public sealed class ArenaEffects : MonoBehaviour
             1f / banner.transform.localScale.y,
             1f);
         arena.intentLabel = textObject.AddComponent<TextMeshPro>();
-        arena.intentLabel.text = $"{title}\n{detail}";
+        string[] detailParts = detail.Split('•');
+        for (int i = 0; i < detailParts.Length; i++)
+            detailParts[i] = LunaLocalization.Translate(detailParts[i].Trim());
+        arena.intentLabel.text = $"{LunaLocalization.Translate(title)}\n{string.Join("  •  ", detailParts)}";
         arena.intentLabel.fontSize = 4.2f;
+        arena.intentLabel.enableAutoSizing = true;
+        arena.intentLabel.fontSizeMin = 2.4f;
+        arena.intentLabel.fontSizeMax = 4.2f;
         arena.intentLabel.fontStyle = FontStyles.Bold;
         arena.intentLabel.alignment = TextAlignmentOptions.Center;
         arena.intentLabel.color = tint;

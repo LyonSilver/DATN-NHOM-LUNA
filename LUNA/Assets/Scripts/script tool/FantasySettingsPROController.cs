@@ -12,7 +12,6 @@ public class FantasySettingsPROController : MonoBehaviour
     public Button languageButton;
     public Button music, back;
     public TMP_Text musicState;
-    bool musicEnabled = true;
 
     private void OnEnable() => LunaLocalization.LanguageChanged += UpdateLanguageLabel;
     private void OnDisable() => LunaLocalization.LanguageChanged -= UpdateLanguageLabel;
@@ -28,7 +27,7 @@ public class FantasySettingsPROController : MonoBehaviour
         EnsureNavigationLabel(audioTabButton, "AUDIO");
         EnsureNavigationLabel(graphics, "DISPLAY");
         EnsureNavigationLabel(back, "BACK");
-        EnsureNavigationLabel(music, musicEnabled ? "MUSIC: ON" : "MUSIC: OFF");
+        if (music != null) music.gameObject.SetActive(false); // Music slider is the single music control.
         if (save) save.onClick.AddListener(SaveAllSettings);
         if (signOut)
         {
@@ -38,11 +37,9 @@ public class FantasySettingsPROController : MonoBehaviour
         if (reset) reset.onClick.AddListener(ResetSettings);
         if (graphics) graphics.onClick.AddListener(ShowGraphics);
         if (audioTabButton) audioTabButton.onClick.AddListener(ShowAudio);
-        if (music) music.onClick.AddListener(ToggleMusic);
         if (back) back.onClick.AddListener(() => settings.Back());
         EnsureLanguageButton();
         EnsureTitleLabel();
-        musicEnabled = PlayerPrefs.GetInt("FantasySettings.MusicEnabled", 1) == 1;
         UpdateMusic(); ShowAudio();
     }
 
@@ -58,10 +55,17 @@ public class FantasySettingsPROController : MonoBehaviour
             var rect = (RectTransform)buttonObject.transform;
             rect.anchorMin = rect.anchorMax = new Vector2(1f, 1f);
             rect.pivot = new Vector2(1f, 1f);
-            rect.anchoredPosition = new Vector2(-250f, -175f);
-            rect.sizeDelta = new Vector2(205f, 48f);
+            rect.anchoredPosition = new Vector2(-255f, -175f);
+            rect.sizeDelta = new Vector2(235f, 48f);
             var image = buttonObject.GetComponent<Image>();
             image.color = new Color32(72, 43, 104, 245);
+            Image actionImage = save != null ? save.targetGraphic as Image : null;
+            if (actionImage != null)
+            {
+                image.sprite = actionImage.sprite;
+                image.type = actionImage.type;
+                image.pixelsPerUnitMultiplier = actionImage.pixelsPerUnitMultiplier;
+            }
             languageButton = buttonObject.GetComponent<Button>();
             languageButton.targetGraphic = image;
             var labelObject = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
@@ -73,14 +77,14 @@ public class FantasySettingsPROController : MonoBehaviour
             labelRect.offsetMax = new Vector2(-5f, -1f);
             var label = labelObject.GetComponent<TextMeshProUGUI>();
             label.alignment = TextAlignmentOptions.Center;
-            label.fontSize = 20f;
+            label.fontSize = 17f;
             if (settings != null && settings.masterValue != null)
                 label.font = settings.masterValue.font;
             else
                 label.font = TMP_Settings.defaultFontAsset;
             label.enableAutoSizing = true;
             label.fontSizeMin = 13f;
-            label.fontSizeMax = 20f;
+            label.fontSizeMax = 17f;
             label.color = new Color32(255, 230, 173, 255);
             label.raycastTarget = false;
         }
@@ -113,13 +117,15 @@ public class FantasySettingsPROController : MonoBehaviour
             var labelObject = new GameObject(key + " Label", typeof(RectTransform), typeof(TextMeshProUGUI));
             labelObject.transform.SetParent(button.transform, false);
             label = labelObject.GetComponent<TMP_Text>();
-            RectTransform rect = label.rectTransform;
-            rect.anchorMin = new Vector2(0f, 0f);
-            rect.anchorMax = new Vector2(1f, 0f);
-            rect.pivot = new Vector2(0.5f, 0f);
-            rect.anchoredPosition = new Vector2(0f, 2f);
-            rect.sizeDelta = new Vector2(-12f, 28f);
         }
+        // Place the caption below the icon's decorative frame, while keeping it
+        // inside the button hit area so both icon and label remain easy to tap.
+        RectTransform rect = label.rectTransform;
+        rect.anchorMin = new Vector2(0f, 0f);
+        rect.anchorMax = new Vector2(1f, 0f);
+        rect.pivot = new Vector2(0.5f, 1f);
+        rect.anchoredPosition = new Vector2(0f, -8f);
+        rect.sizeDelta = new Vector2(-12f, 26f);
         label.text = LunaLocalization.Translate(key);
         label.alignment = TextAlignmentOptions.Center;
         label.enableAutoSizing = true;
@@ -180,7 +186,7 @@ public class FantasySettingsPROController : MonoBehaviour
         {
             TMP_Text label = languageButton.GetComponentInChildren<TMP_Text>();
             if (label != null)
-                label.text = LunaLocalization.Translate("LANGUAGE: ENGLISH");
+                label.text = LunaLocalization.Translate("LANGUAGE: EN");
         }
         ConfigureActionButton(save, "SAVE ALL");
         ConfigureActionButton(signOut, "SIGN OUT");
@@ -189,12 +195,10 @@ public class FantasySettingsPROController : MonoBehaviour
         EnsureNavigationLabel(audioTabButton, "AUDIO");
         EnsureNavigationLabel(graphics, "DISPLAY");
         EnsureNavigationLabel(back, "BACK");
-        EnsureNavigationLabel(music, musicEnabled ? "MUSIC: ON" : "MUSIC: OFF");
         bool showingAudio = audioPage == null || audioPage.activeSelf;
         SetTabSelected(audioTabButton, showingAudio);
         SetTabSelected(graphics, !showingAudio);
-        if (musicState)
-            musicState.text = LunaLocalization.Translate("APPLIES NOW • SAVE ALL");
+        UpdateMusic();
     }
     Button FindButton(string objectName)
     {
@@ -206,6 +210,7 @@ public class FantasySettingsPROController : MonoBehaviour
     {
         if (audioPage) audioPage.SetActive(true);
         if (graphicsPage) graphicsPage.SetActive(false);
+        Canvas.ForceUpdateCanvases();
         SetTabSelected(audioTabButton, true);
         SetTabSelected(graphics, false);
     }
@@ -214,6 +219,7 @@ public class FantasySettingsPROController : MonoBehaviour
     {
         if (audioPage) audioPage.SetActive(false);
         if (graphicsPage) graphicsPage.SetActive(true);
+        Canvas.ForceUpdateCanvases();
         SetTabSelected(audioTabButton, false);
         SetTabSelected(graphics, true);
     }
@@ -248,33 +254,23 @@ public class FantasySettingsPROController : MonoBehaviour
         else
             settings?.Back();
     }
-    public void ToggleMusic()
-    {
-        musicEnabled = !musicEnabled;
-        PlayerPrefs.SetInt("FantasySettings.MusicEnabled", musicEnabled ? 1 : 0);
-        PlayerPrefs.Save();
-        FantasyAudioChannelSource.SetMusicEnabled(musicEnabled);
-        UpdateMusic();
-    }
     void ResetSettings()
     {
         if (settings) settings.ResetSettings();
-        musicEnabled = PlayerPrefs.GetInt("FantasySettings.MusicEnabled", 1) != 0;
         UpdateMusic();
     }
     void UpdateMusic()
     {
-        EnsureNavigationLabel(music, musicEnabled ? "MUSIC: ON" : "MUSIC: OFF");
         if (musicState)
         {
-            musicState.text = LunaLocalization.Translate("APPLIES NOW • SAVE ALL");
+            musicState.text = LunaLocalization.Translate("LIVE PREVIEW • SAVE TO KEEP");
             musicState.enableAutoSizing = true;
-            musicState.fontSize = 22f;
+            musicState.fontSize = 18f;
             musicState.fontSizeMin = 14f;
-            musicState.fontSizeMax = 22f;
+            musicState.fontSizeMax = 18f;
+            musicState.alignment = TextAlignmentOptions.Center;
+            musicState.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 700f);
         }
-        FantasyAudioChannelSource.SetMusicEnabled(musicEnabled);
-        if (settings && settings.mixer) settings.mixer.SetFloat(settings.musicParameter,
-            musicEnabled && settings.musicSlider ? Mathf.Log10(Mathf.Max(0.0001f, settings.musicSlider.value)) * 20f : -80f);
+        FantasyAudioChannelSource.SetMusicEnabled(true);
     }
 }

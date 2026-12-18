@@ -9,6 +9,7 @@ public class IslandStagePanel : MonoBehaviour
 {
     [Header("Tham chiếu")]
     [SerializeField] IslandSelector selector;
+    [SerializeField] IslandStageManager islandManager;
     [SerializeField] CanvasGroup group;
     [SerializeField] RectTransform panelRect;
 
@@ -32,8 +33,13 @@ public class IslandStagePanel : MonoBehaviour
     Difficulty difficulty = Difficulty.Normal;
     float shownX, hiddenX;
     bool isOpen;
+    bool lockedPreview;
     int openFrame;
     Coroutine slide;
+    bool bestAutoSizing;
+    float bestFontSize;
+    float bestFontSizeMin;
+    float bestFontSizeMax;
 
     static Color Hex(string h)
     {
@@ -43,6 +49,14 @@ public class IslandStagePanel : MonoBehaviour
 
     void Awake()
     {
+        if (islandManager == null) islandManager = FindFirstObjectByType<IslandStageManager>();
+        if (bestText != null)
+        {
+            bestAutoSizing = bestText.enableAutoSizing;
+            bestFontSize = bestText.fontSize;
+            bestFontSizeMin = bestText.fontSizeMin;
+            bestFontSizeMax = bestText.fontSizeMax;
+        }
         shownX = panelRect.anchoredPosition.x;
         hiddenX = shownX + panelRect.rect.width + 80f;
         SetPosX(hiddenX);
@@ -60,11 +74,15 @@ public class IslandStagePanel : MonoBehaviour
     void OnEnable()
     {
         if (selector != null) selector.StageChosen += Open;
+        if (selector != null) selector.LockedStageChosen += OpenLocked;
+        LunaLocalization.LanguageChanged += Refresh;
     }
 
     void OnDisable()
     {
         if (selector != null) selector.StageChosen -= Open;
+        if (selector != null) selector.LockedStageChosen -= OpenLocked;
+        LunaLocalization.LanguageChanged -= Refresh;
     }
 
     void SetPosX(float x)
@@ -76,8 +94,19 @@ public class IslandStagePanel : MonoBehaviour
 
     public void Open(StageData data)
     {
+        Show(data, false);
+    }
+
+    void OpenLocked(StageData data)
+    {
+        Show(data, true);
+    }
+
+    void Show(StageData data, bool showLockedPreview)
+    {
         if (data == null) return;
         current = data;
+        lockedPreview = showLockedPreview;
         isOpen = true;
         openFrame = Time.frameCount;
         difficulty = GameSession.SavedDifficulty;
@@ -86,7 +115,9 @@ public class IslandStagePanel : MonoBehaviour
 
         if (selector != null) selector.InputLocked = true;
 
-        titleText.text = data.displayName + (data.isBossStage ? "  [BOSS]" : "");
+        titleText.text = LunaLocalization.Translate(data.displayName) +
+            (data.isBossStage ? (LunaLocalization.IsVietnamese ? "  [TRÙM]" : "  [BOSS]") : "") +
+            (lockedPreview ? (LunaLocalization.IsVietnamese ? "  ·  ĐANG KHÓA" : "  ·  LOCKED") : "");
 
         Refresh();
         StartSlide(true);
@@ -118,25 +149,70 @@ public class IslandStagePanel : MonoBehaviour
 
     void Refresh()
     {
-        Paint(easyButton, difficulty == Difficulty.Easy);
-        Paint(normalButton, difficulty == Difficulty.Normal);
-        Paint(hardButton, difficulty == Difficulty.Hard);
+        Paint(easyButton, !lockedPreview && difficulty == Difficulty.Easy);
+        Paint(normalButton, !lockedPreview && difficulty == Difficulty.Normal);
+        Paint(hardButton, !lockedPreview && difficulty == Difficulty.Hard);
 
         if (current == null) return;
         StageProgress progress = _SaveSystem.Load().Get(current.stageId);
         bool hardUnlocked = progress.CanPlay(Difficulty.Hard);
-        hardButton.interactable = hardUnlocked;
+        hardButton.interactable = !lockedPreview && hardUnlocked;
+        if (easyButton != null) easyButton.interactable = !lockedPreview;
+        if (normalButton != null) normalButton.interactable = !lockedPreview;
+        if (startButton != null) startButton.interactable = !lockedPreview;
         TMP_Text hardLabel = hardButton.GetComponentInChildren<TMP_Text>();
         if (hardLabel != null) hardLabel.text = "Hard";
-        bestText.text = $"Easy {progress.easyStars}/3   •   Normal {progress.normalStars}/3   •   Hard {progress.hardStars}/3";
-        descriptionText.text = current.GetEncounterPreview(difficulty);
-        rewardText.text = current.GetRewardPreview(difficulty, progress.cleared, progress.hardStars > 0) +
-            (hardUnlocked ? "" : "\nHard locked: earn 3 stars on Normal");
+        bestText.text = lockedPreview ? BuildUnlockRequirement(current) :
+            $"Easy {progress.easyStars}/3   •   Normal {progress.normalStars}/3   •   Hard {progress.hardStars}/3";
+        bestText.text = LunaLocalization.Translate(bestText.text);
+        bestText.enableAutoSizing = lockedPreview || bestAutoSizing;
+        bestText.fontSizeMin = lockedPreview ? Mathf.Min(20f, bestFontSize) : bestFontSizeMin;
+        bestText.fontSizeMax = lockedPreview ? bestFontSize : bestFontSizeMax;
+        descriptionText.text = LunaLocalization.Translate(current.GetEncounterPreview(difficulty));
+        rewardText.text = LunaLocalization.Translate(current.GetRewardPreview(difficulty, progress.cleared,
+            progress.hardStars > 0, progress.Stars(difficulty) == 0) +
+            (hardUnlocked ? "" : "\nHard locked: earn 3 stars on Normal"));
+    }
+
+    string BuildUnlockRequirement(StageData data)
+    {
+        _SaveData save = _SaveSystem.Load();
+        IslandStage previousIsland = null;
+        if (islandManager != null && islandManager.Islands != null)
+        {
+            IslandStage[] islands = islandManager.Islands;
+            for (int i = 0; i < islands.Length; i++)
+            {
+                if (islands[i] == null || islands[i].Data != data) continue;
+                if (i > 0) previousIsland = islands[i - 1];
+                break;
+            }
+        }
+
+        if (previousIsland != null && previousIsland.Data != null &&
+            !save.Get(previousIsland.Data.stageId).cleared)
+        {
+            string previousName = LunaLocalization.Translate(previousIsland.Data.displayName);
+            return LunaLocalization.IsVietnamese
+                ? $"Hoàn thành đảo trước: {previousName}."
+                : $"Clear previous island: {previousName}.";
+        }
+
+        if (save.playerLevel < data.requiredPlayerLevel)
+        {
+            return LunaLocalization.IsVietnamese
+                ? $"Cần đạt cấp {data.requiredPlayerLevel} (hiện tại: {save.playerLevel})."
+                : $"Reach level {data.requiredPlayerLevel} (current level {save.playerLevel}).";
+        }
+
+        return LunaLocalization.IsVietnamese
+            ? "Hoàn thành đảo phía trước."
+            : "Clear the previous island.";
     }
 
     void StartStage()
     {
-        if (current == null || !_SaveSystem.Load().Get(current.stageId).CanPlay(difficulty)) return;
+        if (lockedPreview || current == null || !_SaveSystem.Load().Get(current.stageId).CanPlay(difficulty)) return;
         GameSession.CurrentStage = current;
         GameSession.RememberDifficulty(difficulty);
 

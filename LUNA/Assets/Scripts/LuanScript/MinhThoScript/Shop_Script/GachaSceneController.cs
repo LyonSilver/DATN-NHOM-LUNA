@@ -478,23 +478,41 @@ public sealed class GachaSceneController : MonoBehaviour
         singlePullButton.interactable = tenPullButton.interactable = false;
         lastGachaRewards.Clear();
         selectedIndex = 0;
-        int duplicateCoins = 0;
+        var prizes = new List<CardData>(count);
         for (int i = 0; i < count; i++)
         {
             bool summon = summonPercent >= 100f || Random.value * 100f < summonPercent;
             int group = summon ? 4 : RollStandardLevel();
-            CardData prize = pool[group][Random.Range(0, pool[group].Count)];
-            bool converted = !cardInventory.CanAddCard(prize) || !cardInventory.AddCard(prize, persist: false);
-            if (converted) duplicateCoins += GameEconomy.DuplicateCardCoins;
-            lastGachaRewards.Add(new GachaReward(prize, converted));
+            prizes.Add(pool[group][Random.Range(0, pool[group].Count)]);
         }
 
-        _SaveData save = _SaveSystem.Load();
-        save.gem -= cost;
-        save.coin = (int)System.Math.Min(int.MaxValue, (long)save.coin + duplicateCoins);
-        save.gachaPulls = (int)System.Math.Min(int.MaxValue, (long)save.gachaPulls + count);
-        _SaveSystem.Save();
-        rewardPullCount = save.gachaPulls;
+        int duplicateCoins = 0;
+        bool committed = _SaveSystem.TryCommitTransaction(save =>
+        {
+            if (!currencyManager.TrySpend(save, 0, cost)) return false;
+            for (int i = 0; i < prizes.Count; i++)
+            {
+                CardData prize = prizes[i];
+                bool converted = !cardInventory.CanAddCard(prize) || !cardInventory.AddCard(prize, persist: false);
+                if (converted) duplicateCoins = (int)System.Math.Min(int.MaxValue,
+                    (long)duplicateCoins + GameEconomy.DuplicateCardCoins);
+                lastGachaRewards.Add(new GachaReward(prize, converted));
+            }
+            save.coin = (int)System.Math.Min(int.MaxValue, (long)Mathf.Max(0, save.coin) + duplicateCoins);
+            save.gachaPulls = (int)System.Math.Min(int.MaxValue, (long)save.gachaPulls + count);
+            return true;
+        });
+        if (!committed)
+        {
+            lastGachaRewards.Clear();
+            pulling = false;
+            singlePullButton.interactable = tenPullButton.interactable = true;
+            RefreshGachaBalance();
+            ShowGachaError("Could not save the summon. No Gems were spent; try again.");
+            return;
+        }
+
+        rewardPullCount = _SaveSystem.Load().gachaPulls;
         RefreshGachaBalance();
         StartCoroutine(RevealGacha());
     }

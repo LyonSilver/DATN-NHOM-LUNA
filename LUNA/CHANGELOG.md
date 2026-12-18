@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Settings audio labels now identify `Master`, `Music` and `SFX`, and the live-preview hint is shorter and translated in English/Vietnamese. The existing single Save All, Sign Out and Reset actions remain.
+- Battle score evaluates average damage per encounter, so multi-round stages use the same star-rating standard as single-round stages; automated boundary checks cover one and two rounds.
+- Reduced the LV3-only GreenGoblem from 100 to 72 HP after a live starter-deck playthrough exposed a stall. Kept its two-hit Critical Strike; the actual four-card starter deck now clears LV3 Normal with three stars.
+
 - Gacha now plays summon and per-card reveal cues through the shared SFX channel and translates its title, odds, card details, errors and result totals in English/Vietnamese. The playable-build validator checks both scene audio references; Campaign QA asserts a funded pull starts Gacha audio.
 - Corrected Lobby radial button anchors and serialized positions to match the runtime ring; reloaded and visually checked at 1280×720, 16:9 and 16:10.
 - Fixed Settings Close, which retained a stale SceneTransition listener to the missing TutorialScene and also ran the controller Back handler. Removed the serialized listener/component and added validator checks for stale Close routes and the removed duplicate Fullscreen shortcut. Unity playable-build validation passes.
@@ -364,3 +368,114 @@
 ## 2026-12-18 — Battle result audio
 - Confirmed existing Shop feedback for open/close, hover, purchase success and rejection. Added original generated Victory/Defeat cues when the battle result panel is shown, through the shared SFX channel.
 - Playable-build validator now requires all four gameplay cue resources. Unity 6.3 import and validation passed; the full Isolated Campaign QA reran through victory, rewards, economy/shop and returned to Lobby. Console finished with 0 warnings/errors. No EXE build.
+
+- Unity Campaign QA completed after Gacha audio/localization changes; validator and full suite passed, including x1/x10 pulls and gallery reopening. Game View review confirmed all result stat labels and Victory rewards are visible. Quest Journal QA now waits for the Side Quests list to rebuild before clicking a row, avoiding a flaky immediate assertion.
+- Battle result reward tiles now remain visible on defeat with explicit zero amounts for Coin, EXP and Gems. Campaign QA asserts values for both outcomes; full Unity suite, playable-build validator and isolated account-save smoke test passed. The account smoke test intentionally emits recovery/future-schema warnings against temporary test data. No EXE build.
+- Follow-up: centered and bolded result reward amounts after seeing that small zero labels were hard to read. Campaign QA now asserts the visible text value, font weight, size and alignment; victory result reviewed in Game View, suite returned to Lobby, Console 0 warnings/errors.
+
+## 2026-12-18 — Settings UX
+- Gộp nút lưu thành Save All, giữ Reset và thêm Sign Out tài khoản; loại bỏ điều khiển nhạc trùng, sắp gọn Audio/Display và bổ sung nhãn FPS rõ ràng.
+- Căn lại hàng nút và nhãn ngôn ngữ; giảm cỡ/auto-size nhãn Volume để bản dịch tiếng Việt cách thanh trượt.
+
+## 2026-12-18 — Playability regression check
+- Re-ran Unity Playable Build validation and complete Isolated Campaign QA after the Settings work. Validator and campaign/economy/card/quest/Gacha markers passed; the run returned Unity to Lobby/Edit Mode. No executable was built.
+
+## 2026-12-18 — Settings navigation spacing
+- Moved Audio/Display/Back captions below their decorative icon frames. Rechecked Vietnamese Audio and Display pages at 1920×1080; labels and all control rows fit without overlap.
+
+## 2026-12-18 — Settings responsive UI check
+- Verified Settings Audio and Display at 1280×720 in both languages. All controls and action buttons remain inside the panel and translated labels fit.
+
+## 2026-12-18 — Editor profiler capture utility
+- Added an Editor Play Mode capture utility and CSV audit output. It records 300 post-warmup frames and reports available runtime counters by scene/resolution.
+- Fixed frame-time unit scaling and explicitly started ProfilerRecorders; all-zero counters are now omitted. First verified SettingsScene sample (1920×1080): frame median/p95 6.948/7.258 ms, CPU main thread 4.247/4.802 ms, render thread 1.071/1.303 ms, GC allocation median 9,469 bytes/frame, Gfx memory 296 MB, texture memory 269 MB. GPU timing is unsupported/zero on the current setup. Treat results as Editor-only, not a Player benchmark. Editor build passed 0/0; no EXE built.
+
+## 2026-12-18 — Battle guide in Pause
+- Added a four-page English/Vietnamese battle guide in the existing Pause scene for turns, cards/Mana, enemy intent, defense/healing and status effects. Previous/Next/Back navigation and an Escape-to-close handler are included.
+- Fixed an instance-binding bug found during QA and coordinated Escape handling to keep the battle paused.
+- Visually checked the guide in Unity Play Mode. Expanded Pause QA to validate every page and both navigation directions; all six campaign arenas passed Settings, Continue, cancel and Exit checks. Editor C# compile: 0 errors; 23 existing CS0649 warnings in VFX importer/QA fixture fields. No EXE build.
+
+## 2026-12-18 — ICE intent localization
+- ICE enemy telegraphs now localize their action names plus damage/hit/freeze details, with auto-sized text to fit longer translations. Existing status badges and their hover descriptions were reviewed and already support Vietnamese.
+- Added a runtime regression that switches to Vietnamese for an ICE1 telegraph assertion and restores the user's setting in a `finally` block. Full Pause QA passed all six arenas; Editor C# build had 0 errors and 23 existing CS0649 warnings. No EXE build.
+
+## 2026-12-18 — Remaining combat popup localization
+- Translated the Frozen “cannot play” restriction and critical damage labels (for example, `CRIT -12` ↔ `CHÍ MẠNG -12`).
+- Campaign QA checks both translation directions and exercises an actual Frozen card click in Vietnamese, verifying the popup while Mana/card state remain unchanged and restoring the previous language.
+- Full isolated Campaign QA passed the new regression plus existing battle/card/economy/quest systems and returned Unity to Lobby/Edit Mode. Editor C# build: 0 errors, 23 existing CS0649 warnings. No EXE build.
+
+## 2026-12-18 — Local asset license inventory
+- Added `ASSET_LICENSE_AUDIT.md` documenting bundled license evidence, attribution conditions, and unresolved provenance/runtime checks.
+- Recorded the personal-use-only Pixel Game example font and incomplete local license evidence for Elemental Magic VFX Lite; static scan found no Pixel Game references outside TMP Examples & Extras, but final Player inclusion still needs verification.
+- No assets were deleted or changed; no EXE build.
+
+## 2026-12-18 — Six-island Editor performance baseline
+- Added six 300-frame Editor Play Mode captures (LV1–LV3, ICE1–ICE3, 1920×1080) and summarized them in `ProfilerAudits/campaign-editor-baseline-2026-12-18.md`.
+- Observed 6.821–6.941 ms frame median / 7.393–9.294 ms p95 and 10.62–11.80 KB/frame median GC allocations. DX12 Editor GPU timing is unavailable; LV2/LV3 texture memory counters are highest (~731–732 MiB).
+- Left project graphics settings unchanged pending call-stack diagnosis and Development Player/device measurements. No EXE build.
+
+## 2026-12-18 — GC allocation call-stack follow-up
+- Captured Profiler evidence on ICE3 with GC.Alloc call-stack capture enabled. The selected sample was polluted by EditorLoop/RenderLoop (~76 ms), and no script-specific allocation stack could be attributed. Kept source code unchanged pending a clean sample.
+- Editor C# project build passed with 0 warnings and 0 errors. No EXE build.
+
+## 2026-12-18 — Combat feedback and Lobby startup
+- Re-ran Unity Isolated Campaign QA through healing/shield card clicks, status effects, campaign rewards, Gacha, quests, Shop, wallet and economy replay; final marker passed. Live captures showed heal aura/HP recovery and ICE1 `BLOCK 12` feedback with VFX.
+- Added a static portal background fallback while Lobby H.264 video prepares its first frame and on decode error; the RawImage switches to video after its first valid frame. Unity imported the change and the scene displays the animated Lobby art. The video's timestamp correction warning remains.
+- Runtime C# build: 0 errors, 23 existing CS0649 importer warnings. No EXE build.
+
+## 2026-12-18 — Playable build validation
+- Ran Unity's Validate Playable Build after importing the Lobby video fallback. Scene paths, stages and official card catalog passed; no EXE was built. Runtime profiling, multi-resolution localization, full encounter balance and final release QA remain open.
+
+## 2026-12-18 — Enemy skill variety
+- Enemy AI now avoids selecting the same special skill consecutively when it has another authored skill; normal attacks reset the sequence, and one-skill enemies are unchanged.
+- Full Unity Campaign QA verifies this deterministically during the Elsa ICE3 encounter and passes through the campaign, Gacha, quests, wallet, card drop and economy replay. No EXE was built.
+
+## 2026-12-18 — VFX license audit correction
+- Corrected the Elemental Magic VFX Lite inventory: its bundled README grants commercial-game use and editing, with optional credit and no standalone redistribution. Verified eight HD fire-projectile frames are referenced by the Fireball VFX. Kept all assets in place; original source/version provenance remains open.
+
+## 2026-12-18 — Quest and Wallet localization
+- Filled missing English/Vietnamese Quest Journal and Wallet status text, including quest readiness counts and simulated purchase receipts; added translation regression assertions and checked for duplicate case-insensitive keys.
+- Runtime and Editor C# builds passed; Unity Campaign QA returned to the Lobby/Edit Mode after Quest, Wallet and economy checks. Full visual localization/resolution review remains open.
+
+## 2026-12-18 — Campaign HUD localization
+- Removed mixed-language copy from the stage-selection player HUD, localized ENERGY and the card-drop notification, and added EN/VI round-trip assertions for each dynamic label.
+- Runtime and Editor builds passed; the full Unity Campaign QA passed the new assertions and completed through Quest, Wallet and the final economy replay marker. Returned to Lobby/Edit Mode; no EXE build.
+
+## 2026-12-18 — Shop audio regression
+- Added a Campaign QA check for all Shop one-shot clips, shared SFX routing and actual hover-triggered playback.
+- Refreshed Unity's script assemblies before the final full QA run. The Shop audio check and complete campaign/economy suite passed; direct listening remains open because this session cannot capture audio input.
+
+## 2026-12-18 — Wardrobe localization
+- Localized the fixed MainCharacter profile's complete text, including multiline copy and navigation, and added a live EN/VI Play Mode assertion for the actual Wardrobe scene.
+- Unity build and full Campaign QA passed through Quest, Wallet and final economy replay; the Editor returned to Lobby/Edit Mode.
+
+## 2026-12-18 — Map difficulty localization
+- Added bilingual handling for the dynamic difficulty value in island info panels, with QA confirming the numeric stage rating is preserved when switching both directions.
+- Runtime and Editor builds succeeded; full isolated Campaign QA completed and returned to the Lobby in Edit Mode.
+
+## 2026-12-18 — Main-menu account sign-out QA
+- Added a regression through the actual Lobby profile account UI, checking registration, account action label, sign-out back to Guest, and sign-in restoration of the same account.
+- Unity Editor build and full Isolated Campaign QA passed; the Editor returned to Lobby Edit Mode. No EXE build.
+
+## 2026-12-18 — Combat status tooltip fix
+- Corrected the status tooltip to position within its actual RectTransform parent instead of requiring a Canvas ancestor; this restores tooltip visibility for fallback parents and guards narrow bounds.
+- Added real badge-hover content assertions for Stun in EN/VI. Fixed isolated Campaign QA cleanup for nested local-account files. Runtime/Editor builds and the full Campaign QA suite passed.
+
+## 2026-12-18 — Shop wallet persistence and campaign balance
+- Shop card purchases now use the shared CurrencyManager spend/persistence path. Corrected isolated Campaign QA wallet initialization; after three 500-Coin purchases, 1,800 Coin becomes 300 and reload preserves wallet, inventory, and equipped cards.
+- Reduced the LV3-only GreenGoblem to 48 HP, 10 normal-hit damage and 4 base damage on its two-hit Critical Strike after confirming LV1–LV3 starter-deck Normal progression with three stars on LV3.
+- Balanced Elsa's ICE3 Normal encounter at 55 base / 65 awakened HP, with 7 base attack, 9 awakened attack and 6 Critical Strike base damage. The awakening and authored combat presentation remain intact.
+- Full Unity Campaign QA passed to the final replay economy marker. Automated campaign probe cleared ICE3 Normal with one star after 173 received damage; three-star final-boss balance remains open. Runtime and Editor builds passed with 0 warnings/errors. No EXE build.
+
+## 2026-12-18 — Replay EXP balance
+- Reduced EXP on repeat wins at the same stage and difficulty to 35%, matching the existing replay Coin multiplier. First-time clears for each difficulty still receive full EXP.
+- Updated island reward previews and Campaign QA to verify the map quote and persisted XP after replay. Full Unity Campaign QA and runtime/Editor C# builds passed; no EXE was built.
+
+## 2026-12-18 — Locked island requirements
+- Locked island clicks now open the stage preview and show the exact unlock requirement in English or Vietnamese. Difficulty and battle-start controls stay disabled until the island is unlocked; closing restores map interaction.
+- Kept the locked requirement concise and enabled bounded TMP auto-sizing; live QA confirms its title and message fit in EN/VI and all locked controls remain disabled.
+- Fixed the stage-map validation warning to report live array sizes. Added a live regression for the LV1 map unlock flow and verified the full Campaign QA, including replay rewards. No EXE was built.
+
+## 2026-12-18 — Combat status tooltip fix
+- Corrected the status tooltip to position within its actual RectTransform parent instead of requiring a Canvas ancestor; this restores tooltip visibility for fallback parents and guards narrow bounds.
+- Added real badge-hover content assertions for Stun in EN/VI. Fixed isolated Campaign QA cleanup for nested local-account files. Runtime/Editor builds and the full Campaign QA suite passed.

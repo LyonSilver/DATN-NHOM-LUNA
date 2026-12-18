@@ -83,26 +83,34 @@ public class CurrencyManager : MonoBehaviour
 
     public void SpendMoney(int amount)
     {
-        if (amount <= 0)
-            return;
-
-        if (HasEnoughMoney(amount))
-        {
-            Wallet().coin -= amount;
-            _SaveSystem.Save();
-        }
+        TrySpendMoney(amount);
     }
 
     public void SpendGem(int amount)
     {
-        if (amount <= 0)
-            return;
+        TrySpendGem(amount);
+    }
 
-        if (HasEnoughGem(amount))
-        {
-            Wallet().gem -= amount;
-            _SaveSystem.Save();
-        }
+    public bool TrySpendMoney(int amount) => TrySpend(amount, 0);
+
+    public bool TrySpendGem(int amount) => TrySpend(0, amount);
+
+    public bool TrySpend(int coinAmount, int gemAmount)
+    {
+        return _SaveSystem.TryCommitTransaction(save => TrySpend(save, coinAmount, gemAmount));
+    }
+
+    internal bool TrySpend(_SaveData save, int coinAmount, int gemAmount)
+    {
+        if (save == null || coinAmount < 0 || gemAmount < 0)
+            return false;
+
+        InitializeWallet(save);
+        if (save.coin < coinAmount || save.gem < gemAmount) return false;
+
+        save.coin -= coinAmount;
+        save.gem -= gemAmount;
+        return true;
     }
 
     // =====================================
@@ -111,22 +119,24 @@ public class CurrencyManager : MonoBehaviour
 
     public void AddMoney(int amount)
     {
-        if (amount > 0)
+        if (amount <= 0) return;
+        _SaveSystem.TryCommitTransaction(save =>
         {
-            _SaveData save = Wallet();
-            save.coin = (int)System.Math.Min(int.MaxValue, (long)save.coin + amount);
-            _SaveSystem.Save();
-        }
+            InitializeWallet(save);
+            save.coin = (int)System.Math.Min(int.MaxValue, (long)Mathf.Max(0, save.coin) + amount);
+            return true;
+        });
     }
 
     public void AddGem(int amount)
     {
-        if (amount > 0)
+        if (amount <= 0) return;
+        _SaveSystem.TryCommitTransaction(save =>
         {
-            _SaveData save = Wallet();
-            save.gem = (int)System.Math.Min(int.MaxValue, (long)save.gem + amount);
-            _SaveSystem.Save();
-        }
+            InitializeWallet(save);
+            save.gem = (int)System.Math.Min(int.MaxValue, (long)Mathf.Max(0, save.gem) + amount);
+            return true;
+        });
     }
 
     // =====================================

@@ -21,7 +21,7 @@ public static class _SaveSystem
     internal static void ReloadProfile()
     {
         cache = null;
-        ReloadFromDisk();
+        _SaveSystem.ReloadFromDisk();
         GameSession.CurrentDifficulty = GameSession.SavedDifficulty;
         ProfileChanged?.Invoke();
     }
@@ -160,6 +160,36 @@ public static class _SaveSystem
             Debug.LogError("SaveSystem: Lưu thất bại. " + e.Message);
             return false;
         }
+    }
+
+    /// <summary>
+    /// Applies a profile update as one save transaction. If validation or disk
+    /// persistence fails, restores the original in-memory profile and refreshes
+    /// listeners so inventory and wallet views cannot retain half a purchase.
+    /// </summary>
+    internal static bool TryCommitTransaction(Func<_SaveData, bool> update)
+    {
+        if (update == null) return false;
+        _SaveData current = Load();
+        string snapshot = JsonUtility.ToJson(current);
+        bool committed = false;
+        try
+        {
+            if (update(current))
+                committed = TrySave();
+        }
+        catch (Exception exception)
+        {
+            Debug.LogError("SaveSystem: Profile transaction failed. " + exception.Message);
+        }
+
+        if (!committed)
+        {
+            cache = JsonUtility.FromJson<_SaveData>(snapshot) ?? new _SaveData();
+            futureSchemaLoaded = cache.schemaVersion > CurrentSchemaVersion;
+        }
+        ProfileChanged?.Invoke();
+        return committed;
     }
 
     // Gọi khi người chơi kết thúc một trận thắng
@@ -446,11 +476,19 @@ public static class LocalPlayerAccount
         string futureJson = "{\"schemaVersion\":99,\"coin\":999,\"gem\":8}";
         File.WriteAllText(mainPath, futureJson);
         _SaveSystem.ReloadFromDisk();
-        Require(!_SaveSystem.TrySave() && File.ReadAllText(mainPath) == futureJson,
-            "Future-version save is protected from overwrite");
+        bool futureTransaction = _SaveSystem.TryCommitTransaction(save =>
+        {
+            save.coin = 1;
+            return true;
+        });
+        Require(!futureTransaction && _SaveSystem.Load().coin == 999 && File.ReadAllText(mainPath) == futureJson,
+            "Future-version save blocks transactions and restores the in-memory wallet");
 
         File.Delete(mainPath);
         if (File.Exists(backupPath)) File.Delete(backupPath);
+        // Clear the future-schema guard and cached fixture after the isolated
+        // protection test so later wallet purchases can save normally.
+        _SaveSystem.ReloadFromDisk();
     }
 
     private static void Require(bool condition, string scenario)

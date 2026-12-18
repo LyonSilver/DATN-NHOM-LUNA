@@ -824,7 +824,7 @@ public sealed class LunaBuildValidation : IPreprocessBuildWithReport
             if (controller.settings != settings || controller.save == null || controller.signOut == null ||
                 controller.reset == null || controller.audioPage == null || controller.graphicsPage == null ||
                 controller.audioTabButton == null || controller.graphics == null || controller.music == null ||
-                controller.back == null)
+                controller.back == null || settings.fullscreenToggle == null)
             {
                 var missing = new List<string>();
                 if (controller.settings != settings) missing.Add("manager");
@@ -837,12 +837,34 @@ public sealed class LunaBuildValidation : IPreprocessBuildWithReport
                 if (controller.graphics == null) missing.Add("Display tab");
                 if (controller.music == null) missing.Add("Music toggle");
                 if (controller.back == null) missing.Add("Back");
+                if (settings.fullscreenToggle == null) missing.Add("Fullscreen toggle");
                 errors.Add("SettingsScene references are incomplete: " + string.Join(", ", missing) + ".");
             }
             if (controller.audioPage != null && !controller.audioPage.activeSelf)
                 errors.Add("SettingsScene must open on the Audio page.");
             if (controller.graphicsPage != null && controller.graphicsPage.activeSelf)
                 errors.Add("SettingsScene must not show Audio and Display pages at the same time.");
+            if (controller.music != null && controller.music.gameObject.activeSelf)
+                errors.Add("SettingsScene still shows a standalone Music toggle beside the Music volume slider.");
+            TMP_Text fullscreenLabel = null;
+            foreach (TMP_Text candidate in Resources.FindObjectsOfTypeAll<TMP_Text>())
+            {
+                if (candidate != null && candidate.gameObject.scene == scene && candidate.gameObject.name == "Fullscreen")
+                {
+                    fullscreenLabel = candidate;
+                    break;
+                }
+            }
+            if (fullscreenLabel == null || !fullscreenLabel.gameObject.activeSelf)
+                errors.Add("SettingsScene must show a Fullscreen label beside its toggle.");
+            if (controller.save != null && controller.signOut != null && controller.reset != null)
+            {
+                float saveX = ((RectTransform)controller.save.transform).anchoredPosition.x;
+                float signOutX = ((RectTransform)controller.signOut.transform).anchoredPosition.x;
+                float resetX = ((RectTransform)controller.reset.transform).anchoredPosition.x;
+                if (Mathf.Abs(saveX) > 1f || signOutX >= 0f || resetX <= 0f)
+                    errors.Add("SettingsScene actions must place Save All in the center, Sign Out on the left and Reset on the right.");
+            }
             if (settings.muteToggle != null)
                 errors.Add("SettingsScene still has a redundant Mute All toggle; Master controls all audio.");
             foreach (Button button in Resources.FindObjectsOfTypeAll<Button>())

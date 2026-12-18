@@ -1561,6 +1561,7 @@ GameObject:
   m_Component:
   - component: {fileID: 498332848}
   - component: {fileID: 498332849}
+  - component: {fileID: 498332850}
   m_Layer: 0
   m_Name: LobbyVideoPlayer
   m_TagString: Untagged
@@ -1623,6 +1624,20 @@ VideoPlayer:
   m_WaitForFirstFrame: 1
   m_FrameReadyEventEnabled: 0
   m_VideoShaders: []
+--- !u!114 &498332850
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 498332847}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9349e085892a13a40a0506670550b1a0, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::LobbyVideoLoop
+  videoOutput: {fileID: 1257942208}
+  fallbackTexture: {fileID: 2800000, guid: 404c69c7b7fd675408fcbd2d81d8d005, type: 3}
 --- !u!224 &508483344 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 7580718423670111264, guid: 88ce2f07f3fcc534180c51ef7a2e72e8, type: 3}
