@@ -590,11 +590,24 @@ public sealed class ArenaEffects : MonoBehaviour
         for (int i = 0; i < motes.Length; i++)
         {
             Vector4 path = paths[i];
+            var mote = motes[i];
+            if (mote == null)
+            {
+                if (effectsRoot == null) continue;
+                mote = MakeSprite("Arena Mote");
+                mote.sortingOrder = 1;
+                motes[i] = mote;
+                if (path == Vector4.zero)
+                {
+                    path = new Vector4(Sample(), Sample(), Sample(), Sample());
+                    paths[i] = path;
+                }
+            }
+
             float speed = 0.45f + path.z;
             float u = Mathf.Repeat(path.x + driftOffset.x * speed, 1f);
             float drift = Mathf.Sin(age * 0.6f + path.w * 8f) * (theme == 0 ? 0.044f : 0.015f);
             float v = Mathf.Repeat(path.y + driftOffset.y * speed + drift, 1f);
-            var mote = motes[i];
             mote.transform.position = cameraCenter + new Vector3((u - 0.5f) * width, (v - 0.42f) * arenaHeight * 0.76f);
             float size = arenaHeight * (0.012f + path.z * 0.028f);
             mote.transform.localScale = new Vector3(size * (streak ? 2.3f : 1f), size, 1f);
@@ -609,6 +622,12 @@ public sealed class ArenaEffects : MonoBehaviour
         for (int i = 0; i < sparks.Length; i++)
         {
             ref Spark spark = ref sparks[i];
+            if (spark.Renderer == null)
+            {
+                if (effectsRoot == null) continue;
+                spark.Renderer = MakeSprite("Battle Spark");
+                spark.Renderer.enabled = false;
+            }
             if (!spark.Renderer.enabled) continue;
             spark.Age += delta;
             float progress = spark.Age / spark.Life;

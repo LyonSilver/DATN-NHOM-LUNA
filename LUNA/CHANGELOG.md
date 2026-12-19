@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Campaign Play Mode QA now refreshes its timeout after each successful step and cleanly detaches after abort; a full isolated campaign/economy replay passed, including defensive skills, statuses, ICE3, shop, gacha, quests, wallet and reward drops.
 - Settings audio labels now identify `Master`, `Music` and `SFX`, and the live-preview hint is shorter and translated in English/Vietnamese. The existing single Save All, Sign Out and Reset actions remain.
 - Battle score evaluates average damage per encounter, so multi-round stages use the same star-rating standard as single-round stages; automated boundary checks cover one and two rounds.
 - Reduced the LV3-only GreenGoblem from 100 to 72 HP after a live starter-deck playthrough exposed a stall. Kept its two-hit Critical Strike; the actual four-card starter deck now clears LV3 Normal with three stars.

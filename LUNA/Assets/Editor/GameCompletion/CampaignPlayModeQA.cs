@@ -234,6 +234,8 @@ internal static class CampaignPlayModeQA
             if (EditorApplication.timeSinceStartup >= deadline)
                 throw new InvalidOperationException("Timed out at step " + step);
 
+            int stepAtTickStart = step;
+            double deadlineAtTickStart = deadline;
             switch (step)
             {
                 case 0:
@@ -2043,6 +2045,14 @@ internal static class CampaignPlayModeQA
                     step = 0;
                     break;
             }
+
+            // Each wait step gets its own timeout. The campaign now covers
+            // menu account setup and profile navigation before combat, so a
+            // single deadline inherited from Play Mode startup could expire
+            // during a later, healthy battle action. Preserve longer explicit
+            // deadlines assigned by long-running progression/economy probes.
+            if (step != stepAtTickStart && deadline == deadlineAtTickStart)
+                deadline = EditorApplication.timeSinceStartup + 60;
         }
         catch (Exception error)
         {
@@ -2082,9 +2092,14 @@ internal static class CampaignPlayModeQA
         bool finalBossProbe = GameSession.CurrentStage != null &&
             GameSession.CurrentStage.stageId == "stage_06";
         CardInputHandler candidate = null;
+        if (finalBossProbe && currentHP <= 85 && cards.cardEffectManager.GetPlayerShield() <= 0)
+        {
+            candidate = affordable.FirstOrDefault(input =>
+                input.GetCardUI()?.cardData?.cardID == "earth_stone_shield");
+        }
         if (finalBossProbe && currentHP <= 70)
         {
-            candidate = affordable
+            candidate ??= affordable
                 .Where(input => input.GetCardUI()?.cardData != null &&
                     input.GetCardUI().cardData.healPercentage >= 0.18f)
                 .OrderByDescending(input => input.GetCardUI().cardData.healPercentage)
@@ -2103,7 +2118,7 @@ internal static class CampaignPlayModeQA
         }
         if (candidate == null && finalBossProbe && currentHP <= 45 && enemy.CurrentHP > 24)
         {
-            candidate = affordable.FirstOrDefault(input => input.GetCardUI()?.cardData?.cardID == "water_time_stop");
+            candidate ??= affordable.FirstOrDefault(input => input.GetCardUI()?.cardData?.cardID == "water_time_stop");
         }
         if (candidate == null && finalBossProbe && enemy.CurrentHP >= enemy.MaxHP * 0.7f)
         {
@@ -2136,7 +2151,10 @@ internal static class CampaignPlayModeQA
         int startingCoin = before.coin;
         Require(CurrencyManager.Instance != null && CurrencyManager.Instance.GetMoney() == startingCoin,
             $"The progression purchase baseline matches the initialized account wallet ({startingCoin})");
-        string[] availableUpgrades = { "earth_curse", "water_time_stop", "wood_greater_heal" };
+        // Equip a defensive ICE3 route to measure whether the authored boss
+        // can award three stars when the player uses the shield, heal and CC
+        // cards that its telegraphs are designed to encourage.
+        string[] availableUpgrades = { "earth_stone_shield", "water_time_stop", "wood_greater_heal" };
         string[] cardIds = availableUpgrades.Take(Mathf.Min(availableUpgrades.Length, startingCoin / 500)).ToArray();
         Require(cardIds.Length > 0, $"LV1–LV3 and ICE1–ICE2 Normal rewards leave enough Coin for a 500 Coin card upgrade (balance={startingCoin})");
         CardDatabase database = Resources.Load<CardDatabase>("OfficialCardDatabase");
@@ -2652,6 +2670,7 @@ internal static class CampaignPlayModeQA
     private static void Abort(Exception error)
     {
         SessionState.SetBool(Running, false);
+        EditorApplication.update -= Tick;
         Debug.LogError("[LUNA Campaign QA] " + error);
         EditorApplication.isPlaying = false;
     }

@@ -635,3 +635,8 @@
 - Reviewed SettingsScene in Unity at 1920×1080 and confirmed the updated channel labels and runtime hint. Runtime and Editor .NET builds both succeeded with 0 errors and 23 existing CS0649 serialization/QA-fixture warnings each. No EXE build.
 - Existing Settings QA records cover Save All/Reset, authenticated Sign Out, EN/VI and 1280×720 layout. The separate Display tab click was not re-established by this quick visual pass; retain the prior QA result and verify again during the next full Settings interaction pass.
 
+## 2026-12-18 — Campaign QA harness reliability
+- Fixed `CampaignPlayModeQA` step deadlines so every successful state transition receives a fresh timeout unless a step explicitly sets a longer deadline. `Abort()` now unsubscribes the editor update callback, preventing repeated timeout logs after a failure.
+- Re-ran the full isolated Campaign QA successfully through the final economy replay marker. Coverage included shield/heal/regeneration/immortality, status and cleansing, enemy intents and ICE3 Elsa, shop/deck persistence, gacha, quests, difficulty locks/rewards, wallet and card drops. The replay confirmed 52 Coin, no Gem, and the matching map preview.
+- Runtime and Editor .NET builds passed with 0 warnings/errors. No executable was built. The campaign QA is now green; the separate three-star ICE balance and broader release QA tasks remain open.
+
