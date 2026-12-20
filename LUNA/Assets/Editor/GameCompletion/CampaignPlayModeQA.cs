@@ -2154,7 +2154,9 @@ internal static class CampaignPlayModeQA
         // Equip a defensive ICE3 route to measure whether the authored boss
         // can award three stars when the player uses the shield, heal and CC
         // cards that its telegraphs are designed to encourage.
-        string[] availableUpgrades = { "earth_stone_shield", "water_time_stop", "wood_greater_heal" };
+        // Keep this progression probe on Coin-only cards. Stone Shield is a
+        // Gem purchase in the official catalog and must not enter this flow.
+        string[] availableUpgrades = { "earth_curse", "water_time_stop", "wood_greater_heal" };
         string[] cardIds = availableUpgrades.Take(Mathf.Min(availableUpgrades.Length, startingCoin / 500)).ToArray();
         Require(cardIds.Length > 0, $"LV1–LV3 and ICE1–ICE2 Normal rewards leave enough Coin for a 500 Coin card upgrade (balance={startingCoin})");
         CardDatabase database = Resources.Load<CardDatabase>("OfficialCardDatabase");
@@ -2210,7 +2212,23 @@ internal static class CampaignPlayModeQA
     private static void CheckGachaGallery(int expected)
     {
         var gallery = GameObject.Find("Reward Grid");
-        Require(gallery != null && GameObject.Find("Drop Rates") != null, "Gacha includes its gallery and drop rates");
+        GameObject oddsPanel = GameObject.Find("Drop Rates");
+        Require(gallery != null && oddsPanel != null, "Gacha includes its gallery and drop rates");
+        TMP_Text[] oddsLabels = oddsPanel.GetComponentsInChildren<TMP_Text>(true);
+        TMP_Text ratesLabel = oddsLabels.FirstOrDefault(label => label != null && label.text.Contains("%"));
+        string duplicateSource = $"Duplicate cards convert to {GameEconomy.DuplicateCardCoins} Coin each.";
+        string duplicateExpected = LunaLocalization.Translate(duplicateSource);
+        TMP_Text duplicateLabel = oddsLabels.FirstOrDefault(label => label != null && label.text == duplicateExpected);
+        string duplicateVietnamese = $"Thẻ trùng đổi thành {GameEconomy.DuplicateCardCoins} xu mỗi thẻ.";
+        Require(ratesLabel != null && duplicateLabel != null, "Gacha displays readable odds and duplicate conversion copy");
+        ratesLabel.ForceMeshUpdate();
+        duplicateLabel.ForceMeshUpdate();
+        Require(ratesLabel.textInfo.lineCount == 2 && !ratesLabel.isTextOverflowing && ratesLabel.fontSize >= 21f,
+            "Gacha odds stay on two readable lines without clipping");
+        Require(duplicateLabel.textInfo.lineCount == 1 && !duplicateLabel.isTextOverflowing &&
+            LunaLocalization.Translate(duplicateSource, false) == duplicateSource &&
+            LunaLocalization.Translate(duplicateSource, true) == duplicateVietnamese,
+            "Gacha duplicate conversion fits and is translated in both languages");
         foreach (string name in new[] { "Pull One", "Pull Ten" })
         {
             var pull = GameObject.Find(name).GetComponent<Button>();

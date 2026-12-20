@@ -462,6 +462,11 @@
 - Corrected the status tooltip to position within its actual RectTransform parent instead of requiring a Canvas ancestor; this restores tooltip visibility for fallback parents and guards narrow bounds.
 - Added real badge-hover content assertions for Stun in EN/VI. Fixed isolated Campaign QA cleanup for nested local-account files. Runtime/Editor builds and the full Campaign QA suite passed.
 
+## 2026-12-20 — Gacha odds readability and campaign QA fixture
+- Gacha drop rates now use two readable lines; duplicate compensation is concise and localized. Play Mode QA checks 1280×720 odds/duplicate copy for wrapping and clipping.
+- Corrected the campaign progression QA fixture to spend Coin on Coin-only cards; its previous first choice was a Gem-only Stone Shield.
+- Editor build and full isolated Campaign QA passed through the final replay economy marker. ICE3 Normal still failed in the progression probe after 170 damage and remains an open balance task. No EXE build.
+
 ## 2026-12-18 — Shop wallet persistence and campaign balance
 - Shop card purchases now use the shared CurrencyManager spend/persistence path. Corrected isolated Campaign QA wallet initialization; after three 500-Coin purchases, 1,800 Coin becomes 300 and reload preserves wallet, inventory, and equipped cards.
 - Reduced the LV3-only GreenGoblem to 48 HP, 10 normal-hit damage and 4 base damage on its two-hit Critical Strike after confirming LV1–LV3 starter-deck Normal progression with three stars on LV3.

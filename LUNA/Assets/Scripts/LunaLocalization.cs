@@ -391,6 +391,8 @@ public sealed class LunaLocalization : MonoBehaviour
             @"Đã đạt giới hạn sở hữu\. Quy đổi thành (\d+) xu\.", "Ownership limit reached. Converted to $1 Coin."),
         Rule(@"Cards at their ownership limit convert to (\d+) Coin\.", "Thẻ đã đạt giới hạn sở hữu sẽ đổi thành $1 xu.",
             @"Thẻ đã đạt giới hạn sở hữu sẽ đổi thành (\d+) xu\.", "Cards at their ownership limit convert to $1 Coin."),
+        Rule(@"Duplicate cards convert to (\d+) Coin each\.", "Thẻ trùng đổi thành $1 xu mỗi thẻ.",
+            @"Thẻ trùng đổi thành (\d+) xu mỗi thẻ\.", "Duplicate cards convert to $1 Coin each."),
         Rule(@"Not enough Gems · (\d+) required, ([\d,.]+) available\.", "Không đủ ngọc · cần $1, hiện có $2.",
             @"Không đủ ngọc · cần (\d+), hiện có ([\d,.]+)\.", "Not enough Gems · $1 required, $2 available."),
         Rule(@"(\d+) rewards   ·   \+(\d+) Coin", "$1 phần thưởng   ·   +$2 xu",

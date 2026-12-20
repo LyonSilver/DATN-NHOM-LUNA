@@ -147,12 +147,16 @@ public sealed class GachaSceneController : MonoBehaviour
 
         RectTransform footer = Plate(summonWindow, "Summon Controls", new Vector2(0, -406), new Vector2(1718, 176));
         RectTransform odds = GachaRect(footer, "Drop Rates", new Vector2(-378, 1), new Vector2(876, 123));
-        GachaText(odds, LunaLocalization.Translate("Drop rates"), new Vector2(0, 34), new Vector2(860, 37), 30, Gold).alignment =
+        GachaText(odds, LunaLocalization.Translate("Drop rates"), new Vector2(0, 39), new Vector2(860, 32), 28, Gold).alignment =
             TextAlignmentOptions.MidlineLeft;
-        GachaText(odds, GetGachaOdds(), new Vector2(0, -8), new Vector2(860, 33), 24, Cream).alignment =
-            TextAlignmentOptions.MidlineLeft;
-        GachaText(odds, LunaLocalization.Translate($"Cards at their ownership limit convert to {GameEconomy.DuplicateCardCoins} Coin."), new Vector2(0, -41),
-            new Vector2(860, 27), 20, new Color32(205, 184, 218, 255)).alignment = TextAlignmentOptions.MidlineLeft;
+        TMP_Text oddsText = GachaText(odds, GetGachaOdds(), new Vector2(0, -2), new Vector2(860, 52), 24, Cream);
+        oddsText.alignment = TextAlignmentOptions.MidlineLeft;
+        oddsText.textWrappingMode = TextWrappingModes.Normal;
+        oddsText.fontSizeMin = 21;
+        TMP_Text duplicateText = GachaText(odds,
+            LunaLocalization.Translate($"Duplicate cards convert to {GameEconomy.DuplicateCardCoins} Coin each."),
+            new Vector2(0, -45), new Vector2(860, 24), 20, new Color32(224, 205, 234, 255));
+        duplicateText.alignment = TextAlignmentOptions.MidlineLeft;
 
         singlePullButton = PullButton(footer, "Pull One", summonButton, 1, singlePullGem, new Vector2(267, 0), Cream);
         tenPullButton = PullButton(footer, "Pull Ten", summonPrimaryButton, 10, tenPullGem,
@@ -430,17 +434,15 @@ public sealed class GachaSceneController : MonoBehaviour
     {
         float total = 0f;
         for (int level = 0; level < 4; level++) total += Mathf.Max(0f, standardLevelWeights[level]);
-        string odds = LunaLocalization.IsVietnamese
-            ? $"Triệu hồi Kim  {summonPercent:0.##}%"
-            : $"Metal summons  {summonPercent:0.##}%";
-        for (int level = 0; level < 4; level++)
-        {
-            float percent = total > 0f ? (100f - summonPercent) * Mathf.Max(0f, standardLevelWeights[level]) / total
-                : (100f - summonPercent) / 4f;
-            string levelLabel = LunaLocalization.IsVietnamese ? "Cấp" : "Lv.";
-            odds += $"   •   {levelLabel} {level + 1}  {percent:0.##}%";
-        }
-        return odds;
+        float GetLevelPercent(int level) => total > 0f
+            ? (100f - summonPercent) * Mathf.Max(0f, standardLevelWeights[level]) / total
+            : (100f - summonPercent) / 4f;
+
+        string metalLabel = LunaLocalization.IsVietnamese ? "Kim" : "Metal";
+        string levelLabel = LunaLocalization.IsVietnamese ? "Cấp" : "Lv.";
+        string firstLine = $"{metalLabel} {summonPercent:0.##}%   •   {levelLabel} 1 {GetLevelPercent(0):0.##}%   •   {levelLabel} 2 {GetLevelPercent(1):0.##}%";
+        string secondLine = $"{levelLabel} 3 {GetLevelPercent(2):0.##}%   •   {levelLabel} 4 {GetLevelPercent(3):0.##}%";
+        return firstLine + "\n" + secondLine;
     }
 
     private void StartGachaPull(int count)

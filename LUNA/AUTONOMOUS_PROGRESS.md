@@ -640,3 +640,9 @@
 - Re-ran the full isolated Campaign QA successfully through the final economy replay marker. Coverage included shield/heal/regeneration/immortality, status and cleansing, enemy intents and ICE3 Elsa, shop/deck persistence, gacha, quests, difficulty locks/rewards, wallet and card drops. The replay confirmed 52 Coin, no Gem, and the matching map preview.
 - Runtime and Editor .NET builds passed with 0 warnings/errors. No executable was built. The campaign QA is now green; the separate three-star ICE balance and broader release QA tasks remain open.
 
+
+## 2026-12-20 — Gacha odds layout and campaign QA follow-up
+- Split the Gacha drop odds into two deliberately authored lines, raised the bounded minimum odds font size, and shortened duplicate compensation copy to a single line. Added English/Vietnamese translation and Play Mode layout checks for two odds lines, one duplicate line, and no overflow at the 1280×720 QA canvas. Visual review in Unity showed the gallery, odds and summon controls remain visible together.
+- The first full isolated QA run exposed a bad fixture assumption: `earth_stone_shield` is a Gem purchase, although the progression probe required a Coin-only 500 Coin card. Replaced it with catalog-verified Coin cards (`earth_curse`, `water_time_stop`, `wood_greater_heal`).
+- Editor project build passed with 0 warnings and 0 errors. The rerun passed the complete Campaign QA through `Passed economy replay: 52 Coin, no Gem, and matching map preview`. It also verified the three scratch-account purchases (1,800 → 300 Coin) and persisted inventory/equipped deck; no real account data changed.
+- The progression probe cleared LV1–LV3 and ICE1–ICE2 Normal, with three stars recorded through ICE2. It still failed to clear ICE3 Normal after 170 damage (0 stars) with the upgraded deck. Keep ICE3 balance and a reliable three-star route open. No EXE build.
