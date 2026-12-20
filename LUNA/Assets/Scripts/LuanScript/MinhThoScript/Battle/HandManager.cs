@@ -55,7 +55,8 @@ public class HandManager : MonoBehaviour
             return;
         }
 
-        ClearSpawnedCards();
+        List<CardUI> previousCards = spawnedCards;
+        spawnedCards = new List<CardUI>();
 
         // Lọc các CardData hợp lệ
         List<CardData> validCards = new List<CardData>();
@@ -77,9 +78,30 @@ public class HandManager : MonoBehaviour
         }
 
         int count = validCards.Count;
+        bool removingCards = count < previousCards.Count;
 
         for (int i = 0; i < count; i++)
         {
+            // Preserve existing card views when the hand changes.
+            int previousIndex = previousCards.FindIndex(view =>
+                view != null && view.cardData == validCards[i] &&
+                (!removingCards || view.GetComponent<CardDissolveUI>()?.LastPlaySucceeded != true));
+            if (previousIndex >= 0)
+            {
+                CardUI existing = previousCards[previousIndex];
+                previousCards.RemoveAt(previousIndex);
+                LayoutCard(existing.GetComponent<RectTransform>(), i, count, false);
+                existing.transform.SetSiblingIndex(i);
+                CardDissolveUI dissolve = existing.GetComponent<CardDissolveUI>();
+                if (dissolve == null || (!dissolve.IsPlaying && !dissolve.LastPlaySucceeded))
+                {
+                    existing.GetComponent<CardInputHandler>()?.SetSelectedVisual(false);
+                    existing.SetDimmed(false);
+                }
+                spawnedCards.Add(existing);
+                continue;
+            }
+
             GameObject cardGO = Instantiate(
                 cardPrefab,
                 handContainer
@@ -119,25 +141,31 @@ public class HandManager : MonoBehaviour
             RectTransform rt =
                 cardGO.GetComponent<RectTransform>();
 
-            LayoutCard(rt, i, count);
+            LayoutCard(rt, i, count, true);
 
             rt.SetSiblingIndex(i);
 
             spawnedCards.Add(cardUI);
         }
 
+        foreach (CardUI previous in previousCards)
+        {
+            if (previous == null) continue;
+            previous.gameObject.SetActive(false);
+            Destroy(previous.gameObject);
+        }
+
         UpdateCardAffordability();
     }
 
-    private void LayoutCard(RectTransform rt, int index, int count)
+    private void LayoutCard(RectTransform rt, int index, int count, bool initial)
     {
         if (count <= 0) return;
 
         // Chỉ có 1 lá
         if (count == 1)
         {
-            rt.anchoredPosition = new Vector2(0f, cardPositionY);
-            rt.localEulerAngles = Vector3.zero;
+            ApplySlot(rt, new Vector2(0f, cardPositionY), Quaternion.identity, initial);
             return;
         }
 
@@ -153,8 +181,19 @@ public class HandManager : MonoBehaviour
         // Góc xoay
         float angle = offset * (maxAngle / mid);
 
-        rt.anchoredPosition = new Vector2(x, y + cardPositionY);
-        rt.localEulerAngles = new Vector3(0f, 0f, -angle);
+        ApplySlot(rt, new Vector2(x, y + cardPositionY), Quaternion.Euler(0f, 0f, -angle), initial);
+    }
+
+    private void ApplySlot(RectTransform rt, Vector2 position, Quaternion rotation, bool initial)
+    {
+        CardInputHandler input = rt.GetComponent<CardInputHandler>();
+        if (input != null)
+            input.AnimateSlot(position, rotation, initial);
+        else
+        {
+            rt.anchoredPosition = position;
+            rt.localRotation = rotation;
+        }
     }
 
     public void UpdateCardAffordability()
@@ -185,16 +224,6 @@ public class HandManager : MonoBehaviour
 
             card.SetDimmed(selected != null && !isSelected);
         }
-    }
-
-    private void ClearSpawnedCards()
-    {
-        foreach (CardUI card in spawnedCards)
-        {
-            if (card != null)
-                Destroy(card.gameObject);
-        }
-        spawnedCards.Clear();
     }
 
     [ContextMenu("TEST - Play First Affordable Card In Hand")]

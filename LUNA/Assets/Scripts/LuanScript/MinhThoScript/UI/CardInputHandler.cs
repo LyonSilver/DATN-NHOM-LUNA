@@ -19,6 +19,10 @@ public class CardInputHandler : MonoBehaviour,
 
     private float fullHeight;
     private Coroutine resizeCoroutine;
+    private Coroutine exitCoroutine;
+    private Coroutine layoutCoroutine;
+    private bool pointerInside;
+    private bool hoverVisual;
 
     private bool isSelected;
     private bool reportedMissingCardUI;
@@ -105,11 +109,17 @@ public class CardInputHandler : MonoBehaviour,
 
     public void OnPointerEnter(PointerEventData eventData)
     {
-        if (isSelected)
+        pointerInside = true;
+        if (exitCoroutine != null)
+        {
+            StopCoroutine(exitCoroutine);
+            exitCoroutine = null;
+        }
+
+        if (isSelected || hoverVisual)
             return;
 
         rectTransform.SetAsLastSibling();
-
         SetHoverVisual(true);
     }
 
@@ -119,10 +129,71 @@ public class CardInputHandler : MonoBehaviour,
 
     public void OnPointerExit(PointerEventData eventData)
     {
-        if (isSelected)
+        pointerInside = false;
+        if (isSelected || exitCoroutine != null)
             return;
 
-        SetHoverVisual(false);
+        exitCoroutine = StartCoroutine(CollapseAfterExit());
+    }
+
+    private IEnumerator CollapseAfterExit()
+    {
+        // Ignore transient pointer exits while overlapping cards reorder.
+        yield return new WaitForSeconds(0.06f);
+        exitCoroutine = null;
+        if (!pointerInside && !isSelected)
+            SetHoverVisual(false);
+    }
+
+    private void OnDisable()
+    {
+        StopAllCoroutines();
+        resizeCoroutine = null;
+        exitCoroutine = null;
+        layoutCoroutine = null;
+        pointerInside = false;
+        hoverVisual = false;
+    }
+
+    public void AnimateSlot(Vector2 position, Quaternion rotation, bool initial)
+    {
+        if (layoutCoroutine != null)
+            StopCoroutine(layoutCoroutine);
+
+        if (initial)
+        {
+            rectTransform.anchoredPosition = position + new Vector2(0f, -18f);
+            rectTransform.localRotation = rotation;
+        }
+
+        if ((rectTransform.anchoredPosition - position).sqrMagnitude <= 0.01f &&
+            Quaternion.Angle(rectTransform.localRotation, rotation) <= 0.01f)
+        {
+            layoutCoroutine = null;
+            return;
+        }
+
+        layoutCoroutine = StartCoroutine(AnimateSlotRoutine(position, rotation));
+    }
+
+    private IEnumerator AnimateSlotRoutine(Vector2 position, Quaternion rotation)
+    {
+        Vector2 start = rectTransform.anchoredPosition;
+        Quaternion startRotation = rectTransform.localRotation;
+        const float duration = 0.18f;
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / duration));
+            rectTransform.anchoredPosition = Vector2.Lerp(start, position, t);
+            rectTransform.localRotation = Quaternion.Slerp(startRotation, rotation, t);
+            yield return null;
+        }
+
+        rectTransform.anchoredPosition = position;
+        rectTransform.localRotation = rotation;
+        layoutCoroutine = null;
     }
 
     // =====================================================
@@ -133,6 +204,11 @@ public class CardInputHandler : MonoBehaviour,
     {
         if (!TryGetCardUI())
             return;
+
+        if (hoverVisual == hover)
+            return;
+
+        hoverVisual = hover;
 
         if (resizeCoroutine != null)
         {
@@ -262,6 +338,7 @@ public class CardInputHandler : MonoBehaviour,
         }
 
         cardUI.SetSelected(selected);
+        SetHoverVisual(selected || pointerInside);
 
         // Không Scale
         // Không di chuyển

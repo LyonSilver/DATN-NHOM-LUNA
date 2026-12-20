@@ -144,10 +144,8 @@ public class CardDissolveUI : MonoBehaviour
             // =================================
 
             SetShaderProgress(progress);
-
-            // KHÔNG giảm CanvasGroup.alpha ở đây.
-            // Để Shader tự cắt hình theo Noise.
-            canvasGroup.alpha = originalAlpha;
+            if (!Mathf.Approximately(canvasGroup.alpha, originalAlpha))
+                canvasGroup.alpha = originalAlpha;
 
             // =================================
             // TEXT / OTHER GRAPHICS
@@ -333,7 +331,6 @@ public class CardDissolveUI : MonoBehaviour
                 continue;
 
             cardImages[i].material = runtimeMaterial;
-            cardImages[i].SetMaterialDirty();
         }
     }
 
@@ -445,8 +442,6 @@ public class CardDissolveUI : MonoBehaviour
 
                     cardImages[i].material =
                         originalMaterials[i];
-
-                    cardImages[i].SetMaterialDirty();
                 }
             }
 
