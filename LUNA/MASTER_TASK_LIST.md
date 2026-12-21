@@ -137,4 +137,12 @@ Quest Journal hiện có 6 nhiệm vụ chính theo sáu đảo và 7 nhiệm v�
 
 - [x] Fixed the combat status tooltip fallback-space bug; live QA opens the Stun badge tooltip and verifies EN/VI duration and lost-turn copy. QA now also safely removes its isolated nested account fixtures from the generated temporary cache directory.
 
-- [x] Fixed the combat status tooltip fallback-space bug; live QA opens the Stun badge tooltip and verifies EN/VI duration and lost-turn copy. QA now also safely removes its isolated nested account fixtures from the generated temporary cache directory.
+## 2026-12-21 — Full QA audit follow-up
+
+- [x] Rechecked enemy skill dispatch, intent consumption, multi-hit loops, status application and authored summon/support behavior. Fixed Dragon and Medusa Animator controller references; Unity playable-build validation passed.
+- [x] Responsive samples: all six battle pause scenes at 1280×720; Quests, Wallet, Gacha and Wardrobe at 1024×768; main menu/profile at Full HD. Full all-scene locale/aspect sweep remains open.
+- [x] Audited existing Audio/Display routes; kept the Music/SFX bridge and settings system. Direct listening and standalone resolution switching remain open.
+- [ ] Trace the `UpdateScene` profiler sample to a method with a clean GC.Alloc call stack. No C# method named `UpdateScene` exists; current aggregate Editor samples are 10.62–11.80 KB/frame. No unverified optimization was made.
+- [x] Sampled the production Gacha roller 200,000 times; configured odds passed. Inventory sorting is not implemented (element filter and Show All exist); odds, prices and purchase backend were not changed.
+- [x] Refreshed the asset dependency report and passed playable-build validation. Fresh Development QA Player launch and Local Profile navigation passed.
+- [ ] Standalone Exit Game still crashes in UnityPlayer.dll on both DX12 and DX11; release is blocked pending native dump/symbol diagnosis. See `IMPLEMENTATION_REPORT.md`.

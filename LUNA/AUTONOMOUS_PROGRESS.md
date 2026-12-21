@@ -646,3 +646,14 @@
 - The first full isolated QA run exposed a bad fixture assumption: `earth_stone_shield` is a Gem purchase, although the progression probe required a Coin-only 500 Coin card. Replaced it with catalog-verified Coin cards (`earth_curse`, `water_time_stop`, `wood_greater_heal`).
 - Editor project build passed with 0 warnings and 0 errors. The rerun passed the complete Campaign QA through `Passed economy replay: 52 Coin, no Gem, and matching map preview`. It also verified the three scratch-account purchases (1,800 → 300 Coin) and persisted inventory/equipped deck; no real account data changed.
 - The progression probe cleared LV1–LV3 and ICE1–ICE2 Normal, with three stars recorded through ICE2. It still failed to clear ICE3 Normal after 170 damage (0 stars) with the upgraded deck. Keep ICE3 balance and a reliable three-star route open. No EXE build.
+
+## 2026-12-21 — Skills, responsive UI, audio, economy and release audit
+
+- Unity 6000.3.18f1 validator passed build scene paths, stages, official card catalog and reachable scene/prefab script/audio checks. Refreshed `PROJECT_OPTIMIZATION_AUDIT.md`: 21 enabled scenes, 828 static dependencies, 262.95 MiB raw scene dependencies, 19.53 MiB in Resources, no exact large-file duplicate groups. No assets were deleted.
+- Enemy review confirmed one prepared/consumed intent, guarded attack coroutines, authored hit counts and first-hit status riders. Dragon/Medusa Animator references were corrected. Full runtime coverage of every enemy and boss skill remains partial.
+- Manual layout checks passed at 1024×768 for Quests, Wallet, Gacha and Wardrobe; 1280×720 Pause QA passed all six battle scenes. Full HD was restored to 1920×1080. Full scene/language coverage remains open.
+- Production Gacha QA sampled 200,000 pulls; configured percentages 36.538/29.231/18.269/10.962/5.000% sampled 36.735/29.034/18.121/11.052/5.059%, all within tolerance. No currency was spent or odds/prices changed.
+- Audio/Display audit kept the current channel bridge. Existing routing and Settings QA passed; direct listening and standalone resolution switching remain untested.
+- Performance method attribution is blocked: no source method named `UpdateScene` and no clean GC.Alloc stack. Aggregate Editor baseline remains 10.62–11.80 KB/frame; no code was changed based on guesses.
+- Fresh Windows x64 Development QA build `Builds/Windows-QA/20261221-073043-284/LUNA.exe` launched and opened the Local Profile UI. Confirmed Exit Game caused UnityPlayer.dll exceptions `0xc0000005`/`0xc000041d` at offset `0xc2e1a9` on both D3D12 and D3D11. A deferred-quit experiment did not fix it and was reverted. Release status remains blocked.
+- Detailed matrix: `IMPLEMENTATION_REPORT.md`; audio and allocation notes: `AUDIO_DISPLAY_QA.md` and `ProfilerAudits/performance-method-trace-2026-12-21.md`.

@@ -462,6 +462,12 @@
 - Corrected the status tooltip to position within its actual RectTransform parent instead of requiring a Canvas ancestor; this restores tooltip visibility for fallback parents and guards narrow bounds.
 - Added real badge-hover content assertions for Stun in EN/VI. Fixed isolated Campaign QA cleanup for nested local-account files. Runtime/Editor builds and the full Campaign QA suite passed.
 
+## 2026-12-21 — QA audit and editable UI panels
+- Fixed Dragon and Medusa Animator controller references and added clearer isolated campaign QA raycast diagnostics.
+- Materialized Gacha, Quest, Wallet and Wardrobe runtime-authored panels into editable scene hierarchies. Bound their actions through serialized controller references, reused each scene's EventSystem and removed duplicate event systems. Verified mouse interaction at 4:3 and restored the Unity Game View to Full HD.
+- Added deterministic production Gacha distribution QA and refreshed the project asset dependency audit. No economy tuning or asset deletion was made.
+- Built and opened the current Windows Development QA Player. Confirmed Exit Game crashes in UnityPlayer.dll on DX12 and DX11; release status is recorded in `IMPLEMENTATION_REPORT.md`.
+
 ## 2026-12-20 — Gacha odds readability and campaign QA fixture
 - Gacha drop rates now use two readable lines; duplicate compensation is concise and localized. Play Mode QA checks 1280×720 odds/duplicate copy for wrapping and clipping.
 - Corrected the campaign progression QA fixture to spend Coin on Coin-only cards; its previous first choice was a Gem-only Stone Shield.
