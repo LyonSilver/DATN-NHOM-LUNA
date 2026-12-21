@@ -217,9 +217,15 @@ public class CardSkillVFX : MonoBehaviour
 
     private void SpawnAtTarget(CardData card, Transform target)
     {
-        SpriteRenderer renderer = ArenaEffects.ActorSprite(target);
+        EnemyHealth enemy = card.vfxTarget == CardData.VFXTarget.Enemy ? target.GetComponent<EnemyHealth>() : null;
+        SpriteRenderer renderer = enemy != null && enemy.ActiveTargetPoint != null
+            ? enemy.ActiveTargetPoint.BodySprite : ArenaEffects.ActorSprite(target);
         Vector3 position = target.position + card.vfxOffset;
-        if (renderer != null && renderer.sprite != null)
+        if (enemy != null)
+        {
+            position = enemy.TargetPosition + card.vfxOffset;
+        }
+        else if (renderer != null && renderer.sprite != null)
         {
             Bounds bounds = renderer.bounds;
             position.x = bounds.center.x + card.vfxOffset.x;

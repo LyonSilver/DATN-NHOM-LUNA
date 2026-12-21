@@ -105,10 +105,11 @@ public sealed class ArenaEffects : MonoBehaviour
         if (actor == null) return;
         var effects = FindFirstObjectByType<ArenaEffects>();
         if (effects == null) return;
-        var sprite = actor.GetComponentInChildren<SpriteRenderer>();
-        if (sprite == null) sprite = actor.GetComponentInParent<SpriteRenderer>();
+        var enemy = actor as EnemyHealth;
+        var targetPoint = enemy != null ? enemy.ActiveTargetPoint : null;
+        var sprite = targetPoint != null ? targetPoint.BodySprite : ActorSprite(actor);
         if (sprite == null) return;
-        effects.Emit(sprite, color, charge);
+        effects.Emit(sprite, color, charge, targetPoint != null ? targetPoint.Position : (Vector3?)null);
     }
 
     internal static SpriteRenderer ActorSprite(Component actor)
@@ -562,7 +563,7 @@ public sealed class ArenaEffects : MonoBehaviour
 
     private float Sample() => (float)random.NextDouble();
 
-    private void Emit(SpriteRenderer actor, Color color, bool charge)
+    private void Emit(SpriteRenderer actor, Color color, bool charge, Vector3? targetPosition = null)
     {
         Bounds bounds = actor.bounds;
         float unit = Mathf.Clamp(bounds.size.y, 0.3f, 7f);
@@ -573,7 +574,7 @@ public sealed class ArenaEffects : MonoBehaviour
             float angle = Sample() * Mathf.PI * 2f;
             Vector2 direction = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
             bool flash = i == count;
-            Vector3 center = bounds.center + (charge ? Vector3.down * unit * 0.34f : Vector3.zero);
+            Vector3 center = (targetPosition ?? bounds.center) + (charge ? Vector3.down * unit * 0.34f : Vector3.zero);
             spark.Origin = center + (charge && !flash ? (Vector3)direction * unit * 0.18f : Vector3.zero);
             spark.Velocity = flash ? Vector2.zero : direction * unit * (0.55f + Sample()) + Vector2.up * (charge ? unit : 0f);
             spark.Tint = Color.Lerp(color, Color.white, flash ? 0f : Sample() * 0.55f);

@@ -360,10 +360,11 @@
             }
             if (visual != null)
             {
-                ArenaEffects.SortAboveActor(visual, ArenaEffects.ActorSprite(target));
+                ArenaEffects.SortAboveActor(visual, target.ActiveTargetPoint != null
+                    ? target.ActiveTargetPoint.BodySprite : ArenaEffects.ActorSprite(target));
                 if (card.projectilePrefab != null)
                 {
-                    Vector3 direction = ArenaEffects.ActorCenter(target) - start;
+                    Vector3 direction = target.TargetPosition - start;
                     visual.transform.rotation = Quaternion.Euler(0f, 0f,
                         Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg) * card.projectilePrefab.transform.rotation;
                 }
@@ -373,7 +374,7 @@
             for (float elapsed = 0f; elapsed < duration && target != null && !target.IsDead; elapsed += Time.deltaTime)
             {
                 if (visual != null)
-                    visual.transform.position = Vector3.Lerp(start, ArenaEffects.ActorCenter(target), elapsed / duration);
+                    visual.transform.position = Vector3.Lerp(start, target.TargetPosition, elapsed / duration);
                 yield return null;
             }
 

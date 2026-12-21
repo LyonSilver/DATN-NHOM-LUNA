@@ -31,9 +31,13 @@ public class NalaAnimationEvents : MonoBehaviour
 
         EnemySpawner spawner = FindFirstObjectByType<EnemySpawner>();
         EnemyHealth enemy = spawner != null ? spawner.GetCurrentEnemyHealth() : null;
-        SpriteRenderer target = enemy != null && !enemy.IsDead ? ArenaEffects.ActorSprite(enemy) : null;
-        if (target != null)
-            spawnPosition = target.bounds.center;
+        SpriteRenderer target = null;
+        if (enemy != null && !enemy.IsDead)
+        {
+            target = enemy.ActiveTargetPoint != null
+                ? enemy.ActiveTargetPoint.BodySprite : ArenaEffects.ActorSprite(enemy);
+            spawnPosition = enemy.TargetPosition;
+        }
 
         spawnPosition += effectOffset;
 

@@ -34,7 +34,8 @@ Transform:
   m_LocalPosition: {x: 8.16153, y: 1.30381, z: 0}
   m_LocalScale: {x: 7, y: 7, z: 7}
   m_ConstrainProportionsScale: 1
-  m_Children: []
+  m_Children:
+  - {fileID: 7100900000000000002}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!212 &3169984206131986154
@@ -138,6 +139,8 @@ MonoBehaviour:
   defaultDeathDuration: 1
   deathHitMultiplier: 0
   elsaBossHealth: {fileID: 0}
+  targetPoint: {fileID: 7100900000000000003}
+  awakenedTargetPoint: {fileID: 0}
 --- !u!114 &4856126401480409177
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -217,3 +220,50 @@ MonoBehaviour:
   stoppingDistance: 2
   enemySprite: {fileID: 0}
   showDebug: 1
+--- !u!1 &7100900000000000001
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7100900000000000002}
+  - component: {fileID: 7100900000000000003}
+  m_Layer: 0
+  m_Name: TargetPoint
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7100900000000000002
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7100900000000000001}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.075, y: -0.185, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3587911529820056834}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7100900000000000003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7100900000000000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d8c5d04359434f9bb0fe956a4ec63e72, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyTargetPoint
+  bodySprite: {fileID: 3169984206131986154}
+  visibleCenter: {x: 0.55, y: 0.352}
+  centerOffset: {x: 0, y: 0, z: 0}

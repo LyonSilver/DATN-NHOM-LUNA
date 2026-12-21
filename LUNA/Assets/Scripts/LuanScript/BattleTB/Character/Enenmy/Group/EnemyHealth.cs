@@ -28,6 +28,23 @@ public class EnemyHealth : MonoBehaviour
     [Header("Boss Phase System")]
     [SerializeField] private ElsaBossHealth elsaBossHealth;
 
+    [Header("Skill Target")]
+    [SerializeField] private EnemyTargetPoint targetPoint;
+    [SerializeField] private EnemyTargetPoint awakenedTargetPoint;
+
+    public EnemyTargetPoint ActiveTargetPoint =>
+        awakenedTargetPoint != null && elsaBossHealth != null && elsaBossHealth.IsAwakened
+            ? awakenedTargetPoint : targetPoint;
+
+    public Vector3 TargetPosition
+    {
+        get
+        {
+            EnemyTargetPoint point = ActiveTargetPoint;
+            return point != null ? point.Position : ArenaEffects.ActorCenter(this);
+        }
+    }
+
     private bool deathTriggered = false;
 
     // =========================================
