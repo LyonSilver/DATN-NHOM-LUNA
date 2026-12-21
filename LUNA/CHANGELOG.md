@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Shortened Earth Curse's English and Vietnamese card copy to the player-facing effects so the full description fits its parchment panel. LV1 Game View at Full HD confirmed the full text is visible after an explicit Unity asset refresh; damage, Shield break, and one-turn +25% card-damage vulnerability remain unchanged.
+- Added an editable fantasy Inventory sort button for rarity, Mana cost, localized name and owned copies. It preserves the element filter and was checked against the 12 owned cards in Unity Shop Play Mode at Full HD. Card detail stats and equipped count now use the selected English/Vietnamese locale.
 - Campaign Play Mode QA now refreshes its timeout after each successful step and cleanly detaches after abort; a full isolated campaign/economy replay passed, including defensive skills, statuses, ICE3, shop, gacha, quests, wallet and reward drops.
 - Settings audio labels now identify `Master`, `Music` and `SFX`, and the live-preview hint is shorter and translated in English/Vietnamese. The existing single Save All, Sign Out and Reset actions remain.
 - Battle score evaluates average damage per encounter, so multi-round stages use the same star-rating standard as single-round stages; automated boundary checks cover one and two rounds.

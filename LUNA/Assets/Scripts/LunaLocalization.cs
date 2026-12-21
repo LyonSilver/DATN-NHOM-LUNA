@@ -190,7 +190,7 @@ public sealed class LunaLocalization : MonoBehaviour
     private static readonly Dictionary<string, (string Name, string Description)> CardCopy = new()
     {
         ["earth_binding"] = ("Trói Đất", "Deal 12 damage, pull and root a melee enemy for 1 turn."),
-        ["earth_curse"] = ("Lời Nguyền Đất", "Remove 18 HP directly, break the shield, and increase card damage taken by 25% for 1 turn. Boss damage remains capped."),
+        ["earth_curse"] = ("Lời Nguyền Đất", "Remove 18 HP; break Shield. Target takes +25% card damage for 1 turn."),
         ["earth_rock_throw"] = ("Ném Đá", "Throw a rock that deals 26 damage on impact."),
         ["earth_stone_shield"] = ("Khiên Đá", "Gain a shield that absorbs 35 damage."),
         ["fire_burning_magic"] = ("Hỏa Thuật", "Deal 20 damage and burn for 4 damage per turn for 3 turns."),
@@ -214,7 +214,7 @@ public sealed class LunaLocalization : MonoBehaviour
     private static readonly Dictionary<string, string> VietnameseCardDescriptions = new()
     {
         ["earth_binding"] = "Gây 12 sát thương, kéo và trói chân kẻ địch cận chiến trong 1 lượt.",
-        ["earth_curse"] = "Trừ trực tiếp 18 HP, phá khiên và tăng 25% sát thương từ thẻ lên địch trong 1 lượt. Sát thương lên trùm vẫn bị giới hạn.",
+        ["earth_curse"] = "Trừ 18 HP, phá Khiên. Địch nhận thêm 25% sát thương thẻ trong 1 lượt.",
         ["earth_rock_throw"] = "Ném đá, gây 26 sát thương khi trúng.",
         ["earth_stone_shield"] = "Tạo khiên hấp thụ 35 sát thương.",
         ["fire_burning_magic"] = "Gây 20 sát thương và thiêu đốt 4 sát thương mỗi lượt trong 3 lượt.",

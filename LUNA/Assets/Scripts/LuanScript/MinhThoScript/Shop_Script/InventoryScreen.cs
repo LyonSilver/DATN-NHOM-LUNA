@@ -1,9 +1,18 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
 public class InventoryScreen : MonoBehaviour
 {
+    private enum InventorySortMode
+    {
+        Rarity,
+        ManaCost,
+        Name,
+        Copies
+    }
+
     [Header("Inventory")]
     [SerializeField] private CardInventory cardInventory;
     [SerializeField] private int maxCapacity = 250;
@@ -29,6 +38,10 @@ public class InventoryScreen : MonoBehaviour
     [SerializeField] private Button fireButton;
     [SerializeField] private Button earthButton;
 
+    [Header("Sort Cards")]
+    [SerializeField] private Button sortButton;
+    [SerializeField] private TMP_Text sortButtonText;
+
     [Header("Equip Card")]
     [SerializeField] private Button equipButton;
     [SerializeField] private TMP_Text equipButtonText;
@@ -36,6 +49,7 @@ public class InventoryScreen : MonoBehaviour
 
     private CardElement currentElement = CardElement.None;
     private CardData selectedCard;
+    private InventorySortMode sortMode = InventorySortMode.Rarity;
 
     private bool started;
 
@@ -67,6 +81,11 @@ public class InventoryScreen : MonoBehaviour
 
         if (equipButton != null)
             equipButton.onClick.AddListener(ToggleEquipCard);
+
+        if (sortButton != null)
+            sortButton.onClick.AddListener(CycleSortMode);
+
+        RefreshSortLabel();
     }
 
     private void Start()
@@ -80,6 +99,9 @@ public class InventoryScreen : MonoBehaviour
 
     private void OnEnable()
     {
+        LunaLocalization.LanguageChanged += RefreshLocalizedUi;
+        RefreshLocalizedUi();
+
         // Chờ các Manager khởi tạo hoàn tất.
         if (!started)
             return;
@@ -87,6 +109,11 @@ public class InventoryScreen : MonoBehaviour
         ResolveReferences();
 
         RefreshInventory();
+    }
+
+    private void OnDisable()
+    {
+        LunaLocalization.LanguageChanged -= RefreshLocalizedUi;
     }
 
     private void OnDestroy()
@@ -97,6 +124,9 @@ public class InventoryScreen : MonoBehaviour
                 ToggleEquipCard
             );
         }
+
+        if (sortButton != null)
+            sortButton.onClick.RemoveListener(CycleSortMode);
     }
 
     // =====================================
@@ -157,7 +187,7 @@ public class InventoryScreen : MonoBehaviour
 
         int totalCards = 0;
 
-        CardData firstCard = null;
+        List<CardInventoryEntry> visibleCards = new List<CardInventoryEntry>();
 
         bool selectedVisible = false;
 
@@ -180,24 +210,21 @@ public class InventoryScreen : MonoBehaviour
                 continue;
             }
 
-            InventoryCardItem item =
-                Instantiate(cardPrefab, content);
-
-            item.Setup(
-                entry.card,
-                entry.quantity,
-                this
-            );
-
-            if (firstCard == null)
-            {
-                firstCard = entry.card;
-            }
+            visibleCards.Add(entry);
 
             if (entry.card == selectedCard)
             {
                 selectedVisible = true;
             }
+        }
+
+        visibleCards.Sort(CompareEntries);
+
+        for (int i = 0; i < visibleCards.Count; i++)
+        {
+            CardInventoryEntry entry = visibleCards[i];
+            InventoryCardItem item = Instantiate(cardPrefab, content);
+            item.Setup(entry.card, entry.quantity, this);
         }
 
         // Cập nhật sức chứa Inventory.
@@ -214,7 +241,7 @@ public class InventoryScreen : MonoBehaviour
         }
         else
         {
-            SelectCard(firstCard);
+            SelectCard(visibleCards.Count > 0 ? visibleCards[0].card : null);
         }
     }
 
@@ -250,12 +277,14 @@ public class InventoryScreen : MonoBehaviour
 
         if (elementText != null)
         {
-            elementText.text = card.element.ToString();
+            elementText.text = card.element == CardElement.None
+                ? (LunaLocalization.IsVietnamese ? "Vô hệ" : "Neutral")
+                : LunaLocalization.Translate(card.element.ToString());
         }
 
         if (tierText != null)
         {
-            tierText.text = "LEVEL " + card.level;
+            tierText.text = LunaLocalization.Translate("LEVEL " + card.level);
         }
 
         if (descriptionText != null)
@@ -269,13 +298,14 @@ public class InventoryScreen : MonoBehaviour
                 ? cardInventory.GetCardQuantity(card)
                 : 0;
 
-            statsText.text =
+            string stats =
                 $"Damage: {card.baseDamage}\n" +
                 $"Shield: {card.shieldValue}\n" +
                 $"Heal: {card.healValue}\n" +
                 $"Status: {card.statusEffect}\n" +
                 $"Duration: {card.statusDuration}\n" +
                 $"Owned: {owned}";
+            statsText.text = LunaLocalization.Translate(stats);
         }
     }
 
@@ -381,15 +411,15 @@ public class InventoryScreen : MonoBehaviour
         if (equippedCountText != null)
         {
             equippedCountText.text =
-                $"EQUIPPED {equippedCount}/" +
-                $"{EquippedDeckManager.MaxEquippedCards}";
+                LunaLocalization.Translate("EQUIPPED") + " " +
+                $"{equippedCount}/{EquippedDeckManager.MaxEquippedCards}";
         }
 
         // Thay đổi chữ trên Button.
         if (equipButtonText != null)
         {
-            equipButtonText.text =
-                isEquipped ? "UNEQUIP" : "EQUIP";
+            equipButtonText.text = LunaLocalization.Translate(
+                isEquipped ? "UNEQUIP" : "EQUIP");
         }
 
         // Kiểm tra có được phép Equip không.
@@ -452,6 +482,93 @@ public class InventoryScreen : MonoBehaviour
         currentElement = CardElement.None;
 
         RefreshInventory();
+    }
+
+    public void CycleSortMode()
+    {
+        sortMode = (InventorySortMode)(((int)sortMode + 1) % 4);
+        RefreshSortLabel();
+        RefreshInventory();
+    }
+
+    private int CompareEntries(CardInventoryEntry left, CardInventoryEntry right)
+    {
+        if (left == null || left.card == null)
+            return right == null || right.card == null ? 0 : 1;
+        if (right == null || right.card == null)
+            return -1;
+
+        int result;
+        switch (sortMode)
+        {
+            case InventorySortMode.ManaCost:
+                result = left.card.cost.CompareTo(right.card.cost);
+                if (result == 0)
+                    result = right.card.rarity.CompareTo(left.card.rarity);
+                break;
+
+            case InventorySortMode.Name:
+                result = string.Compare(
+                    LunaLocalization.CardName(left.card),
+                    LunaLocalization.CardName(right.card),
+                    System.StringComparison.CurrentCultureIgnoreCase);
+                break;
+
+            case InventorySortMode.Copies:
+                result = right.quantity.CompareTo(left.quantity);
+                if (result == 0)
+                    result = right.card.rarity.CompareTo(left.card.rarity);
+                break;
+
+            default:
+                result = right.card.rarity.CompareTo(left.card.rarity);
+                if (result == 0)
+                    result = right.card.level.CompareTo(left.card.level);
+                break;
+        }
+
+        return result != 0
+            ? result
+            : string.Compare(
+                LunaLocalization.CardName(left.card),
+                LunaLocalization.CardName(right.card),
+                System.StringComparison.CurrentCultureIgnoreCase);
+    }
+
+    private void RefreshSortLabel()
+    {
+        if (sortButtonText == null)
+            return;
+
+        bool vietnamese = LunaLocalization.IsVietnamese;
+        string mode;
+        switch (sortMode)
+        {
+            case InventorySortMode.ManaCost:
+                mode = vietnamese ? "MANA" : "MANA";
+                break;
+            case InventorySortMode.Name:
+                mode = vietnamese ? "TÊN" : "NAME";
+                break;
+            case InventorySortMode.Copies:
+                mode = vietnamese ? "SỐ LƯỢNG" : "COPIES";
+                break;
+            default:
+                mode = vietnamese ? "ĐỘ HIẾM" : "RARITY";
+                break;
+        }
+
+        sortButtonText.text = vietnamese
+            ? "SẮP XẾP: " + mode
+            : "SORT: " + mode;
+    }
+
+    private void RefreshLocalizedUi()
+    {
+        RefreshSortLabel();
+
+        if (started && selectedCard != null)
+            SelectCard(selectedCard);
     }
 
     // =====================================

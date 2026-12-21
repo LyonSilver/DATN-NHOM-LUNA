@@ -2092,52 +2092,86 @@ internal static class CampaignPlayModeQA
         bool finalBossProbe = GameSession.CurrentStage != null &&
             GameSession.CurrentStage.stageId == "stage_06";
         CardInputHandler candidate = null;
-        if (finalBossProbe && currentHP <= 85 && cards.cardEffectManager.GetPlayerShield() <= 0)
+        if (finalBossProbe)
         {
-            candidate = affordable.FirstOrDefault(input =>
-                input.GetCardUI()?.cardData?.cardID == "earth_stone_shield");
-        }
-        if (finalBossProbe && currentHP <= 70)
-        {
-            candidate ??= affordable
-                .Where(input => input.GetCardUI()?.cardData != null &&
-                    input.GetCardUI().cardData.healPercentage >= 0.18f)
-                .OrderByDescending(input => input.GetCardUI().cardData.healPercentage)
+            CardInputHandler lethalAttack = affordable
+                .Where(input => input.GetCardUI()?.cardData != null)
+                .Where(input => GetImmediateCardDamage(input.GetCardUI().cardData, enemy) >= enemy.CurrentHP)
+                .OrderBy(input => input.GetCardUI().cardData.cost)
                 .FirstOrDefault();
-        }
-        if (candidate == null && currentHP <= 55)
-        {
-            candidate = affordable
-                .Where(input => input.GetCardUI()?.cardData?.healPercentage > 0f)
-                .OrderByDescending(input => input.GetCardUI().cardData.healPercentage)
-                .FirstOrDefault();
-        }
-        if (candidate == null && finalBossProbe && currentHP <= 25)
-        {
-            candidate = affordable.FirstOrDefault(input => input.GetCardUI()?.cardData?.healPercentage > 0f);
-        }
-        if (candidate == null && finalBossProbe && currentHP <= 45 && enemy.CurrentHP > 24)
-        {
-            candidate ??= affordable.FirstOrDefault(input => input.GetCardUI()?.cardData?.cardID == "water_time_stop");
-        }
-        if (candidate == null && finalBossProbe && enemy.CurrentHP >= enemy.MaxHP * 0.7f)
-        {
-            candidate = affordable.FirstOrDefault(input => input.GetCardUI()?.cardData?.cardID == "earth_curse");
+            candidate = lethalAttack;
+
+            if (candidate == null && currentHP <= 25)
+            {
+                candidate = affordable
+                    .Where(input => input.GetCardUI()?.cardData?.healPercentage > 0f)
+                    .OrderByDescending(input => input.GetCardUI().cardData.healPercentage)
+                    .FirstOrDefault();
+            }
+            if (candidate == null && enemy.CurrentHP >= enemy.MaxHP * 0.7f &&
+                cards.cardEffectManager.EnemyBreakTurns <= 0)
+            {
+                candidate = affordable.FirstOrDefault(input =>
+                    input.GetCardUI()?.cardData?.cardID == "earth_curse");
+            }
+            if (candidate == null)
+            {
+                candidate = affordable.FirstOrDefault(input =>
+                    input.GetCardUI()?.cardData?.cardID == "water_time_stop");
+            }
+            if (candidate == null && currentHP <= 45)
+            {
+                candidate = affordable
+                    .Where(input => input.GetCardUI()?.cardData?.healPercentage > 0f)
+                    .OrderByDescending(input => input.GetCardUI().cardData.healPercentage)
+                    .FirstOrDefault();
+            }
         }
         candidate ??= affordable
-            .OrderByDescending(input =>
-            {
-                CardData card = input.GetCardUI().cardData;
-                if (card.baseDamage >= enemy.CurrentHP) return 100 - card.cost;
-                return card.baseDamage;
-            })
+            .Where(input => input.GetCardUI()?.cardData != null)
+            .OrderByDescending(input => Mathf.Min(
+                EstimateCardDamage(input.GetCardUI().cardData, enemy), enemy.CurrentHP))
+            .ThenBy(input => input.GetCardUI().cardData.cost)
             .FirstOrDefault();
         if (candidate != null)
         {
+            CardData selectedCard = candidate.GetCardUI()?.cardData;
+            if (finalBossProbe && selectedCard != null)
+                Debug.Log($"[LUNA Progression Probe] ICE3 turn: playerHP={currentHP}, enemyHP={enemy.CurrentHP}/{enemy.MaxHP}, card={selectedCard.cardID}, immediateDamage={GetImmediateCardDamage(selectedCard, enemy)}, estimatedDamage={EstimateCardDamage(selectedCard, enemy)}, enemyWeakTurns={cards.cardEffectManager.EnemyWeakTurns}.");
             ExecuteEvents.Execute(candidate.gameObject,
                 new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left },
                 ExecuteEvents.pointerClickHandler);
         }
+    }
+
+    private static int GetImmediateCardDamage(CardData card, EnemyHealth enemy)
+    {
+        if (card == null) return 0;
+        int damage = Mathf.Max(0, card.baseDamage) * Mathf.Max(1, card.EffectiveHitCount);
+        if (card.healthReduction > 0)
+        {
+            int reduction = card.healthReduction;
+            StageData stage = GameSession.CurrentStage;
+            if (enemy != null && stage != null && stage.isBossStage)
+                reduction = Mathf.Min(reduction, Mathf.Max(1, Mathf.CeilToInt(enemy.MaxHP * 0.2f)));
+            damage += reduction;
+        }
+        return damage;
+    }
+
+    private static float EstimateCardDamage(CardData card, EnemyHealth enemy)
+    {
+        if (card == null) return 0f;
+
+        float damage = GetImmediateCardDamage(card, enemy);
+
+        if (card.statusEffect == StatusEffectType.Poison || card.statusEffect == StatusEffectType.Burn)
+        {
+            float statusDamage = Mathf.Max(1, card.statusDamagePerTurn) * Mathf.Max(0, card.statusDuration);
+            damage += statusDamage * Mathf.Clamp01(card.effectChance / 100f);
+        }
+
+        return damage;
     }
 
     private static void PrepareFreeCoinDeckUpgrade()
