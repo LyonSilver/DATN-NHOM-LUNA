@@ -28,21 +28,25 @@ public sealed class WalletSceneController : MonoBehaviour
     private string selectedAccountPath;
     private string actionFeedback;
 
-    private RectTransform offersPanel;
-    private TMP_Text coinBalance;
-    private TMP_Text gemBalance;
-    private TMP_Text profile;
-    private TMP_Text subtitle;
-    private TMP_Text summaryTitle;
-    private TMP_Text summaryCost;
-    private TMP_Text summaryReward;
-    private TMP_Text summaryAfter;
-    private TMP_Text feedback;
-    private TMP_Text history;
-    private TMP_Text actionLabel;
-    private Button actionButton;
-    private Image exchangeTab;
-    private Image buyTab;
+    [SerializeField] private RectTransform offersPanel;
+    [SerializeField] private TMP_Text coinBalance;
+    [SerializeField] private TMP_Text gemBalance;
+    [SerializeField] private TMP_Text profile;
+    [SerializeField] private TMP_Text subtitle;
+    [SerializeField] private TMP_Text summaryTitle;
+    [SerializeField] private TMP_Text summaryCost;
+    [SerializeField] private TMP_Text summaryReward;
+    [SerializeField] private TMP_Text summaryAfter;
+    [SerializeField] private TMP_Text feedback;
+    [SerializeField] private TMP_Text history;
+    [SerializeField] private TMP_Text actionLabel;
+    [SerializeField] private Button backButton;
+    [SerializeField] private Button exchangeButton;
+    [SerializeField] private Button buyButton;
+    [SerializeField] private Button clearButton;
+    [SerializeField] private Button actionButton;
+    [SerializeField] private Image exchangeTab;
+    [SerializeField] private Image buyTab;
     private readonly List<Image> offerCards = new List<Image>();
 
     public static void Open(bool gemTab)
@@ -53,10 +57,65 @@ public sealed class WalletSceneController : MonoBehaviour
 
     private void Start()
     {
-        Build();
+        EnsureInputSystem();
+        if (transform.Find("Wallet Canvas") == null)
+            Build();
+        else
+            BindBoardActions();
         _SaveSystem.ProfileChanged += ProfileChanged;
         SelectMode(openOnGemTab);
         openOnGemTab = false;
+    }
+
+#if UNITY_EDITOR
+    public void CreateEditableLayout()
+    {
+        EnsureInputSystem();
+        if (transform.Find("Wallet Canvas") == null)
+            Build();
+    }
+#endif
+
+    private void EnsureInputSystem()
+    {
+        EventSystem eventSystem = EventSystem.current;
+        if (eventSystem == null)
+            eventSystem = FindFirstObjectByType<EventSystem>();
+        if (eventSystem == null)
+        {
+            var events = new GameObject("Wallet Event System", typeof(EventSystem));
+            events.transform.SetParent(transform, false);
+            eventSystem = events.GetComponent<EventSystem>();
+        }
+
+        if (Application.isPlaying &&
+            eventSystem.GetComponent<StandaloneInputModule>() == null &&
+            eventSystem.GetComponent<InputSystemUIInputModule>() == null)
+            eventSystem.gameObject.AddComponent<StandaloneInputModule>();
+    }
+
+    private void BindBoardActions()
+    {
+        if (backButton != null)
+        {
+            backButton.onClick.AddListener(Back);
+        }
+        if (exchangeButton != null)
+        {
+            exchangeButton.onClick.AddListener(() => SelectMode(false));
+        }
+        if (buyButton != null)
+        {
+            buyButton.onClick.AddListener(() => SelectMode(true));
+        }
+        if (clearButton != null)
+        {
+            clearButton.onClick.AddListener(() => SelectOffer(-1));
+        }
+        if (actionButton != null)
+        {
+            actionButton.onClick.AddListener(Confirm);
+        }
     }
 
     private void OnDestroy()
@@ -84,12 +143,7 @@ public sealed class WalletSceneController : MonoBehaviour
         canvas.referenceResolution = new Vector2(1920, 1080);
         canvas.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
 
-        if (EventSystem.current == null)
-        {
-            var events = new GameObject("Wallet Event System", typeof(EventSystem));
-            events.transform.SetParent(transform, false);
-            events.AddComponent<InputSystemUIInputModule>().AssignDefaultActions();
-        }
+        EnsureInputSystem();
 
         RectTransform backdrop = Rect(canvasObject.transform, "Treasury Backdrop", Vector2.zero, Vector2.zero);
         Stretch(backdrop);
@@ -105,7 +159,7 @@ public sealed class WalletSceneController : MonoBehaviour
         }
 
         RectTransform root = Rect(canvasObject.transform, "Treasury", Vector2.zero, new Vector2(1740, 970));
-        MakeButton(root, "Back to Shop", "Back to Shop", new Vector2(-730, 430), new Vector2(242, 68), wineButton, Back);
+        backButton = MakeButton(root, "Back to Shop", "Back to Shop", new Vector2(-730, 430), new Vector2(242, 68), wineButton, Back);
         Label(root, "Treasury", new Vector2(0, 430), new Vector2(580, 83), 67, Gold).fontStyle = FontStyles.Bold;
         profile = Label(root, "", new Vector2(0, 370), new Vector2(830, 35), 27, Cream);
         RectTransform wallet = Plate(root, "Wallet Balance", new Vector2(680, 429), new Vector2(332, 73));
@@ -113,10 +167,12 @@ public sealed class WalletSceneController : MonoBehaviour
         gemBalance = Balance(wallet, gemIcon, new Vector2(87, 0));
 
         RectTransform left = Plate(root, "Offers", new Vector2(-418, -36), new Vector2(892, 706));
-        exchangeTab = (Image)MakeButton(left, "Exchange Coins", "Exchange Coins", new Vector2(-211, 293),
-            new Vector2(394, 70), null, () => SelectMode(false)).targetGraphic;
-        buyTab = (Image)MakeButton(left, "Buy Gems", "Buy Gems", new Vector2(211, 293), new Vector2(394, 70),
-            null, () => SelectMode(true)).targetGraphic;
+        exchangeButton = MakeButton(left, "Exchange Coins", "Exchange Coins", new Vector2(-211, 293),
+            new Vector2(394, 70), null, () => SelectMode(false));
+        buyButton = MakeButton(left, "Buy Gems", "Buy Gems", new Vector2(211, 293), new Vector2(394, 70),
+            null, () => SelectMode(true));
+        exchangeTab = (Image)exchangeButton.targetGraphic;
+        buyTab = (Image)buyButton.targetGraphic;
         subtitle = Label(left, "", new Vector2(0, 221), new Vector2(810, 61), 27, Muted, true);
         offersPanel = Rect(left, "Offer Cards", new Vector2(0, -71), new Vector2(815, 460));
 
@@ -132,7 +188,7 @@ public sealed class WalletSceneController : MonoBehaviour
         feedback = Label(review, "", new Vector2(0, -123), new Vector2(709, 81), 28, Muted, true);
         feedback.textWrappingMode = TextWrappingModes.Normal;
 
-        MakeButton(review, "Cancel Wallet Offer", "Clear selection", new Vector2(-187, -265), new Vector2(304, 82),
+        clearButton = MakeButton(review, "Cancel Wallet Offer", "Clear selection", new Vector2(-187, -265), new Vector2(304, 82),
             wineButton, () => SelectOffer(-1));
         actionButton = MakeButton(review, "Confirm Wallet Order", "", new Vector2(183, -265), new Vector2(333, 82),
             goldButton, Confirm);

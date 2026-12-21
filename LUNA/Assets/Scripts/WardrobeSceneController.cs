@@ -10,26 +10,55 @@ public sealed class WardrobeSceneController : MonoBehaviour
 {
     [SerializeField] private Sprite background;
     [SerializeField] private Sprite character;
+    [SerializeField] private Button backButton;
+    [SerializeField] private Button closeButton;
 
     private static readonly Vector2 Center = new Vector2(0.5f, 0.5f);
 
     private void Awake()
     {
         EnsureInputModule();
+        if (transform.Find("Main Character Profile UI") == null)
+            BuildMainCharacterProfile();
+        BindButtons();
+    }
+
+#if UNITY_EDITOR
+    public void CreateEditableLayout()
+    {
+        if (transform.Find("Main Character Profile UI") != null) return;
+        EnsureInputModule();
         BuildMainCharacterProfile();
+    }
+#endif
+
+    private void BindButtons()
+    {
+        if (backButton != null)
+        {
+            backButton.onClick.AddListener(() => SceneManager.LoadScene("ChaosCardLobbyScene"));
+        }
+        if (closeButton != null)
+        {
+            closeButton.onClick.AddListener(() => SceneManager.LoadScene("ChaosCardLobbyScene"));
+        }
     }
 
     private void EnsureInputModule()
     {
         EventSystem eventSystem = EventSystem.current;
         if (eventSystem == null)
+            eventSystem = FindFirstObjectByType<EventSystem>();
+        if (eventSystem == null)
         {
             var root = new GameObject("Main Character Profile EventSystem");
             eventSystem = root.AddComponent<EventSystem>();
         }
 
-        if (eventSystem.GetComponent<InputSystemUIInputModule>() == null)
-            eventSystem.gameObject.AddComponent<InputSystemUIInputModule>().AssignDefaultActions();
+        if (Application.isPlaying &&
+            eventSystem.GetComponent<StandaloneInputModule>() == null &&
+            eventSystem.GetComponent<InputSystemUIInputModule>() == null)
+            eventSystem.gameObject.AddComponent<StandaloneInputModule>();
     }
 
     private void BuildMainCharacterProfile()
@@ -106,13 +135,11 @@ public sealed class WardrobeSceneController : MonoBehaviour
             new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(460f, 205f), 24f,
             new Color32(239, 235, 246, 255), FontStyles.Normal);
 
-        Button back = CreateButton(frame, "Back to Lobby", "BACK TO LOBBY", new Vector2(0.5f, 0f),
+        backButton = CreateButton(frame, "Back to Lobby", "BACK TO LOBBY", new Vector2(0.5f, 0f),
             new Vector2(0f, 58f), new Vector2(360f, 74f));
-        back.onClick.AddListener(() => SceneManager.LoadScene("ChaosCardLobbyScene"));
 
-        Button close = CreateButton(frame, "Close Profile", "×", new Vector2(1f, 1f),
+        closeButton = CreateButton(frame, "Close Profile", "×", new Vector2(1f, 1f),
             new Vector2(-42f, -42f), new Vector2(60f, 60f));
-        close.onClick.AddListener(() => SceneManager.LoadScene("ChaosCardLobbyScene"));
     }
 
     private static RectTransform Rect(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax,

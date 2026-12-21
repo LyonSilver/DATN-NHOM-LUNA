@@ -29,26 +29,29 @@ public sealed class QuestSceneController : MonoBehaviour
 
     private IReadOnlyList<Quest> campaign;
     private readonly List<QuestRow> rows = new List<QuestRow>();
-    private RectTransform questRows;
-    private TMP_Text playerLabel;
-    private TMP_Text coinBalance;
-    private TMP_Text gemBalance;
-    private TMP_Text title;
-    private TMP_Text objective;
-    private TMP_Text status;
-    private TMP_Text progressLabel;
-    private TMP_Text rewardCoin;
-    private TMP_Text rewardGem;
-    private TMP_Text feedback;
-    private TMP_Text mainLabel;
-    private TMP_Text sideLabel;
-    private TMP_Text claimLabel;
-    private Image progressFill;
-    private Image mainTabImage;
-    private Image sideTabImage;
-    private Button claimButton;
-    private Button travelButton;
-    private TMP_Text travelLabel;
+    [SerializeField] private RectTransform questRows;
+    [SerializeField] private TMP_Text playerLabel;
+    [SerializeField] private TMP_Text coinBalance;
+    [SerializeField] private TMP_Text gemBalance;
+    [SerializeField] private TMP_Text title;
+    [SerializeField] private TMP_Text objective;
+    [SerializeField] private TMP_Text status;
+    [SerializeField] private TMP_Text progressLabel;
+    [SerializeField] private TMP_Text rewardCoin;
+    [SerializeField] private TMP_Text rewardGem;
+    [SerializeField] private TMP_Text feedback;
+    [SerializeField] private TMP_Text mainLabel;
+    [SerializeField] private TMP_Text sideLabel;
+    [SerializeField] private TMP_Text claimLabel;
+    [SerializeField] private Image progressFill;
+    [SerializeField] private Image mainTabImage;
+    [SerializeField] private Image sideTabImage;
+    [SerializeField] private Button backButton;
+    [SerializeField] private Button mainTabButton;
+    [SerializeField] private Button sideTabButton;
+    [SerializeField] private Button claimButton;
+    [SerializeField] private Button travelButton;
+    [SerializeField] private TMP_Text travelLabel;
     private Quest selected;
     private bool side;
 
@@ -63,9 +66,64 @@ public sealed class QuestSceneController : MonoBehaviour
     private void Start()
     {
         campaign = QuestLog.Campaign(campaignStages);
-        BuildBoard();
+        EnsureInputSystem();
+        if (transform.Find("Quest Canvas") == null)
+            BuildBoard();
+        else
+            BindBoardActions();
         _SaveSystem.ProfileChanged += OnProfileChanged;
         SelectCategory(false);
+    }
+
+#if UNITY_EDITOR
+    public void CreateEditableLayout()
+    {
+        EnsureInputSystem();
+        if (transform.Find("Quest Canvas") == null)
+            BuildBoard();
+    }
+#endif
+
+    private void EnsureInputSystem()
+    {
+        EventSystem eventSystem = EventSystem.current;
+        if (eventSystem == null)
+            eventSystem = FindFirstObjectByType<EventSystem>();
+        if (eventSystem == null)
+        {
+            var events = new GameObject("Quest Event System", typeof(EventSystem));
+            events.transform.SetParent(transform, false);
+            eventSystem = events.GetComponent<EventSystem>();
+        }
+
+        if (Application.isPlaying &&
+            eventSystem.GetComponent<StandaloneInputModule>() == null &&
+            eventSystem.GetComponent<InputSystemUIInputModule>() == null)
+            eventSystem.gameObject.AddComponent<StandaloneInputModule>();
+    }
+
+    private void BindBoardActions()
+    {
+        if (backButton != null)
+        {
+            backButton.onClick.AddListener(BackToLobby);
+        }
+        if (mainTabButton != null)
+        {
+            mainTabButton.onClick.AddListener(() => SelectCategory(false));
+        }
+        if (sideTabButton != null)
+        {
+            sideTabButton.onClick.AddListener(() => SelectCategory(true));
+        }
+        if (claimButton != null)
+        {
+            claimButton.onClick.AddListener(ClaimSelected);
+        }
+        if (travelButton != null)
+        {
+            travelButton.onClick.AddListener(Travel);
+        }
     }
 
     private void OnDestroy()
@@ -95,12 +153,7 @@ public sealed class QuestSceneController : MonoBehaviour
         scaler.referenceResolution = new Vector2(1920, 1080);
         scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
 
-        if (EventSystem.current == null)
-        {
-            var events = new GameObject("Quest Event System", typeof(EventSystem));
-            events.transform.SetParent(transform, false);
-            events.AddComponent<InputSystemUIInputModule>().AssignDefaultActions();
-        }
+        EnsureInputSystem();
 
         RectTransform backdrop = Rect(canvasObject.transform, "Quest Hall", Vector2.zero, Vector2.zero);
         Stretch(backdrop);
@@ -116,7 +169,7 @@ public sealed class QuestSceneController : MonoBehaviour
         }
 
         RectTransform root = Rect(canvasObject.transform, "Quest Layout", Vector2.zero, new Vector2(1740, 970));
-        ButtonWidget(root, "Back to Lobby", "Back to Lobby", new Vector2(-736, 415), new Vector2(250, 66),
+        backButton = ButtonWidget(root, "Back to Lobby", "Back to Lobby", new Vector2(-736, 415), new Vector2(250, 66),
             wineButton, Cream, BackToLobby);
         Icon(root, "Quest Banner", banner, new Vector2(-222, 399), new Vector2(69, 102));
         Text(root, "Quest Journal", new Vector2(11, 420), new Vector2(386, 80), 65, Gold).fontStyle = FontStyles.Bold;
@@ -127,14 +180,14 @@ public sealed class QuestSceneController : MonoBehaviour
         gemBalance = Currency(wallet, gems, new Vector2(87, 0), "", Cream);
 
         RectTransform list = Plate(root, "Quest List", new Vector2(-473, -64), new Vector2(780, 758));
-        Button mainTab = ButtonWidget(list, "Main Quests", "", new Vector2(-179, 313), new Vector2(344, 76),
+        mainTabButton = ButtonWidget(list, "Main Quests", "", new Vector2(-179, 313), new Vector2(344, 76),
             null, Cream, () => SelectCategory(false));
-        Button sideTab = ButtonWidget(list, "Side Quests", "", new Vector2(179, 313), new Vector2(344, 76),
+        sideTabButton = ButtonWidget(list, "Side Quests", "", new Vector2(179, 313), new Vector2(344, 76),
             null, Cream, () => SelectCategory(true));
-        mainTabImage = (Image)mainTab.targetGraphic;
-        sideTabImage = (Image)sideTab.targetGraphic;
-        mainLabel = Text(mainTab.transform, "", Vector2.zero, new Vector2(310, 56), 30, Cream);
-        sideLabel = Text(sideTab.transform, "", Vector2.zero, new Vector2(310, 56), 30, Cream);
+        mainTabImage = (Image)mainTabButton.targetGraphic;
+        sideTabImage = (Image)sideTabButton.targetGraphic;
+        mainLabel = Text(mainTabButton.transform, "", Vector2.zero, new Vector2(310, 56), 30, Cream);
+        sideLabel = Text(sideTabButton.transform, "", Vector2.zero, new Vector2(310, 56), 30, Cream);
         questRows = Rect(list, "Quest Entries", new Vector2(0, -45), new Vector2(732, 620));
 
         RectTransform details = Plate(root, "Quest Details", new Vector2(398, -64), new Vector2(938, 758));

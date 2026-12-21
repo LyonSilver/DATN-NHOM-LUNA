@@ -23,10 +23,11 @@ public sealed class GachaSceneController : MonoBehaviour
     [SerializeField, Min(1)] private int tenPullGem = 90;
     [SerializeField, Range(0f, 100f)] private float summonPercent = 5f;
     [SerializeField] private Vector4 standardLevelWeights = new Vector4(50f, 40f, 25f, 15f);
-    private TMP_Text gachaResult;
-    private TMP_Text gachaBalance;
-    private Button singlePullButton;
-    private Button tenPullButton;
+    [SerializeField] private TMP_Text gachaResult;
+    [SerializeField] private TMP_Text gachaBalance;
+    [SerializeField] private Button closeButton;
+    [SerializeField] private Button singlePullButton;
+    [SerializeField] private Button tenPullButton;
     private bool pulling;
     private static readonly List<GachaReward> lastGachaRewards = new List<GachaReward>(10);
     private CardInventory cardInventory;
@@ -42,12 +43,12 @@ public sealed class GachaSceneController : MonoBehaviour
     private static readonly Color Cream = new Color32(249, 235, 218, 255);
 
     private readonly List<CanvasGroup> rewardTiles = new List<CanvasGroup>(10);
-    private RectTransform rewardsGrid;
-    private Image detailImage;
-    private TMP_Text detailName;
-    private TMP_Text detailLevel;
-    private TMP_Text detailDescription;
-    private TMP_Text gachaFeedback;
+    [SerializeField] private RectTransform rewardsGrid;
+    [SerializeField] private Image detailImage;
+    [SerializeField] private TMP_Text detailName;
+    [SerializeField] private TMP_Text detailLevel;
+    [SerializeField] private TMP_Text detailDescription;
+    [SerializeField] private TMP_Text gachaFeedback;
     private Outline selectedReward;
 
     private readonly struct GachaReward
@@ -64,23 +65,36 @@ public sealed class GachaSceneController : MonoBehaviour
 
     private void Start()
     {
-        gachaAudio = GetComponent<AudioSource>();
-        if (gachaAudio == null) gachaAudio = gameObject.AddComponent<AudioSource>();
-        gachaAudio.playOnAwake = false;
-        gachaAudio.loop = false;
-        gachaAudio.spatialBlend = 0f;
-        FantasyAudioChannelSource.Attach(gachaAudio, FantasyAudioChannelSource.Channel.SFX, 0.65f);
-
-        currencyManager = CurrencyManager.Instance;
-        cardInventory = CardInventory.Instance;
-        string profile = LocalPlayerAccount.DataRoot + "/" + LocalPlayerAccount.ActiveId;
-        int pullCount = _SaveSystem.Load().gachaPulls;
-        if (rewardProfile != profile || rewardPullCount != pullCount)
+        if (Application.isPlaying)
         {
-            lastGachaRewards.Clear();
-            selectedIndex = 0;
+            gachaAudio = GetComponent<AudioSource>();
+            if (gachaAudio == null) gachaAudio = gameObject.AddComponent<AudioSource>();
+            gachaAudio.playOnAwake = false;
+            gachaAudio.loop = false;
+            gachaAudio.spatialBlend = 0f;
+            FantasyAudioChannelSource.Attach(gachaAudio, FantasyAudioChannelSource.Channel.SFX, 0.65f);
+
+            currencyManager = CurrencyManager.Instance;
+            cardInventory = CardInventory.Instance;
+            string profile = LocalPlayerAccount.DataRoot + "/" + LocalPlayerAccount.ActiveId;
+            int pullCount = _SaveSystem.Load().gachaPulls;
+            if (rewardProfile != profile || rewardPullCount != pullCount)
+            {
+                lastGachaRewards.Clear();
+                selectedIndex = 0;
+            }
+            rewardProfile = profile;
         }
-        rewardProfile = profile;
+
+        EnsureInputSystem();
+
+        if (transform.Find("Summoning Canvas") != null)
+        {
+            BindBoardActions();
+            RefreshGachaBalance();
+            if (Application.isPlaying) RefreshGachaTiles();
+            return;
+        }
 
         var canvasObject = new GameObject("Summoning Canvas", typeof(RectTransform), typeof(Canvas),
             typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -90,13 +104,6 @@ public sealed class GachaSceneController : MonoBehaviour
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920, 1080);
         scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
-
-        if (EventSystem.current == null)
-        {
-            var events = new GameObject("Summoning Event System", typeof(EventSystem));
-            events.transform.SetParent(transform, false);
-            events.AddComponent<InputSystemUIInputModule>().AssignDefaultActions();
-        }
 
         RectTransform backdrop = GachaRect(canvasObject.transform, "Summoning Hall", Vector2.zero, Vector2.zero);
         Stretch(backdrop);
@@ -115,7 +122,7 @@ public sealed class GachaSceneController : MonoBehaviour
         GachaImage(shade, null, new Color32(13, 8, 24, 121));
 
         RectTransform summonWindow = GachaRect(canvasObject.transform, "Summon Layout", Vector2.zero, SummonSize);
-        GachaButton(GachaRect(summonWindow, "Close Event", new Vector2(-739, 445), new Vector2(242, 68)),
+        closeButton = GachaButton(GachaRect(summonWindow, "Close Event", new Vector2(-739, 445), new Vector2(242, 68)),
             summonButton, "BACK TO SHOP", CloseGacha);
         GachaText(summonWindow, LunaLocalization.Translate("Metal Summon"), new Vector2(0, 448), new Vector2(720, 88), 72, Gold).fontStyle = FontStyles.Bold;
         gachaFeedback = GachaText(summonWindow, LunaLocalization.Translate("Choose a card to see its skill. Use Gems to summon."), new Vector2(0, 384),
@@ -163,21 +170,68 @@ public sealed class GachaSceneController : MonoBehaviour
             new Vector2(635, 0), new Color32(49, 27, 26, 255));
 
         RefreshGachaBalance();
+        BindBoardActions();
+        RefreshGachaBalance();
+        if (Application.isPlaying) RefreshGachaTiles();
+        if (Application.isPlaying && EventSystem.current != null)
+            EventSystem.current.SetSelectedGameObject(singlePullButton.gameObject);
+    }
+
+#if UNITY_EDITOR
+    public void CreateEditableLayout()
+    {
+        if (transform.Find("Summoning Canvas") == null)
+            Start();
+    }
+#endif
+
+    private void BindBoardActions()
+    {
+        if (closeButton != null)
+        {
+            closeButton.onClick.AddListener(CloseGacha);
+        }
+        if (singlePullButton != null)
+        {
+            singlePullButton.onClick.AddListener(() => StartGachaPull(1));
+        }
+        if (tenPullButton != null)
+        {
+            tenPullButton.onClick.AddListener(() => StartGachaPull(10));
+        }
+    }
+
+    private void EnsureInputSystem()
+    {
+        EventSystem eventSystem = EventSystem.current;
+        if (eventSystem == null)
+            eventSystem = FindFirstObjectByType<EventSystem>();
+        if (eventSystem == null)
+        {
+            var events = new GameObject("Summoning Event System", typeof(EventSystem));
+            events.transform.SetParent(transform, false);
+            eventSystem = events.GetComponent<EventSystem>();
+        }
+        if (!Application.isPlaying ||
+            eventSystem.GetComponent<StandaloneInputModule>() != null ||
+            eventSystem.GetComponent<InputSystemUIInputModule>() != null) return;
+        eventSystem.gameObject.AddComponent<StandaloneInputModule>();
+    }
+
+    private void RefreshGachaTiles()
+    {
         if (lastGachaRewards.Count > 0)
         {
             BuildGachaTiles(lastGachaRewards, false, true);
             FinishGachaReveal();
+            return;
         }
-        else if (cardDatabase != null)
-        {
-            var featured = new List<GachaReward>();
-            foreach (CardData card in cardDatabase.GetStoreCards())
-                if (card != null && card.IsOfficialCard && card.element == CardElement.Metal)
-                    featured.Add(new GachaReward(card, false));
-            BuildGachaTiles(featured, false, false);
-        }
-        if (EventSystem.current != null)
-            EventSystem.current.SetSelectedGameObject(singlePullButton.gameObject);
+        if (cardDatabase == null) return;
+        var featured = new List<GachaReward>();
+        foreach (CardData card in cardDatabase.GetStoreCards())
+            if (card != null && card.IsOfficialCard && card.element == CardElement.Metal)
+                featured.Add(new GachaReward(card, false));
+        BuildGachaTiles(featured, false, false);
     }
 
     private Button PullButton(Transform parent, string name, Sprite sprite, int count, int price, Vector2 position, Color color)

@@ -2320,7 +2320,17 @@ internal static class CampaignPlayModeQA
     private static bool ClickGachaNavigation(string name)
     {
         Button button = GameObject.Find(name)?.GetComponent<Button>();
-        if (button == null || !button.IsInteractable() || EventSystem.current == null) return false;
+        if (button == null)
+        {
+            Debug.LogWarning($"[LUNA Campaign QA] Navigation '{name}' not found in scene '{SceneManager.GetActiveScene().name}'.");
+            return false;
+        }
+        if (!button.IsInteractable() || EventSystem.current == null)
+        {
+            Debug.LogWarning($"[LUNA Campaign QA] Navigation '{name}' is not interactable ({button.IsInteractable()}) " +
+                $"or has no active EventSystem ({EventSystem.current != null}).");
+            return false;
+        }
         var rect = (RectTransform)button.transform;
         Canvas canvas = button.GetComponentInParent<Canvas>().rootCanvas;
         Camera camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
@@ -2332,8 +2342,38 @@ internal static class CampaignPlayModeQA
         };
         var hits = new System.Collections.Generic.List<RaycastResult>();
         EventSystem.current.RaycastAll(pointer, hits);
-        if (hits.Count == 0 || hits[0].gameObject.GetComponentInParent<Button>() != button) return false;
-        return ExecuteEvents.Execute(button.gameObject, pointer, ExecuteEvents.pointerClickHandler);
+        if (hits.Count == 0 || hits[0].gameObject.GetComponentInParent<Button>() != button)
+        {
+            string topHits = string.Join(" | ", hits.Take(8).Select(hit =>
+                $"{GetHierarchyPath(hit.gameObject.transform)} (button={hit.gameObject.GetComponentInParent<Button>()?.name ?? "none"})"));
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(rect, pointer.position, camera, out var localPoint);
+            Vector3[] corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            string bounds = string.Join(";", corners.Select(point => RectTransformUtility.WorldToScreenPoint(camera, point).ToString("F0")));
+            string raycasters = string.Join(" | ", UnityEngine.Object.FindObjectsByType<GraphicRaycaster>(FindObjectsSortMode.None)
+                .Select(r => $"{GetHierarchyPath(r.transform)} active={r.isActiveAndEnabled} " +
+                    $"root={r.GetComponentInParent<Canvas>()?.rootCanvas?.name ?? "none"}"));
+            Debug.LogWarning($"[LUNA Campaign QA] Navigation '{name}' raycast missed at {pointer.position}; " +
+                $"screen={Screen.width}x{Screen.height}, canvas={canvas.name}/{canvas.renderMode} pixelRect={canvas.pixelRect}, " +
+                $"buttonRect={rect.rect} localPoint={localPoint} screenBounds=[{bounds}] " +
+                $"targetGraphic={button.targetGraphic?.GetType().Name ?? "none"}/{button.targetGraphic?.raycastTarget.ToString() ?? "none"}, " +
+                $"raycasters=[{raycasters}], results={hits.Count}, top=[{topHits}].");
+            return false;
+        }
+        bool executed = ExecuteEvents.Execute(button.gameObject, pointer, ExecuteEvents.pointerClickHandler);
+        if (!executed) Debug.LogWarning($"[LUNA Campaign QA] Navigation '{name}' raycast succeeded but ExecuteEvents returned false.");
+        return executed;
+    }
+
+    private static string GetHierarchyPath(Transform transform)
+    {
+        string path = transform.name;
+        while (transform.parent != null)
+        {
+            transform = transform.parent;
+            path = transform.name + "/" + path;
+        }
+        return path;
     }
 
     private static bool ClickSupportCard(CardData card)
