@@ -342,11 +342,11 @@
             if (target == null || target.IsDead)
                 yield break;
 
-            Vector3 start = player.position + card.spawnOffset + Vector3.up;
+            Vector3 start = ArenaEffects.ActorCenter(player) + card.spawnOffset;
             PlayCardAttackAnimation(card);
 
             GameObject visual = card.projectilePrefab != null
-                ? Instantiate(card.projectilePrefab, start, Quaternion.identity)
+                ? Instantiate(card.projectilePrefab, start, card.projectilePrefab.transform.rotation)
                 : null;
             if (visual == null && card.artwork != null)
             {
@@ -358,12 +358,22 @@
                 float size = Mathf.Max(card.artwork.bounds.size.x, card.artwork.bounds.size.y);
                 visual.transform.localScale = Vector3.one * (0.6f / Mathf.Max(0.01f, size));
             }
+            if (visual != null)
+            {
+                ArenaEffects.SortAboveActor(visual, ArenaEffects.ActorSprite(target));
+                if (card.projectilePrefab != null)
+                {
+                    Vector3 direction = ArenaEffects.ActorCenter(target) - start;
+                    visual.transform.rotation = Quaternion.Euler(0f, 0f,
+                        Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg) * card.projectilePrefab.transform.rotation;
+                }
+            }
             activeProjectile = visual;
             float duration = Mathf.Max(0.01f, projectileTravelTime);
             for (float elapsed = 0f; elapsed < duration && target != null && !target.IsDead; elapsed += Time.deltaTime)
             {
                 if (visual != null)
-                    visual.transform.position = Vector3.Lerp(start, target.transform.position + Vector3.up, elapsed / duration);
+                    visual.transform.position = Vector3.Lerp(start, ArenaEffects.ActorCenter(target), elapsed / duration);
                 yield return null;
             }
 

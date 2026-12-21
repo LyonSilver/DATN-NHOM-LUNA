@@ -134,7 +134,7 @@ public class FreezeBreathSkill : EnemySkillBase
         }
 
         Vector3 spawnPosition =
-            playerTarget.position + vfxOffset;
+            ArenaEffects.ActorCenter(playerTarget) + vfxOffset;
 
         GameObject vfx = Instantiate(
             freezeVFX,
@@ -142,6 +142,7 @@ public class FreezeBreathSkill : EnemySkillBase
             freezeVFX.transform.rotation
         );
 
+        ArenaEffects.SortAboveActor(vfx, ArenaEffects.ActorSprite(playerTarget));
         Destroy(vfx, vfxDuration);
     }
 

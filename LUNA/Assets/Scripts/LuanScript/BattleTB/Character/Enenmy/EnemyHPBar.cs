@@ -17,7 +17,7 @@ public class EnemyHPBar : MonoBehaviour
     public void SetStatusReadout(string value)
     {
         if (hpImage != null)
-            BattleStatusReadoutRow.Set(hpImage, value, 48f);
+            BattleStatusReadoutRow.Set(hpImage, value, 6f, compactEnemy: true);
     }
 
     [Header("HP Sprites")]

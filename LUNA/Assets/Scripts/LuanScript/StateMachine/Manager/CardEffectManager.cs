@@ -355,7 +355,7 @@ public class CardEffectManager : MonoBehaviour
         // Tránh mất Enemy Transform khi Enemy chết.
 
         // Riêng Shield sẽ tạo VFX sau khi cộng giáp.
-        if (cardSkillVFX != null && effect != SHIELD)
+        if (cardSkillVFX != null && effect != SHIELD && effect != MULTI_HIT && effect != SUMMON_NALA)
         {
             cardSkillVFX.PlayCardVFX(card);
         }
@@ -493,6 +493,7 @@ public class CardEffectManager : MonoBehaviour
             if (!CanDamageEnemy())
                 break;
 
+            cardSkillVFX?.PlayCardVFX(card, singleHit: true);
             DealEnemyDamage(Mathf.Max(0, card.baseDamage));
 
             if (i < count - 1)

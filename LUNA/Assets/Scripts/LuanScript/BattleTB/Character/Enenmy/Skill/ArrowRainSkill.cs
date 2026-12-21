@@ -125,7 +125,7 @@ public class ArrowRainSkill : EnemySkillBase
             return;
 
         Vector3 spawnPosition =
-            playerTarget.position + vfxOffset;
+            ArenaEffects.ActorCenter(playerTarget) + vfxOffset;
 
         GameObject vfx = Instantiate(
             arrowRainVFX,
@@ -133,6 +133,7 @@ public class ArrowRainSkill : EnemySkillBase
             arrowRainVFX.transform.rotation
         );
 
+        ArenaEffects.SortAboveActor(vfx, ArenaEffects.ActorSprite(playerTarget));
         Destroy(vfx, vfxDuration);
     }
 

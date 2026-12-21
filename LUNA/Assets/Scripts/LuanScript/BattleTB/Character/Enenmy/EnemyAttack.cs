@@ -377,8 +377,9 @@ public class EnemyAttack : EnemyAttackBase
         else
             PlayAttackAnimation();
 
-        ArenaEffects.IceStrike(this, null, alternateHitDelay,
-            ranged ? IceAttackVisual.Cannon : IceAttackVisual.Blade);
+        IceAttackVisual iceStyle = ranged ? IceAttackVisual.Cannon : IceAttackVisual.Blade;
+        if (alternateHitDelay >= 0.08f)
+            ArenaEffects.IceStrike(this, null, alternateHitDelay, iceStyle);
 
         yield return new WaitForSeconds(
             alternateHitDelay
@@ -395,6 +396,8 @@ public class EnemyAttack : EnemyAttackBase
                 break;
             }
 
+            if (hit > 0 || alternateHitDelay < 0.08f)
+                ArenaEffects.IceImpactAtTarget(iceStyle);
             ArenaEffects.PlayAttackPrefab(alternateImpactVfx, this, 1f);
             DealDamage(alternateDamage);
 

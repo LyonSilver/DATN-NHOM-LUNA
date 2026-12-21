@@ -119,6 +119,29 @@ public sealed class ArenaEffects : MonoBehaviour
         return actor.GetComponentInParent<SpriteRenderer>();
     }
 
+    internal static Vector3 ActorCenter(Component actor)
+    {
+        var sprite = ActorSprite(actor);
+        return sprite != null ? sprite.bounds.center : actor != null ? actor.transform.position : Vector3.zero;
+    }
+
+    internal static void SortAboveActor(GameObject effect, SpriteRenderer actor, int offset = 6)
+    {
+        if (effect == null || actor == null) return;
+        int actorLayer = SortingLayer.GetLayerValueFromID(actor.sortingLayerID);
+        foreach (var renderer in effect.GetComponentsInChildren<Renderer>(true))
+        {
+            int layer = SortingLayer.GetLayerValueFromID(renderer.sortingLayerID);
+            if (layer < actorLayer)
+            {
+                renderer.sortingLayerID = actor.sortingLayerID;
+                renderer.sortingOrder = actor.sortingOrder + offset;
+            }
+            else if (renderer.sortingLayerID == actor.sortingLayerID)
+                renderer.sortingOrder = Mathf.Max(renderer.sortingOrder, actor.sortingOrder + offset);
+        }
+    }
+
     internal static void PlayAttackPrefab(GameObject prefab, MonoBehaviour attacker, float scale,
         float travelTime = 0f, Component recipient = null)
     {
@@ -136,15 +159,14 @@ public sealed class ArenaEffects : MonoBehaviour
         Vector3 origin = source.bounds.center;
         Vector3 direction = impact - origin;
         Quaternion rotation = travelTime > 0f
-            ? Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg)
-            : Quaternion.identity;
+            ? Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg) * prefab.transform.rotation
+            : prefab.transform.rotation;
         GameObject visual = Instantiate(prefab, travelTime > 0f ? origin : impact, rotation);
         visual.transform.localScale *= scale;
+        SortAboveActor(visual, target);
         foreach (var sprite in visual.GetComponentsInChildren<SpriteRenderer>())
         {
-            sprite.sortingLayerID = target.sortingLayerID;
-            sprite.sortingOrder = target.sortingOrder + 6;
-            if (travelTime <= 0f) sprite.flipX = direction.x < 0f;
+            if (travelTime <= 0f && direction.x < 0f) sprite.flipX = !sprite.flipX;
         }
 
         var animator = visual.GetComponent<Animator>();
@@ -321,6 +343,17 @@ public sealed class ArenaEffects : MonoBehaviour
         if (source == null || player == null) return false;
         arena.StartCoroutine(arena.FrostTrail(source, player, Mathf.Max(0.08f, travelTime), style, freezeImpact));
         return true;
+    }
+
+    internal static void IceImpactAtTarget(IceAttackVisual style)
+    {
+        var arena = FindFirstObjectByType<ArenaEffects>();
+        if (arena == null || arena.theme < 3) return;
+        var target = ActorSprite(FindFirstObjectByType<PlayerAnimationController>());
+        if (target == null) return;
+        Color tint = style == IceAttackVisual.Cannon ? new Color32(82, 224, 255, 255)
+            : arena.awakened ? new Color32(172, 178, 255, 255) : new Color32(164, 239, 255, 255);
+        arena.StartCoroutine(arena.IceImpactBurst(target, tint, style, false));
     }
 
     private IEnumerator FrostTrail(SpriteRenderer source, SpriteRenderer target, float travelTime,

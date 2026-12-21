@@ -29,14 +29,21 @@ public class NalaAnimationEvents : MonoBehaviour
             ? effectSpawnPoint.position
             : transform.position;
 
+        EnemySpawner spawner = FindFirstObjectByType<EnemySpawner>();
+        EnemyHealth enemy = spawner != null ? spawner.GetCurrentEnemyHealth() : null;
+        SpriteRenderer target = enemy != null && !enemy.IsDead ? ArenaEffects.ActorSprite(enemy) : null;
+        if (target != null)
+            spawnPosition = target.bounds.center;
+
         spawnPosition += effectOffset;
 
         GameObject effect = Instantiate(
             effectPrefab,
             spawnPosition,
-            Quaternion.identity
+            effectPrefab.transform.rotation
         );
 
+        ArenaEffects.SortAboveActor(effect, target);
         if (effectLifetime > 0f)
             Destroy(effect, effectLifetime);
 

@@ -144,8 +144,9 @@ public class CriticalStrikeSkill : EnemySkillBase
         if (criticalVFX == null)
             return;
 
-        Vector3 spawnPosition =
-            transform.position + vfxOffset;
+        PlayerAnimationController player = FindFirstObjectByType<PlayerAnimationController>();
+        if (player == null) return;
+        Vector3 spawnPosition = ArenaEffects.ActorCenter(player) + vfxOffset;
 
         GameObject vfx = Instantiate(
             criticalVFX,
@@ -153,6 +154,7 @@ public class CriticalStrikeSkill : EnemySkillBase
             criticalVFX.transform.rotation
         );
 
+        ArenaEffects.SortAboveActor(vfx, ArenaEffects.ActorSprite(player));
         Destroy(vfx, vfxDuration);
     }
 

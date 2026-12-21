@@ -15,10 +15,9 @@ public class ShieldSkill : EnemySkillBase
         if (shieldVfx != null)
         {
             GameObject effect = Instantiate(shieldVfx, transform, false);
-            SpriteRenderer shieldSprite = effect.GetComponent<SpriteRenderer>();
-            SpriteRenderer enemySprite = GetComponent<SpriteRenderer>();
-            shieldSprite.sortingLayerID = enemySprite.sortingLayerID;
-            shieldSprite.sortingOrder = enemySprite.sortingOrder + 1;
+            SpriteRenderer enemySprite = ArenaEffects.ActorSprite(this);
+            effect.transform.position = ArenaEffects.ActorCenter(this);
+            ArenaEffects.SortAboveActor(effect, enemySprite);
             Destroy(effect, 1.05f);
         }
 

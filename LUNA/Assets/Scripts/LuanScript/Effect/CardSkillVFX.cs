@@ -67,7 +67,7 @@ public class CardSkillVFX : MonoBehaviour
     // PLAY CARD VFX
     // =====================================
 
-    public void PlayCardVFX(CardData card)
+    public void PlayCardVFX(CardData card, bool singleHit = false)
     {
         if (card == null || card.vfxPrefab == null)
             return;
@@ -85,12 +85,13 @@ public class CardSkillVFX : MonoBehaviour
         if (target == null)
             return;
 
-        Vector3 spawnPosition =
-            target.position + card.vfxOffset;
+        if (singleHit)
+        {
+            SpawnAtTarget(card, target);
+            return;
+        }
 
-        StartCoroutine(
-            PlayEffectSequence(card, spawnPosition, target.GetComponentInChildren<SpriteRenderer>())
-        );
+        StartCoroutine(PlayEffectSequence(card, target));
     }
 
     // =====================================
@@ -113,7 +114,7 @@ public class CardSkillVFX : MonoBehaviour
 
         // Không đặt Player làm Parent.
         // Tránh kế thừa Scale của Player.
-        shieldTarget = player.GetComponentInChildren<SpriteRenderer>();
+        shieldTarget = ArenaEffects.ActorSprite(player);
         activeShieldVFX = Instantiate(
             card.vfxPrefab,
             ShieldPosition(card),
@@ -188,9 +189,7 @@ public class CardSkillVFX : MonoBehaviour
     // =====================================
 
     private IEnumerator PlayEffectSequence(
-        CardData card,
-        Vector3 spawnPosition,
-        SpriteRenderer targetRenderer)
+        CardData card, Transform target)
     {
         int count = Mathf.Max(
             1,
@@ -199,7 +198,8 @@ public class CardSkillVFX : MonoBehaviour
 
         for (int i = 0; i < count; i++)
         {
-            SpawnVFX(card, spawnPosition, targetRenderer);
+            if (target == null || !target.gameObject.activeInHierarchy) yield break;
+            SpawnAtTarget(card, target);
 
             if (i < count - 1 &&
                 card.vfxRepeatDelay > 0f)
@@ -215,6 +215,22 @@ public class CardSkillVFX : MonoBehaviour
     // SPAWN NORMAL VFX
     // =====================================
 
+    private void SpawnAtTarget(CardData card, Transform target)
+    {
+        SpriteRenderer renderer = ArenaEffects.ActorSprite(target);
+        Vector3 position = target.position + card.vfxOffset;
+        if (renderer != null && renderer.sprite != null)
+        {
+            Bounds bounds = renderer.bounds;
+            position.x = bounds.center.x + card.vfxOffset.x;
+            // Keep authored offsets in the visible body, including large or transformed bosses.
+            position.y = Mathf.Clamp(position.y,
+                bounds.center.y - bounds.extents.y * 0.5f,
+                bounds.center.y + bounds.extents.y * 0.5f);
+        }
+
+        SpawnVFX(card, position, renderer);
+    }
     private void SpawnVFX(
         CardData card,
         Vector3 spawnPosition,
@@ -250,13 +266,7 @@ public class CardSkillVFX : MonoBehaviour
 
     private static void PlaceAboveTarget(GameObject effect, SpriteRenderer target)
     {
-        if (target == null) return;
-
-        foreach (SpriteRenderer sprite in effect.GetComponentsInChildren<SpriteRenderer>(true))
-        {
-            if (sprite.sortingLayerID == target.sortingLayerID)
-                sprite.sortingOrder = Mathf.Max(sprite.sortingOrder, target.sortingOrder + 1);
-        }
+        ArenaEffects.SortAboveActor(effect, target);
     }
 
     // =====================================

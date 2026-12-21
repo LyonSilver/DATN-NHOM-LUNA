@@ -27,8 +27,14 @@ internal sealed class BattleStatusReadoutRow : MonoBehaviour
     private Image tooltipBackground;
     private TMP_Text tooltipText;
     private string lastValue;
+    private bool lastVietnamese;
+    private GridLayoutGroup grid;
+    private bool compactEnemy;
+    private const int EnemyColumns = 5;
+    private const float EnemyBadgeWidth = 48f;
+    private const float EnemyBadgeHeight = 22f;
 
-    public static void Set(Image healthBar, string value, float verticalOffset)
+    public static void Set(Image healthBar, string value, float verticalOffset, bool compactEnemy = false)
     {
         if (healthBar == null)
             return;
@@ -40,6 +46,7 @@ internal sealed class BattleStatusReadoutRow : MonoBehaviour
                 return;
 
             row = healthBar.gameObject.AddComponent<BattleStatusReadoutRow>();
+            row.compactEnemy = compactEnemy;
             row.Build(healthBar.rectTransform, verticalOffset);
         }
 
@@ -57,6 +64,15 @@ internal sealed class BattleStatusReadoutRow : MonoBehaviour
         rowRect.pivot = new Vector2(0.5f, 1f);
         rowRect.anchoredPosition = new Vector2(0f, -verticalOffset);
         rowRect.sizeDelta = new Vector2(0f, 74f);
+        if (compactEnemy)
+        {
+            // Leave the left side beneath the health bar free for IconSkill.
+            rowRect.anchorMin = new Vector2(1f, 0f);
+            rowRect.anchorMax = rowRect.anchorMin;
+            rowRect.pivot = new Vector2(1f, 1f);
+            rowRect.anchoredPosition = new Vector2(-4f, -verticalOffset);
+            rowRect.sizeDelta = new Vector2(264f, 28f);
+        }
 
         Image panel = root.GetComponent<Image>();
         panel.color = new Color32(20, 15, 31, 224);
@@ -67,7 +83,7 @@ internal sealed class BattleStatusReadoutRow : MonoBehaviour
         outline.effectDistance = new Vector2(1.2f, -1.2f);
         outline.useGraphicAlpha = false;
 
-        GridLayoutGroup grid = root.GetComponent<GridLayoutGroup>();
+        grid = root.GetComponent<GridLayoutGroup>();
         grid.padding = new RectOffset(8, 8, 5, 5);
         grid.spacing = new Vector2(4f, 3f);
         grid.cellSize = new Vector2(56f, 28f);
@@ -76,6 +92,13 @@ internal sealed class BattleStatusReadoutRow : MonoBehaviour
         grid.childAlignment = TextAnchor.UpperLeft;
         grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
         grid.constraintCount = 5;
+        if (compactEnemy)
+        {
+            grid.padding = new RectOffset(4, 4, 3, 3);
+            grid.spacing = new Vector2(4f, 3f);
+            grid.cellSize = new Vector2(EnemyBadgeWidth, EnemyBadgeHeight);
+            grid.constraintCount = EnemyColumns;
+        }
 
         BuildTooltip(root.transform);
         root.SetActive(false);
@@ -93,6 +116,12 @@ internal sealed class BattleStatusReadoutRow : MonoBehaviour
         tooltipRect.anchorMax = Vector2.zero;
         tooltipRect.pivot = new Vector2(0.5f, 0f);
         tooltipRect.sizeDelta = new Vector2(232f, 66f);
+        if (compactEnemy && parent is RectTransform parentRect)
+        {
+            tooltipRect.anchorMin = parentRect.pivot;
+            tooltipRect.anchorMax = parentRect.pivot;
+            tooltipRect.pivot = new Vector2(0.5f, 1f);
+        }
 
         tooltipBackground = tooltip.GetComponent<Image>();
         tooltipBackground.color = new Color32(17, 13, 29, 248);
@@ -122,30 +151,41 @@ internal sealed class BattleStatusReadoutRow : MonoBehaviour
 
     private void Apply(string value)
     {
-        if (rowRect == null || value == lastValue)
+        bool vietnamese = LunaLocalization.IsVietnamese;
+        if (rowRect == null || (value == lastValue && vietnamese == lastVietnamese))
             return;
 
         lastValue = value;
+        lastVietnamese = vietnamese;
         HideTooltip();
         MatchCollection matches = StatusToken.Matches(value ?? string.Empty);
-        rowRect.gameObject.SetActive(matches.Count > 0);
+        if (matches.Count > 0) rowRect.gameObject.SetActive(true);
+        int badgeCount = 0;
 
         for (int i = 0; i < matches.Count; i++)
         {
             Match match = matches[i];
             string token = match.Groups[2].Value.Trim();
             int split = token.LastIndexOf(' ');
-            if (split <= 0 || !int.TryParse(token.Substring(split + 1), out int count))
+            if (split <= 0 || !int.TryParse(token.Substring(split + 1), out int count) || count <= 0)
                 continue;
 
             string fullName = token.Substring(0, split);
             Color tint = Color.white;
             ColorUtility.TryParseHtmlString(match.Groups[1].Value, out tint);
-            EnsureBadge(i, fullName, count, tint);
+            EnsureBadge(badgeCount++, fullName, count, tint);
         }
 
-        for (int i = matches.Count; i < badges.Count; i++)
+        for (int i = badgeCount; i < badges.Count; i++)
             badges[i].SetActive(false);
+
+        if (compactEnemy && badgeCount > 0)
+        {
+            int rows = Mathf.CeilToInt(badgeCount / (float)EnemyColumns);
+            float height = grid.padding.vertical + rows * EnemyBadgeHeight + (rows - 1) * grid.spacing.y;
+            rowRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+        }
+        rowRect.gameObject.SetActive(badgeCount > 0);
     }
 
     private void EnsureBadge(int index, string fullName, int count, Color tint)
@@ -180,7 +220,7 @@ internal sealed class BattleStatusReadoutRow : MonoBehaviour
             icon.gameObject.SetActive(iconSprite != null);
         }
 
-        TMP_Text text = badge.GetComponentInChildren<TMP_Text>();
+        TMP_Text text = badge.GetComponentInChildren<TMP_Text>(true);
         string shortName = Abbreviations.TryGetValue(fullName, out string abbreviation)
             ? abbreviation
             : fullName.Substring(0, Mathf.Min(4, fullName.Length)).ToUpperInvariant();
@@ -189,9 +229,9 @@ internal sealed class BattleStatusReadoutRow : MonoBehaviour
             string translated = LunaLocalization.Translate(fullName);
             shortName = translated.Substring(0, Mathf.Min(4, translated.Length)).ToUpperInvariant();
         }
-        text.text = $"{shortName}  {count}";
+        text.text = compactEnemy ? $"{shortName} {count}" : $"{shortName}  {count}";
         RectTransform textRect = text.rectTransform;
-        textRect.offsetMin = new Vector2(iconSprite != null ? 19f : 2f, 0f);
+        textRect.offsetMin = new Vector2(iconSprite != null ? (compactEnemy ? 15f : 19f) : 2f, 0f);
         textRect.offsetMax = new Vector2(-2f, 0f);
 
         EventTrigger trigger = badge.GetComponent<EventTrigger>();
@@ -222,7 +262,7 @@ internal sealed class BattleStatusReadoutRow : MonoBehaviour
         iconRect.anchorMax = new Vector2(0f, 0.5f);
         iconRect.pivot = new Vector2(0f, 0.5f);
         iconRect.anchoredPosition = new Vector2(2f, 0f);
-        iconRect.sizeDelta = new Vector2(16f, 16f);
+        iconRect.sizeDelta = compactEnemy ? new Vector2(12f, 12f) : new Vector2(16f, 16f);
         Image icon = iconObject.GetComponent<Image>();
         icon.preserveAspect = true;
         icon.raycastTarget = false;
@@ -235,10 +275,11 @@ internal sealed class BattleStatusReadoutRow : MonoBehaviour
         rect.offsetMin = new Vector2(2f, 0f);
         rect.offsetMax = new Vector2(-2f, 0f);
         TMP_Text text = textObject.AddComponent<TextMeshProUGUI>();
-        text.fontSize = 12f;
+        text.fontSize = compactEnemy ? 10f : 12f;
         text.enableAutoSizing = true;
-        text.fontSizeMin = 9f;
-        text.fontSizeMax = 12f;
+        text.fontSizeMin = compactEnemy ? 8f : 9f;
+        text.fontSizeMax = compactEnemy ? 10f : 12f;
+        if (compactEnemy) text.textWrappingMode = TextWrappingModes.NoWrap;
         text.fontStyle = FontStyles.Bold;
         text.color = new Color32(250, 241, 225, 255);
         text.alignment = TextAlignmentOptions.Center;
@@ -274,12 +315,23 @@ internal sealed class BattleStatusReadoutRow : MonoBehaviour
         if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(
                 tooltipSpace, eventData.position, eventCamera, out local))
             return;
-        local += new Vector2(0f, 20f);
+        if (compactEnemy)
+        {
+            // Position the tooltip under the badge rather than covering the health bar.
+            Vector3 badgeBottom = badge.TransformPoint(new Vector3(badge.rect.center.x, badge.rect.yMin, 0f));
+            local = tooltipSpace.InverseTransformPoint(badgeBottom);
+            local.y -= 6f;
+        }
+        else
+            local += new Vector2(0f, 20f);
         Rect bounds = tooltipSpace.rect;
         float horizontalMargin = Mathf.Min(120f, bounds.width * 0.5f);
         float verticalMargin = Mathf.Min(38f, bounds.height * 0.5f);
         local.x = Mathf.Clamp(local.x, bounds.xMin + horizontalMargin, bounds.xMax - horizontalMargin);
-        local.y = Mathf.Clamp(local.y, bounds.yMin + verticalMargin, bounds.yMax - verticalMargin);
+        if (compactEnemy)
+            local.y = Mathf.Clamp(local.y, bounds.yMin + Mathf.Min(tooltipRect.rect.height, bounds.height), bounds.yMax);
+        else
+            local.y = Mathf.Clamp(local.y, bounds.yMin + verticalMargin, bounds.yMax - verticalMargin);
         tooltipRect.anchoredPosition = local;
         tooltipRect.SetAsLastSibling();
         tooltipRect.gameObject.SetActive(true);
@@ -316,6 +368,12 @@ internal sealed class BattleStatusReadoutRow : MonoBehaviour
     {
         if (tooltipRect != null)
             tooltipRect.gameObject.SetActive(false);
+    }
+
+    private void OnDestroy()
+    {
+        if (tooltipRect != null)
+            Destroy(tooltipRect.gameObject);
     }
 
     private void OnDisable()
