@@ -25,17 +25,18 @@ public class MainMenuTransition : MonoBehaviour
     [SerializeField] private string nextSceneName = "GameScene";
 
     private bool isTransitioning = false;
-    private GameObject accountPanel;
-    private GameObject exitPanel;
-    private Button cancelExitButton;
-    private Button exitButton;
-    private TMP_Text exitMessage;
-    private RectTransform accountEntry;
-    private Button menuSignOutButton;
-    private TMP_InputField usernameInput, passwordInput;
-    private TMP_Text accountMessage;
-    private Button signOutButton;
-    private TMP_Text continueLabel;
+    [SerializeField] private GameObject accountPanel;
+    [SerializeField] private GameObject exitPanel;
+    [SerializeField] private Button cancelExitButton;
+    [SerializeField] private Button exitButton;
+    [SerializeField] private TMP_Text exitMessage;
+    [SerializeField] private RectTransform accountEntry;
+    [SerializeField] private Button menuSignOutButton;
+    [SerializeField] private TMP_InputField usernameInput, passwordInput;
+    [SerializeField] private Button signIn, register, guest, closeAccount, confirmExit;
+    [SerializeField] private TMP_Text accountMessage;
+    [SerializeField] private Button signOutButton;
+    [SerializeField] private TMP_Text continueLabel;
     private bool guestAccepted;
 
     private void Start()
@@ -45,69 +46,39 @@ public class MainMenuTransition : MonoBehaviour
         if (inputModule != null && (inputModule.point == null || inputModule.point.action == null ||
                                     inputModule.leftClick == null || inputModule.leftClick.action == null))
             inputModule.AssignDefaultActions();
-        Canvas canvas = backgroundRoot != null ? backgroundRoot.GetComponentInParent<Canvas>() : GetComponentInParent<Canvas>();
-        if (canvas == null) return;
-        RectTransform layer = CreateRect(canvas.rootCanvas.transform, "Account UI Layer", Vector2.zero,
-            Vector2.zero, Vector2.zero);
-        layer.anchorMax = Vector2.one;
-        layer.offsetMin = layer.offsetMax = Vector2.zero;
-        Canvas accountCanvas = layer.gameObject.AddComponent<Canvas>();
-        accountCanvas.overrideSorting = true;
-        accountCanvas.sortingOrder = 100;
-        layer.gameObject.AddComponent<GraphicRaycaster>();
-        accountEntry = CreateRect(layer, "Account Button", new Vector2(1f, 1f),
-            new Vector2(-128f, -55f), new Vector2(200f, 55f));
-        CreateButton(accountEntry, "ACCOUNT", ShowAccount);
-        RectTransform signOutEntry = CreateRect(layer, "Menu Sign Out Button", new Vector2(1f, 1f),
-            new Vector2(-128f, -116f), new Vector2(200f, 50f));
-        menuSignOutButton = CreateButton(signOutEntry, "SIGN OUT", SignOutFromMenu);
-        RectTransform exitEntry = CreateRect(layer, "Exit Game Button", new Vector2(1f, 1f),
-            new Vector2(-128f, -177f), new Vector2(200f, 50f));
-        exitButton = CreateButton(exitEntry, "EXIT GAME", ShowExitConfirmation);
-        BuildExitConfirmation(layer);
-        RectTransform overlay = CreateRect(layer, "Local Account Overlay", new Vector2(0.5f, 0.5f),
-            Vector2.zero, Vector2.zero);
-        overlay.anchorMin = Vector2.zero;
-        overlay.anchorMax = Vector2.one;
-        overlay.offsetMin = overlay.offsetMax = Vector2.zero;
-        overlay.gameObject.AddComponent<Image>().color = new Color32(10, 7, 24, 215);
-        accountPanel = overlay.gameObject;
-        RectTransform frame = CreateRect(overlay, "Account Frame", new Vector2(0.5f, 0.5f),
-            Vector2.zero, new Vector2(790f, 550f));
-        var backdrop = frame.gameObject.AddComponent<Image>();
-        backdrop.color = new Color32(31, 19, 55, 255);
-        var border = frame.gameObject.AddComponent<Outline>();
-        border.effectColor = new Color32(240, 177, 74, 255);
-        border.effectDistance = new Vector2(3f, -3f);
-        TextAt(frame, "LOCAL PROFILE", 0f, 218f, 680f, 68f, 38);
-        usernameInput = CreateInput(frame, "Username", 126f, false);
-        passwordInput = CreateInput(frame, "Password", 42f, true);
-        accountMessage = TextAt(frame, "Choose a local profile or play as guest.",
-            0f, -44f, 660f, 66f, 24);
-        AccountButton(frame, "SIGN IN", -210f, -133f, () => SubmitAccount(false));
-        AccountButton(frame, "REGISTER", 0f, -133f, () => SubmitAccount(true));
-        Button continueButton = AccountButton(frame, "PLAY AS GUEST", 210f, -133f, () =>
-        {
+        BindMenu();
+    }
+
+    private void BindMenu()
+    {
+        accountEntry.GetComponent<Button>().onClick.AddListener(ShowAccount);
+        menuSignOutButton.onClick.AddListener(SignOutFromMenu);
+        exitButton.onClick.AddListener(ShowExitConfirmation);
+        signIn.onClick.AddListener(() => SubmitAccount(false));
+        register.onClick.AddListener(() => SubmitAccount(true));
+        guest.onClick.AddListener(() => {
             guestAccepted = true;
             accountPanel.SetActive(false);
             PlayGame();
         });
-        continueLabel = continueButton.GetComponentInChildren<TMP_Text>();
-        signOutButton = AccountButton(frame, "SIGN OUT", -105f, -208f, () =>
-        {
+        signOutButton.onClick.AddListener(() => {
             LocalPlayerAccount.SignOut();
             guestAccepted = false;
             ShowAccount();
         });
-        AccountButton(frame, "CLOSE", 105f, -208f, () =>
-        {
+        closeAccount.onClick.AddListener(() => {
             passwordInput.text = "";
             accountPanel.SetActive(false);
         });
+        cancelExitButton.onClick.AddListener(() => {
+            exitPanel.SetActive(false);
+            exitButton.Select();
+        });
+        confirmExit.onClick.AddListener(ConfirmExit);
+        exitPanel.SetActive(false);
         accountPanel.SetActive(false);
         RefreshAccountButtons();
-        if (LocalPlayerAccount.ActiveId == null)
-            ShowAccount();
+        if (LocalPlayerAccount.ActiveId == null) ShowAccount();
     }
 
     private void ShowAccount()
@@ -151,26 +122,6 @@ public class MainMenuTransition : MonoBehaviour
         RefreshAccountButtons();
     }
 
-    private void BuildExitConfirmation(RectTransform layer)
-    {
-        RectTransform overlay = CreateRect(layer, "Exit Confirmation", Vector2.zero, Vector2.zero, Vector2.zero);
-        overlay.anchorMax = Vector2.one;
-        overlay.offsetMin = overlay.offsetMax = Vector2.zero;
-        overlay.gameObject.AddComponent<Image>().color = new Color32(10, 7, 24, 215);
-        exitPanel = overlay.gameObject;
-        RectTransform frame = CreateRect(overlay, "Exit Frame", new Vector2(0.5f, 0.5f),
-            Vector2.zero, new Vector2(640f, 290f));
-        frame.gameObject.AddComponent<Image>().color = new Color32(31, 19, 55, 255);
-        exitMessage = TextAt(frame, "EXIT GAME?", 0f, 55f, 570f, 80f, 34);
-        cancelExitButton = AccountButton(frame, "CANCEL", -120f, -65f, () =>
-        {
-            exitPanel.SetActive(false);
-            exitButton.Select();
-        });
-        AccountButton(frame, "EXIT GAME", 120f, -65f, ConfirmExit);
-        exitPanel.SetActive(false);
-    }
-
     private void ShowExitConfirmation()
     {
         if (isTransitioning || exitPanel == null) return;
@@ -195,64 +146,6 @@ public class MainMenuTransition : MonoBehaviour
         Application.Quit();
 #endif
     }
-    private static RectTransform CreateRect(Transform parent, string name, Vector2 anchor, Vector2 position, Vector2 size)
-    {
-        var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
-        rect.SetParent(parent, false);
-        rect.anchorMin = rect.anchorMax = anchor;
-        rect.anchoredPosition = position;
-        rect.sizeDelta = size;
-        return rect;
-    }
-
-    private static TMP_Text TextAt(Transform parent, string value, float x, float y, float width, float height, int size)
-    {
-        var text = CreateRect(parent, "Text", new Vector2(0.5f, 0.5f),
-            new Vector2(x, y), new Vector2(width, height)).gameObject.AddComponent<TextMeshProUGUI>();
-        text.text = LunaLocalization.Translate(value);
-        text.fontSize = size;
-        text.color = new Color32(255, 225, 170, 255);
-        text.alignment = TextAlignmentOptions.Center;
-        text.raycastTarget = false;
-        return text;
-    }
-
-    private static TMP_InputField CreateInput(Transform parent, string label, float y, bool password)
-    {
-        RectTransform rect = CreateRect(parent, label, new Vector2(0.5f, 0.5f), new Vector2(0f, y), new Vector2(630f, 60f));
-        var image = rect.gameObject.AddComponent<Image>();
-        image.color = new Color32(15, 11, 32, 255);
-        var input = rect.gameObject.AddComponent<TMP_InputField>();
-        input.targetGraphic = image;
-        input.textViewport = CreateRect(rect, "Input Viewport", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(586f, 52f));
-        input.textViewport.gameObject.AddComponent<RectMask2D>();
-        var text = TextAt(input.textViewport, "", 0f, 0f, 586f, 52f, 28);
-        text.alignment = TextAlignmentOptions.MidlineLeft;
-        text.richText = false;
-        input.textComponent = text;
-        var placeholder = TextAt(input.textViewport, label, 0f, 0f, 586f, 52f, 24);
-        placeholder.alignment = TextAlignmentOptions.MidlineLeft;
-        placeholder.alpha = 0.6f;
-        input.placeholder = placeholder;
-        input.contentType = password ? TMP_InputField.ContentType.Password : TMP_InputField.ContentType.Standard;
-        input.characterLimit = password ? 128 : 24;
-        return input;
-    }
-
-    private static Button AccountButton(Transform parent, string label, float x, float y, UnityEngine.Events.UnityAction action) =>
-        CreateButton(CreateRect(parent, label, new Vector2(0.5f, 0.5f), new Vector2(x, y), new Vector2(190f, 58f)), label, action);
-
-    private static Button CreateButton(RectTransform rect, string label, UnityEngine.Events.UnityAction action)
-    {
-        var image = rect.gameObject.AddComponent<Image>();
-        image.color = new Color32(112, 58, 130, 255);
-        var button = rect.gameObject.AddComponent<Button>();
-        button.targetGraphic = image;
-        button.onClick.AddListener(action);
-        TextAt(rect, label, 0f, 0f, rect.sizeDelta.x, rect.sizeDelta.y, 23);
-        return button;
-    }
-
     public void PlayGame()
     {
         if (isTransitioning || (exitPanel != null && exitPanel.activeSelf))

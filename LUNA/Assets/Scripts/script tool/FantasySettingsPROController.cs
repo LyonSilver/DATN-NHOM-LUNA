@@ -45,50 +45,7 @@ public class FantasySettingsPROController : MonoBehaviour
 
     private void EnsureLanguageButton()
     {
-        if (languageButton == null)
-        {
-            Canvas canvas = FindFirstObjectByType<Canvas>();
-            Transform parent = settingsPanel != null ? settingsPanel.transform :
-                canvas != null ? canvas.transform : transform;
-            var buttonObject = new GameObject("Language Toggle", typeof(RectTransform), typeof(Image), typeof(Button));
-            buttonObject.transform.SetParent(parent, false);
-            var rect = (RectTransform)buttonObject.transform;
-            rect.anchorMin = rect.anchorMax = new Vector2(1f, 1f);
-            rect.pivot = new Vector2(1f, 1f);
-            rect.anchoredPosition = new Vector2(-255f, -175f);
-            rect.sizeDelta = new Vector2(235f, 48f);
-            var image = buttonObject.GetComponent<Image>();
-            image.color = new Color32(72, 43, 104, 245);
-            Image actionImage = save != null ? save.targetGraphic as Image : null;
-            if (actionImage != null)
-            {
-                image.sprite = actionImage.sprite;
-                image.type = actionImage.type;
-                image.pixelsPerUnitMultiplier = actionImage.pixelsPerUnitMultiplier;
-            }
-            languageButton = buttonObject.GetComponent<Button>();
-            languageButton.targetGraphic = image;
-            var labelObject = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
-            labelObject.transform.SetParent(buttonObject.transform, false);
-            var labelRect = (RectTransform)labelObject.transform;
-            labelRect.anchorMin = Vector2.zero;
-            labelRect.anchorMax = Vector2.one;
-            labelRect.offsetMin = new Vector2(5f, 1f);
-            labelRect.offsetMax = new Vector2(-5f, -1f);
-            var label = labelObject.GetComponent<TextMeshProUGUI>();
-            label.alignment = TextAlignmentOptions.Center;
-            label.fontSize = 17f;
-            if (settings != null && settings.masterValue != null)
-                label.font = settings.masterValue.font;
-            else
-                label.font = TMP_Settings.defaultFontAsset;
-            label.enableAutoSizing = true;
-            label.fontSizeMin = 13f;
-            label.fontSizeMax = 17f;
-            label.color = new Color32(255, 230, 173, 255);
-            label.raycastTarget = false;
-        }
-
+        if (languageButton == null) return;
         UpdateLanguageLabel();
         languageButton.onClick.AddListener(() => LunaLocalization.SetVietnamese(!LunaLocalization.IsVietnamese));
     }
@@ -99,46 +56,13 @@ public class FantasySettingsPROController : MonoBehaviour
         TMP_Text label = button.GetComponentInChildren<TMP_Text>(true);
         if (label == null) return;
         label.text = LunaLocalization.Translate(labelText);
-        label.enableAutoSizing = true;
-        label.fontSize = 30f;
-        label.fontSizeMin = 18f;
-        label.fontSizeMax = 30f;
-        label.fontStyle = FontStyles.Bold;
-        label.alignment = TextAlignmentOptions.Center;
-        label.raycastTarget = false;
     }
 
     private void EnsureNavigationLabel(Button button, string key)
     {
         if (button == null) return;
         TMP_Text label = button.GetComponentInChildren<TMP_Text>(true);
-        if (label == null)
-        {
-            var labelObject = new GameObject(key + " Label", typeof(RectTransform), typeof(TextMeshProUGUI));
-            labelObject.transform.SetParent(button.transform, false);
-            label = labelObject.GetComponent<TMP_Text>();
-        }
-        // Place the caption below the icon's decorative frame, while keeping it
-        // inside the button hit area so both icon and label remain easy to tap.
-        RectTransform rect = label.rectTransform;
-        rect.anchorMin = new Vector2(0f, 0f);
-        rect.anchorMax = new Vector2(1f, 0f);
-        rect.pivot = new Vector2(0.5f, 1f);
-        rect.anchoredPosition = new Vector2(0f, -8f);
-        rect.sizeDelta = new Vector2(-12f, 26f);
-        label.text = LunaLocalization.Translate(key);
-        label.alignment = TextAlignmentOptions.Center;
-        label.enableAutoSizing = true;
-        label.fontSize = 18f;
-        label.fontSizeMin = 12f;
-        label.fontSizeMax = 18f;
-        label.fontStyle = FontStyles.Bold;
-        label.color = new Color32(255, 226, 160, 255);
-        label.raycastTarget = false;
-        label.outlineWidth = 0.16f;
-        label.outlineColor = new Color32(57, 22, 78, 255);
-        if (settings != null && settings.masterValue != null)
-            label.font = settings.masterValue.font;
+        if (label != null) label.text = LunaLocalization.Translate(key);
     }
 
     private void EnsureTitleLabel()

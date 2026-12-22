@@ -88,14 +88,16 @@ public sealed class GachaSceneController : MonoBehaviour
 
         EnsureInputSystem();
 
-        if (transform.Find("Summoning Canvas") != null)
-        {
-            BindBoardActions();
-            RefreshGachaBalance();
-            if (Application.isPlaying) RefreshGachaTiles();
-            return;
-        }
+        BindBoardActions();
+        RefreshGachaBalance();
+        RefreshGachaTiles();
+    }
 
+#if UNITY_EDITOR
+    public void CreateEditableLayout()
+    {
+        if (transform.Find("Summoning Canvas") != null) return;
+        EnsureInputSystem();
         var canvasObject = new GameObject("Summoning Canvas", typeof(RectTransform), typeof(Canvas),
             typeof(CanvasScaler), typeof(GraphicRaycaster));
         canvasObject.transform.SetParent(transform, false);
@@ -139,6 +141,7 @@ public sealed class GachaSceneController : MonoBehaviour
         gachaResult = GachaText(gallery, LunaLocalization.Translate("Featured cards"), new Vector2(-4, 275), new Vector2(1070, 52), 39, Gold);
         gachaResult.alignment = TextAlignmentOptions.MidlineLeft;
         rewardsGrid = GachaRect(gallery, "Reward Grid", new Vector2(0, -29), new Vector2(1110, 516));
+        CreateTemplates();
 
         RectTransform spotlight = Plate(summonWindow, "Card Preview", new Vector2(596, 24), new Vector2(532, 634));
         RectTransform artMat = Plate(spotlight, "Art Frame", new Vector2(0, 123), new Vector2(408, 342));
@@ -170,18 +173,6 @@ public sealed class GachaSceneController : MonoBehaviour
             new Vector2(635, 0), new Color32(49, 27, 26, 255));
 
         RefreshGachaBalance();
-        BindBoardActions();
-        RefreshGachaBalance();
-        if (Application.isPlaying) RefreshGachaTiles();
-        if (Application.isPlaying && EventSystem.current != null)
-            EventSystem.current.SetSelectedGameObject(singlePullButton.gameObject);
-    }
-
-#if UNITY_EDITOR
-    public void CreateEditableLayout()
-    {
-        if (transform.Find("Summoning Canvas") == null)
-            Start();
     }
 #endif
 
@@ -275,6 +266,42 @@ public sealed class GachaSceneController : MonoBehaviour
             gachaBalance.text = currencyManager == null ? "—" : currencyManager.GetGem().ToString("N0");
     }
 
+    [SerializeField] private Button singleTemplate, featuredTemplate, compactTemplate;
+    [SerializeField] private Vector2 compactSpacing = new Vector2(218, 256);
+    [SerializeField] private float featuredSpacing = 263;
+
+    private void CreateTemplates()
+    {
+        singleTemplate = CreateTile("Single Reward Template", new Vector2(322, 475), false);
+        featuredTemplate = CreateTile("Featured Reward Template", new Vector2(243, 402), false);
+        compactTemplate = CreateTile("Compact Reward Template", new Vector2(202, 242), true);
+    }
+
+    private Button CreateTile(string title, Vector2 size, bool compact)
+    {
+        RectTransform tile = GachaRect(rewardsGrid, title, Vector2.zero, size);
+        var button = GachaButton(tile, null, "", null);
+        Outline outline = tile.gameObject.AddComponent<Outline>();
+        outline.effectColor = Gold;
+        outline.effectDistance = new Vector2(3, -3);
+        outline.enabled = false;
+        GachaImage(GachaRect(tile, "Card Surface", Vector2.zero, size - new Vector2(6, 6)),
+            null, new Color32(38, 25, 54, 255));
+        float footerHeight = compact ? 64 : 88;
+        Vector2 artSize = new Vector2(size.x - 20, size.y - footerHeight - 14);
+        GachaImage(GachaRect(tile, "Card Art", new Vector2(0, footerHeight * 0.5f - 1), artSize),
+            null, Color.white).preserveAspect = true;
+        GachaImage(GachaRect(tile, "Card Divider", new Vector2(0, -size.y * 0.5f + footerHeight),
+            new Vector2(size.x - 20, 2)), null, Gold);
+        GachaText(tile, "Card", new Vector2(0, -size.y * 0.5f + footerHeight * 0.66f),
+            new Vector2(size.x - 20, compact ? 29 : 42), compact ? 22 : 27, Cream).name = "Title";
+        GachaText(tile, "Lv. 1", new Vector2(0, -size.y * 0.5f + footerHeight * 0.24f),
+            new Vector2(size.x - 20, 24), 20, Gold).name = "Level";
+        tile.gameObject.AddComponent<CanvasGroup>();
+        tile.gameObject.SetActive(false);
+        return button;
+    }
+
     private void BuildGachaTiles(IReadOnlyList<GachaReward> rewards, bool hidden, bool restored)
     {
         foreach (CanvasGroup tile in rewardTiles)
@@ -283,6 +310,9 @@ public sealed class GachaSceneController : MonoBehaviour
             Destroy(tile.gameObject);
         }
         rewardTiles.Clear();
+        singleTemplate.gameObject.SetActive(false);
+        featuredTemplate.gameObject.SetActive(false);
+        compactTemplate.gameObject.SetActive(false);
         selectedReward = null;
 
         for (int index = 0; index < rewards.Count; index++)
@@ -294,17 +324,16 @@ public sealed class GachaSceneController : MonoBehaviour
             int columns = compact ? 5 : rewards.Count;
             int column = index % columns;
             int row = index / columns;
-            float pitch = compact ? 218 : 263;
-            Vector2 size = single ? new Vector2(322, 475) : compact ? new Vector2(202, 242) : new Vector2(243, 402);
-            RectTransform tile = GachaRect(rewardsGrid, "Reward " + (index + 1),
-                new Vector2((column - (columns - 1) * 0.5f) * pitch, compact ? 128 - row * 256 : 0), size);
+            float pitch = compact ? compactSpacing.x : featuredSpacing;
+            Button button = Instantiate(single ? singleTemplate : compact ? compactTemplate : featuredTemplate, rewardsGrid);
+            var tile = (RectTransform)button.transform;
+            tile.name = "Reward " + (index + 1);
+            tile.anchoredPosition += new Vector2((column - (columns - 1) * .5f) * pitch,
+                compact ? (.5f - row) * compactSpacing.y : 0);
             bool metal = card.element == CardElement.Metal;
-            var button = GachaButton(tile, null, "", null);
             var surface = (Image)button.targetGraphic;
             surface.color = ElementAccent(card.element);
-            Outline outline = tile.gameObject.AddComponent<Outline>();
-            outline.effectColor = Gold;
-            outline.effectDistance = new Vector2(3, -3);
+            Outline outline = tile.GetComponent<Outline>();
             outline.enabled = false;
             int slot = index;
             button.onClick.AddListener(() =>
@@ -313,24 +342,17 @@ public sealed class GachaSceneController : MonoBehaviour
                 ShowGachaDetail(reward, outline);
             });
 
-            GachaImage(GachaRect(tile, "Card Surface", Vector2.zero, size - new Vector2(6, 6)),
-                null, new Color32(38, 25, 54, 255));
-            float footerHeight = compact ? 64 : 88;
-            Vector2 artSize = new Vector2(size.x - 20, size.y - footerHeight - 14);
-            Image art = GachaImage(GachaRect(tile, "Card Art", new Vector2(0, footerHeight * 0.5f - 1), artSize),
-                card.cardSprite != null ? card.cardSprite : card.artwork, Color.white);
-            art.preserveAspect = true;
-            GachaImage(GachaRect(tile, "Card Divider", new Vector2(0, -size.y * 0.5f + footerHeight),
-                new Vector2(size.x - 20, 2)), null, surface.color);
-            GachaText(tile, LunaLocalization.CardName(card), new Vector2(0, -size.y * 0.5f + footerHeight * 0.66f),
-                new Vector2(size.x - 20, compact ? 29 : 42), compact ? 22 : 27, Cream);
+            tile.Find("Card Art").GetComponent<Image>().sprite = card.cardSprite != null ? card.cardSprite : card.artwork;
+            tile.Find("Card Divider").GetComponent<Image>().color = surface.color;
+            tile.Find("Title").GetComponent<TMP_Text>().text = LunaLocalization.CardName(card);
             string levelLabel = LunaLocalization.IsVietnamese ? "Cấp" : "Lv.";
             string cardLevel = reward.Converted ? $"+{GameEconomy.DuplicateCardCoins} Coin"
                 : $"{LunaLocalization.Translate(card.element.ToString())} · {levelLabel} {(metal ? 4 : card.level)}";
-            GachaText(tile, cardLevel,
-                new Vector2(0, -size.y * 0.5f + footerHeight * 0.24f), new Vector2(size.x - 20, 24), 20,
-                reward.Converted ? Gold : surface.color);
-            CanvasGroup group = tile.gameObject.AddComponent<CanvasGroup>();
+            var level = tile.Find("Level").GetComponent<TMP_Text>();
+            level.text = cardLevel;
+            level.color = reward.Converted ? Gold : surface.color;
+            CanvasGroup group = tile.GetComponent<CanvasGroup>();
+            tile.gameObject.SetActive(true);
             group.alpha = hidden ? 0f : 1f;
             group.interactable = group.blocksRaycasts = !hidden;
             rewardTiles.Add(group);

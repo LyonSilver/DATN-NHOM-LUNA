@@ -18,8 +18,6 @@ public sealed class WardrobeSceneController : MonoBehaviour
     private void Awake()
     {
         EnsureInputModule();
-        if (transform.Find("Main Character Profile UI") == null)
-            BuildMainCharacterProfile();
         BindButtons();
     }
 

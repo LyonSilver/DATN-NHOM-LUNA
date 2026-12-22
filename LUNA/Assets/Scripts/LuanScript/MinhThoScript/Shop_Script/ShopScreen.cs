@@ -67,8 +67,8 @@ public class ShopScreen : MonoBehaviour
 
     private CardElement currentElement;
     private int currentLevel;
-    private TMP_Text saleLabel;
-    private TMP_Text saleSchedule;
+    [SerializeField] private TMP_Text saleLabel;
+    [SerializeField] private TMP_Text saleSchedule;
     private bool legendaryOnly;
     private bool? saleWasOpen;
     private float nextSaleRefresh;
@@ -107,25 +107,6 @@ public class ShopScreen : MonoBehaviour
         Bind(gachaButton, OpenGacha);
         Bind(addCoinsButton, () => WalletSceneController.Open(false));
         Bind(addGemsButton, () => WalletSceneController.Open(true));
-        if (gachaButton != null)
-        {
-            var labelObject = new GameObject("Summon Label", typeof(RectTransform), typeof(TextMeshProUGUI));
-            var rect = (RectTransform)labelObject.transform;
-            rect.SetParent(gachaButton.transform, false);
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = new Vector2(18, 0);
-            rect.offsetMax = new Vector2(-18, 0);
-            var label = labelObject.GetComponent<TextMeshProUGUI>();
-            label.text = "SUMMON CARDS";
-            label.fontStyle = FontStyles.Bold;
-            label.alignment = TextAlignmentOptions.Center;
-            label.fontSize = 23;
-            label.color = new Color32(255, 233, 197, 255);
-            label.textWrappingMode = TextWrappingModes.NoWrap;
-            label.raycastTarget = false;
-        }
-        ConfigureLevelButtons();
         ConfigureLegendaryEvent();
         BuildPurchaseFeedback();
 
@@ -171,44 +152,21 @@ public class ShopScreen : MonoBehaviour
         Rebuild();
     }
 
+    [SerializeField] private Button saleButton;
+
     private void ConfigureLegendaryEvent()
     {
-        if (gachaButton == null) return;
-        var reference = (RectTransform)gachaButton.transform;
-        Button entry = Instantiate(gachaButton, reference.parent);
-        entry.name = "Legendary Sale";
-        entry.onClick = new Button.ButtonClickedEvent();
-        entry.onClick.AddListener(() =>
-        {
-            legendaryOnly = !legendaryOnly;
-            UpdateLegendaryEvent();
-            RefreshButtonColors();
-            Rebuild();
-        });
-        var rect = (RectTransform)entry.transform;
-        rect.anchoredPosition = reference.anchoredPosition + new Vector2(-299, 0);
-        rect.sizeDelta = new Vector2(328, 64);
-        saleLabel = entry.GetComponentInChildren<TMP_Text>();
-        saleLabel.gameObject.name = "Legendary Sale Label";
-        saleSchedule = Instantiate(saleLabel, rect);
-        saleSchedule.gameObject.name = "Legendary Sale Schedule";
-        FormatSaleLine(saleLabel, 10f, 20f);
-        FormatSaleLine(saleSchedule, -10f, 13f);
+        if (saleButton == null) return;
+        saleButton.onClick.AddListener(ToggleSale);
         UpdateLegendaryEvent();
     }
 
-    private static void FormatSaleLine(TMP_Text label, float y, float fontSize)
+    private void ToggleSale()
     {
-        RectTransform rect = label.rectTransform;
-        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
-        rect.pivot = new Vector2(0.5f, 0.5f);
-        rect.anchoredPosition = new Vector2(0f, y);
-        rect.sizeDelta = new Vector2(242f, 20f);
-        label.alignment = TextAlignmentOptions.Center;
-        label.textWrappingMode = TextWrappingModes.NoWrap;
-        label.fontSize = label.fontSizeMax = fontSize;
-        label.fontSizeMin = 11f;
-        label.enableAutoSizing = true;
+        legendaryOnly = !legendaryOnly;
+        UpdateLegendaryEvent();
+        RefreshButtonColors();
+        Rebuild();
     }
 
     private void Update()
@@ -235,60 +193,6 @@ public class ShopScreen : MonoBehaviour
         if (saleWasOpen == open) return;
         saleWasOpen = open;
         RefreshItems();
-    }
-
-    private void ConfigureLevelButtons()
-    {
-        if (level4Button == null && level3Button != null && allLevelButton != null &&
-            level1Button != null && level2Button != null)
-        {
-            var first = allLevelButton.transform as RectTransform;
-            var last = level3Button.transform as RectTransform;
-            Transform parent = last.parent;
-            if (first.parent == parent && level1Button.transform.parent == parent &&
-                level2Button.transform.parent == parent)
-            {
-                level4Button = Instantiate(level3Button, parent);
-                level4Button.name = "Filter Level 4";
-                level4Button.onClick = new Button.ButtonClickedEvent();
-                level4Button.transform.SetSiblingIndex(level3Button.transform.GetSiblingIndex() + 1);
-                var layout = parent.GetComponent<LayoutGroup>();
-                if (layout == null)
-                {
-                    float start = first.anchoredPosition.x;
-                    float end = last.anchoredPosition.x;
-                    float step = Mathf.Abs(end - start) / 4f;
-                    Button[] buttons = { allLevelButton, level1Button, level2Button, level3Button, level4Button };
-                    for (int i = 0; i < buttons.Length; i++)
-                    {
-                        var rect = (RectTransform)buttons[i].transform;
-                        rect.anchoredPosition = new Vector2(Mathf.Lerp(start, end, i / 4f), rect.anchoredPosition.y);
-                        if (step > 1f)
-                            rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,
-                                Mathf.Min(rect.rect.width, step * 0.88f));
-                    }
-                }
-            }
-        }
-
-        SetFilterLabel(allLevelButton, "ALL");
-        SetFilterLabel(level1Button, "LV 1");
-        SetFilterLabel(level2Button, "LV 2");
-        SetFilterLabel(level3Button, "LV 3");
-        SetFilterLabel(level4Button, "LV 4");
-    }
-
-    private static void SetFilterLabel(Button button, string value)
-    {
-        if (button == null) return;
-        TMP_Text label = button.GetComponentInChildren<TMP_Text>(true);
-        if (label != null)
-        {
-            label.text = value;
-            return;
-        }
-        Text legacy = button.GetComponentInChildren<Text>(true);
-        if (legacy != null) legacy.text = value;
     }
 
     private void ResolveReferences()

@@ -67,10 +67,7 @@ public sealed class QuestSceneController : MonoBehaviour
     {
         campaign = QuestLog.Campaign(campaignStages);
         EnsureInputSystem();
-        if (transform.Find("Quest Canvas") == null)
-            BuildBoard();
-        else
-            BindBoardActions();
+        BindBoardActions();
         _SaveSystem.ProfileChanged += OnProfileChanged;
         SelectCategory(false);
     }
@@ -189,6 +186,7 @@ public sealed class QuestSceneController : MonoBehaviour
         mainLabel = Text(mainTabButton.transform, "", Vector2.zero, new Vector2(310, 56), 30, Cream);
         sideLabel = Text(sideTabButton.transform, "", Vector2.zero, new Vector2(310, 56), 30, Cream);
         questRows = Rect(list, "Quest Entries", new Vector2(0, -45), new Vector2(732, 620));
+        CreateRowTemplate();
 
         RectTransform details = Plate(root, "Quest Details", new Vector2(398, -64), new Vector2(938, 758));
         Icon(details, "Objective Scroll", scroll, new Vector2(377, 274), new Vector2(104, 142));
@@ -222,12 +220,28 @@ public sealed class QuestSceneController : MonoBehaviour
         travelLabel = Text(travelButton.transform, "", Vector2.zero, new Vector2(264, 50), 27, Cream);
     }
 
+    [SerializeField] private Button rowTemplate;
+    [SerializeField] private float rowSpacing = 83;
+
+    private void CreateRowTemplate()
+    {
+        rowTemplate = ButtonWidget(questRows, "Quest Row Template", "", new Vector2(0, 259),
+            new Vector2(708, 73), null, Cream, () => {});
+        var root = rowTemplate.transform;
+        Icon(root, "Scroll", scroll, new Vector2(-318, 0), new Vector2(33, 43));
+        Text(root, "Quest", new Vector2(-82, 11), new Vector2(394, 37), 26, Cream, TextAlignmentOptions.MidlineLeft).name = "Title";
+        Text(root, "0 / 1", new Vector2(-155, -18), new Vector2(245, 27), 20, Muted, TextAlignmentOptions.MidlineLeft).name = "Count";
+        Text(root, "Status", new Vector2(246, 0), new Vector2(171, 43), 21, Gold, TextAlignmentOptions.MidlineRight).name = "Status";
+        rowTemplate.gameObject.SetActive(false);
+    }
+
     private void SelectCategory(bool showSide)
     {
         side = showSide;
         IReadOnlyList<Quest> quests = side ? QuestLog.Side : campaign;
         _SaveData save = _SaveSystem.Load();
         selected = null;
+        rowTemplate.gameObject.SetActive(false);
         foreach (QuestRow row in rows)
         {
             row.Background.gameObject.SetActive(false);
@@ -238,14 +252,16 @@ public sealed class QuestSceneController : MonoBehaviour
         for (int index = 0; index < quests.Count; index++)
         {
             Quest quest = quests[index];
-            Button button = ButtonWidget(questRows, quest.Id, "", new Vector2(0, 259 - index * 83),
-                new Vector2(708, 73), null, Cream, () => SelectQuest(quest));
+            Button button = Instantiate(rowTemplate, questRows);
+            button.name = quest.Id;
+            ((RectTransform)button.transform).anchoredPosition += Vector2.down * (index * rowSpacing);
+            button.onClick.AddListener(() => SelectQuest(quest));
             var background = (Image)button.targetGraphic;
-            Icon(button.transform, "Scroll", scroll, new Vector2(-318, 0), new Vector2(33, 43));
-            Text(button.transform, quest.Chapter == null ? quest.Title : $"{quest.Title}  ·  {quest.Chapter}",
-                new Vector2(-82, 11), new Vector2(394, 37), 26, Cream, TextAlignmentOptions.MidlineLeft);
-            var count = Text(button.transform, "", new Vector2(-155, -18), new Vector2(245, 27), 20, Muted, TextAlignmentOptions.MidlineLeft);
-            var rowStatus = Text(button.transform, "", new Vector2(246, 0), new Vector2(171, 43), 21, Gold, TextAlignmentOptions.MidlineRight);
+            button.transform.Find("Title").GetComponent<TMP_Text>().text =
+                quest.Chapter == null ? quest.Title : $"{quest.Title}  ·  {quest.Chapter}";
+            var count = button.transform.Find("Count").GetComponent<TMP_Text>();
+            var rowStatus = button.transform.Find("Status").GetComponent<TMP_Text>();
+            button.gameObject.SetActive(true);
             rows.Add(new QuestRow { Quest = quest, Background = background, Count = count, Status = rowStatus });
 
             QuestState questState = quest.State(save);

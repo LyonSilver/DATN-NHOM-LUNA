@@ -22,6 +22,8 @@ public sealed class WalletSceneController : MonoBehaviour
     private static readonly Color Muted = new Color32(207, 187, 221, 255);
     private static readonly Color Jade = new Color32(151, 231, 192, 255);
 
+    private static bool openedFromLobby;
+    private bool returnToLobby;
     private static bool openOnGemTab;
     private bool buyGems;
     private int selected = -1;
@@ -51,6 +53,7 @@ public sealed class WalletSceneController : MonoBehaviour
 
     public static void Open(bool gemTab)
     {
+        openedFromLobby = SceneManager.GetActiveScene().name == "ChaosCardLobbyScene";
         openOnGemTab = gemTab;
         SceneManager.LoadScene("Wallet");
     }
@@ -58,10 +61,14 @@ public sealed class WalletSceneController : MonoBehaviour
     private void Start()
     {
         EnsureInputSystem();
-        if (transform.Find("Wallet Canvas") == null)
-            Build();
-        else
-            BindBoardActions();
+        BindBoardActions();
+        returnToLobby = openedFromLobby;
+        openedFromLobby = false;
+        if (returnToLobby && backButton != null)
+        {
+            var label = backButton.GetComponentInChildren<TMP_Text>(true);
+            if (label != null) label.text = LunaLocalization.Translate("Back to Lobby");
+        }
         _SaveSystem.ProfileChanged += ProfileChanged;
         SelectMode(openOnGemTab);
         openOnGemTab = false;
@@ -128,7 +135,7 @@ public sealed class WalletSceneController : MonoBehaviour
         if (Keyboard.current?.escapeKey.wasPressedThisFrame == true) Back();
     }
 
-    private static void Back() => SceneManager.LoadScene("shop");
+    private void Back() => SceneManager.LoadScene(returnToLobby ? "ChaosCardLobbyScene" : "shop");
 
     private void ProfileChanged() => SelectMode(buyGems);
 
@@ -175,6 +182,7 @@ public sealed class WalletSceneController : MonoBehaviour
         buyTab = (Image)buyButton.targetGraphic;
         subtitle = Label(left, "", new Vector2(0, 221), new Vector2(810, 61), 27, Muted, true);
         offersPanel = Rect(left, "Offer Cards", new Vector2(0, -71), new Vector2(815, 460));
+        CreateOfferTemplate();
 
         RectTransform review = Plate(root, "Order Review", new Vector2(453, -36), new Vector2(822, 706));
         Label(review, "Order summary", new Vector2(-31, 288), new Vector2(669, 52), 38, Gold, true).fontStyle = FontStyles.Bold;
@@ -201,8 +209,26 @@ public sealed class WalletSceneController : MonoBehaviour
         history = Label(activity, "", new Vector2(185, 0), new Vector2(1279, 46), 25, Cream, true);
     }
 
+    [SerializeField] private Button offerTemplate;
+    [SerializeField] private float offerSpacing = 150;
+
+    private void CreateOfferTemplate()
+    {
+        offerTemplate = MakeButton(offersPanel, "Wallet Offer Template", "",
+            new Vector2(0, 146), new Vector2(810, 129), null, () => {});
+        var root = offerTemplate.transform;
+        Icon(root, "Offer Currency", coinIcon, new Vector2(-324, 0), new Vector2(79, 79));
+        var title = Label(root, "Offer", new Vector2(-41, 23), new Vector2(432, 47), 35, Cream, true);
+        title.fontStyle = FontStyles.Bold;
+        title.name = "Title";
+        Label(root, "100 Coin", new Vector2(-41, -23), new Vector2(432, 40), 28, Gold, true).name = "Amount";
+        Label(root, "Price", new Vector2(262, 0), new Vector2(230, 50), 25, Cream).name = "Price";
+        offerTemplate.gameObject.SetActive(false);
+    }
+
     private void SelectMode(bool gems)
     {
+        offerTemplate.gameObject.SetActive(false);
         buyGems = gems;
         selected = -1;
         actionFeedback = null;
@@ -222,16 +248,19 @@ public sealed class WalletSceneController : MonoBehaviour
         {
             WalletOffer offer = offers[index];
             int item = index;
-            Button option = MakeButton(offersPanel, "Wallet Offer " + (index + 1), "",
-                new Vector2(0, 146 - 150 * index), new Vector2(810, 129), null, () => SelectOffer(item));
+            Button option = Instantiate(offerTemplate, offersPanel);
+            option.name = "Wallet Offer " + (index + 1);
+            ((RectTransform)option.transform).anchoredPosition += Vector2.down * (index * offerSpacing);
+            option.onClick.AddListener(() => SelectOffer(item));
             offerCards.Add((Image)option.targetGraphic);
-            Icon(option.transform, "Offer Currency", gems ? gemIcon : coinIcon, new Vector2(-324, 0), new Vector2(79, 79));
-            Label(option.transform, offer.Name, new Vector2(-41, 23), new Vector2(432, 47), 35, Cream, true).fontStyle = FontStyles.Bold;
-            Label(option.transform, gems ? $"{offer.Gems:N0} Gems" : $"{offer.Coins:N0} Coin", new Vector2(-41, -23),
-                new Vector2(432, 40), 28, Gold, true);
+            option.transform.Find("Offer Currency").GetComponent<Image>().sprite = gems ? gemIcon : coinIcon;
+            option.transform.Find("Title").GetComponent<TMP_Text>().text = offer.Name;
+            option.transform.Find("Amount").GetComponent<TMP_Text>().text =
+                gems ? $"{offer.Gems:N0} Gems" : $"{offer.Coins:N0} Coin";
             string price = gems ? WalletStore.IsSimulationAvailable ? offer.PricePreview + "  ·  TEST" : "Unavailable"
                 : $"{offer.Gems:N0} Gems";
-            Label(option.transform, price, new Vector2(262, 0), new Vector2(230, 50), 25, Cream);
+            option.transform.Find("Price").GetComponent<TMP_Text>().text = price;
+            option.gameObject.SetActive(true);
         }
         Refresh();
     }
