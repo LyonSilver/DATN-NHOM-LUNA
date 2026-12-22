@@ -545,6 +545,17 @@ public class RoundManager : MonoBehaviour
 #endif
         EarnedCard = BattleCardDrop.TryGrant(save, activeDifficulty, roll);
 
+        DailyChallengePayout challengePayout = DailyEventsService.ApplyChallengeVictory(
+            save, activeStage.stageId, EarnedStars, activeDifficulty, System.DateTime.UtcNow);
+        if (challengePayout.Completed)
+        {
+            currentCoin = AddReward(currentCoin, challengePayout.BonusCoins);
+            save.coin = AddReward(save.coin, challengePayout.BonusCoins);
+            Debug.Log(challengePayout.EarnedWinterStar
+                ? $"DAILY TRIAL CLEARED | +{challengePayout.BonusCoins} Coin | +1 Winter Star"
+                : $"DAILY TRIAL CLEARED | +{challengePayout.BonusCoins} Coin");
+        }
+
         // ReportStageResult đã gọi Save()
         // bên trong _SaveSystem.
         bool saved = _SaveSystem.ReportStageResult(
@@ -632,6 +643,11 @@ public class RoundManager : MonoBehaviour
         Debug.Log(
             isVictory ? "BATTLE VICTORY" : "BATTLE DEFEAT"
         );
+    }
+
+    private void OnDestroy()
+    {
+        DailyEventsService.ClearActiveChallengeRun();
     }
 
     // =====================================

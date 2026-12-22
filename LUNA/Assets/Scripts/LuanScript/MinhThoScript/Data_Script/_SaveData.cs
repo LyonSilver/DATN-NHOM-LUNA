@@ -91,6 +91,14 @@ public class _SaveData
     public string dailyRewardLastClaimUtcDate = "";
     public string dailyRewardRecoveryExpiresUtc = "";
 
+    // Events hub progress is scoped to the signed-in local account save.
+    public string dailyChallengeDayKey = "";
+    public string dailyChallengeStageId = "";
+    public string dailyChallengeCompletedDayKey = "";
+    public string winterEventCycleId = "";
+    public int winterEventSnowflakes;
+    public bool winterEventChestClaimed;
+
     // Đọc tiến trình của một Stage. Chưa có thì trả về bản trống (Chưa lưu vào danh sách).
     public StageProgress Get(string stageId)
     {

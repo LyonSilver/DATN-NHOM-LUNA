@@ -745,6 +745,19 @@ public class CardEffectManager : MonoBehaviour
         if (card.healPercentage > 0f)
             amount = Mathf.Max(amount, Mathf.CeilToInt(maxPlayerHP * card.healPercentage));
 
+        if (amount > 0)
+        {
+            int trialHealingUses = DailyEventsService.RegisterHealingEffect();
+            if (trialHealingUses == 1)
+                ShowCombatPopup(playerAnimation,
+                    LunaLocalization.IsVietnamese ? "THỬ THÁCH · HỒI MÁU 1/1" : "TRIAL · HEAL USED 1/1",
+                    new Color32(135, 217, 255, 255));
+            else if (trialHealingUses > 1)
+                ShowCombatPopup(playerAnimation,
+                    LunaLocalization.IsVietnamese ? "VI PHẠM LUẬT HỒI MÁU" : "TRIAL FAILED · HEAL LIMIT",
+                    new Color32(255, 126, 105, 255));
+        }
+
         if (amount > 0 && playerHP >= maxPlayerHP)
             ShowCombatPopup(playerAnimation, "HP FULL", new Color32(180, 232, 196, 255));
         else
