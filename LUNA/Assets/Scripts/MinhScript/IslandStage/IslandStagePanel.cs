@@ -34,6 +34,7 @@ public class IslandStagePanel : MonoBehaviour
     float shownX, hiddenX;
     bool isOpen;
     bool lockedPreview;
+    bool startingStage;
     int openFrame;
     Coroutine slide;
     bool bestAutoSizing;
@@ -212,13 +213,16 @@ public class IslandStagePanel : MonoBehaviour
 
     void StartStage()
     {
-        if (lockedPreview || current == null || !_SaveSystem.Load().Get(current.stageId).CanPlay(difficulty)) return;
+        if (startingStage || lockedPreview || current == null || !_SaveSystem.Load().Get(current.stageId).CanPlay(difficulty)) return;
         GameSession.CurrentStage = current;
         GameSession.RememberDifficulty(difficulty);
 
         string scene = current.sceneToLoad;
         if (Application.CanStreamedLevelBeLoaded(scene))
-            SceneManager.LoadScene(scene);
+        {
+            startingStage = true;
+            SceneManager.LoadScene(SkipCutscene.RouteStage(scene, difficulty));
+        }
         else
             Debug.LogWarning("Scene \"" + scene + "\" chưa có trong Build Settings (xem Bước 9).");
     }
