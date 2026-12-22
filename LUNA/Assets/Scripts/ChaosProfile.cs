@@ -100,20 +100,34 @@ namespace ChaosMiniProfile
             else SignOutFromMenu();
         }
 
-        private void SubmitAccount(bool register)
-        {
-            string username = accountNameInput != null ? accountNameInput.text : "";
-            string password = accountPasswordInput != null ? accountPasswordInput.text : "";
-            bool success = LocalPlayerAccount.Enter(username, password, register, out string message);
-            if (!success)
-            {
-                if (accountStatus != null) accountStatus.text = LunaLocalization.Translate(message);
-                return;
-            }
+        private bool submittingAccount;
 
-            if (accountStatus != null) accountStatus.text = LunaLocalization.Translate("Signed in successfully.");
-            if (accountPasswordInput != null) accountPasswordInput.SetTextWithoutNotify("");
-            ShowInfo();
+        private async void SubmitAccount(bool register)
+        {
+            if (submittingAccount) return;
+            SetAccountBusy(true);
+            accountStatus.text = LunaLocalization.Translate(register ? "Creating account..." : "Signing in...");
+            try
+            {
+                var result = await LocalPlayerAccount.EnterAsync(accountNameInput.text,
+                    accountPasswordInput.text, register, destroyCancellationToken);
+                if (!this) return;
+                accountStatus.text = LunaLocalization.Translate(result.message);
+                if (!result.success) return;
+                accountPasswordInput.SetTextWithoutNotify("");
+                ShowInfo();
+            }
+            finally
+            {
+                if (this) SetAccountBusy(false);
+            }
+        }
+
+        private void SetAccountBusy(bool busy)
+        {
+            submittingAccount = busy;
+            accountNameInput.interactable = accountPasswordInput.interactable = !busy;
+            accountSignIn.interactable = accountRegister.interactable = accountBack.interactable = !busy;
         }
 
         private void SignOutFromMenu()
@@ -171,6 +185,7 @@ namespace ChaosMiniProfile
 
         public void Toggle()
         {
+            if (submittingAccount) return;
             if (popup == null) return;
             popup.SetActive(!popup.activeSelf);
             if (popup.activeSelf) ShowInfo();
@@ -178,6 +193,7 @@ namespace ChaosMiniProfile
 
         public void Close()
         {
+            if (submittingAccount) return;
             if (popup != null) popup.SetActive(false);
         }
 

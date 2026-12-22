@@ -17,23 +17,44 @@ public class SkipCutscene : MonoBehaviour
     private const string IceStage = "ICE1";
     private const string StoryScene = "CutsceneStory";
     private static string pendingStage;
+    private static string pendingProfile;
+    private CampaignCutscene currentClip;
+    private string playbackProfile;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetRoute() => pendingStage = null;
+    private static void ResetRoute()
+    {
+        pendingStage = null;
+        pendingProfile = null;
+    }
+
+    private static CampaignCutscene IntroFor(string scene) => scene switch
+    {
+        IceStage => CampaignCutscene.IceIntro,
+        ChaosStage => CampaignCutscene.ChaosIntro,
+        _ => CampaignCutscene.None
+    };
 
     // Only Easy starts from stage select request an intro. Retries load the battle directly.
     public static string RouteStage(string scene, Difficulty difficulty)
     {
-        pendingStage = difficulty == Difficulty.Easy && (scene == IceStage || scene == ChaosStage)
-            ? scene : null;
-        return pendingStage != null ? StoryScene : scene;
+        ResetRoute();
+        var intro = IntroFor(scene);
+        if (difficulty != Difficulty.Easy || intro == CampaignCutscene.None || _SaveSystem.Load().HasSeen(intro))
+            return scene;
+
+        pendingStage = scene;
+        pendingProfile = _SaveSystem.FilePath;
+        return StoryScene;
     }
 
     private void Awake()
     {
         if (string.IsNullOrEmpty(nextSceneName) || pendingStage == null) return;
         nextSceneName = pendingStage;
-        pendingStage = null;
+        currentClip = IntroFor(pendingStage);
+        playbackProfile = pendingProfile;
+        ResetRoute();
         if (videoPlayer != null)
             videoPlayer.clip = nextSceneName == ChaosStage ? chaosIntro : iceIntro;
     }
@@ -51,13 +72,21 @@ public class SkipCutscene : MonoBehaviour
 
     private void Start()
     {
-        if (!string.IsNullOrEmpty(nextSceneName)) BeginPlayback();
+        if (string.IsNullOrEmpty(nextSceneName)) return;
+        if (currentClip != CampaignCutscene.None && playbackProfile != _SaveSystem.FilePath)
+        {
+            SceneManager.LoadScene("SelectMap1(n)");
+            return;
+        }
+        BeginPlayback();
     }
 
     // The battle owns this coroutine and continues with its existing reward flow.
     public IEnumerator PlayOverlay()
     {
-        if (isOverlay) yield break;
+        if (isOverlay || _SaveSystem.Load().HasSeen(CampaignCutscene.ChaosEnding)) yield break;
+        currentClip = CampaignCutscene.ChaosEnding;
+        playbackProfile = _SaveSystem.FilePath;
         isOverlay = true;
         isFinished = false;
         gameObject.SetActive(true);
@@ -127,8 +156,26 @@ public class SkipCutscene : MonoBehaviour
         }
     }
 
+    private void RecordViewing()
+    {
+        if (currentClip == CampaignCutscene.None || isFinished) return;
+        var clip = currentClip;
+        currentClip = CampaignCutscene.None;
+        // A late video callback must never mark the next account's save.
+        if (playbackProfile != _SaveSystem.FilePath) return;
+        var save = _SaveSystem.Load();
+        if (save.HasSeen(clip)) return;
+        save.seenCutscenes |= clip;
+        if (!_SaveSystem.TrySave())
+            Debug.LogWarning($"Could not persist cutscene {clip}. It may replay after reloading.");
+    }
+
     private void Update()
     {
+        // Count the first displayed frame, not a request that might fail to decode.
+        if (currentClip != CampaignCutscene.None && videoPlayer != null && videoPlayer.frame >= 0)
+            RecordViewing();
+
         if (isFinished || skipButton == null)
             return;
 
@@ -161,6 +208,7 @@ public class SkipCutscene : MonoBehaviour
 
     public void Skip()
     {
+        RecordViewing();
         FinishCutscene();
     }
 
@@ -172,6 +220,7 @@ public class SkipCutscene : MonoBehaviour
 
     private void OnVideoFinished(VideoPlayer player)
     {
+        RecordViewing();
         FinishCutscene();
     }
 

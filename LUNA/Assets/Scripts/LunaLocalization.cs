@@ -25,6 +25,8 @@ public sealed class LunaLocalization : MonoBehaviour
         { "BACK TO PROFILE", "VỀ HỒ SƠ" },
         { "Info", "Thông tin" }, { "Avatar", "Ảnh đại diện" }, { "Frame", "Khung" },
         { "Local account keeps its own progress on this device.", "Tài khoản cục bộ lưu tiến trình riêng trên thiết bị này." },
+        { "Creating account...", "Đang tạo tài khoản..." },
+        { "Signing in...", "Đang đăng nhập..." },
         { "Signed in successfully.", "Đăng nhập thành công." },
         { "CLOSE", "ĐÓNG" }, { "BACK", "QUAY LẠI" }, { "HOME", "SẢNH" },
         { "EXIT GAME", "THOÁT GAME" }, { "EXIT GAME?", "THOÁT GAME?" }, { "CANCEL", "HỦY" },

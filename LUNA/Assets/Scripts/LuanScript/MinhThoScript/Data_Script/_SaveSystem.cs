@@ -1,4 +1,6 @@
 using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
 using System;
 using System.Security.Cryptography;
 using UnityEngine;
@@ -6,7 +8,7 @@ using UnityEngine;
 public static class _SaveSystem
 {
     const string FileName = "chaoscard_save.json";
-    private const int CurrentSchemaVersion = 1;
+    internal const int CurrentSchemaVersion = 2;
     private static readonly string[] StarterCards =
     {
         "fire_flame_slash", "fire_fireball", "earth_binding", "wood_minor_heal"
@@ -82,6 +84,22 @@ public static class _SaveSystem
 
         if (save.stages == null) save.stages = new System.Collections.Generic.List<StageProgress>();
         save.stages.RemoveAll(stage => stage == null || string.IsNullOrEmpty(stage.stageId));
+        // Older saves have progress but no viewing history. Infer only once, never
+        // rederive flags from stars after a player starts using the new format.
+        if (save.schemaVersion < 2)
+        {
+            StageProgress ice = save.Get("stage_04");
+            StageProgress chaos = save.Get("stage_07");
+            if (ice.cleared || ice.easyStars > 0)
+                save.seenCutscenes |= CampaignCutscene.IceIntro;
+            if (chaos.cleared || chaos.easyStars > 0)
+                save.seenCutscenes |= CampaignCutscene.ChaosIntro;
+            if (chaos.normalStars >= 3 || chaos.hardStars >= 3)
+                save.seenCutscenes |= CampaignCutscene.ChaosEnding;
+            save.schemaVersion = 2;
+            changed = true;
+        }
+
         save.claimedQuestIds ??= new System.Collections.Generic.List<string>();
         save.walletReceipts ??= new System.Collections.Generic.List<WalletReceipt>();
         save.walletReceipts.RemoveAll(receipt => receipt == null);
@@ -248,32 +266,68 @@ public static class LocalPlayerAccount
         public string passwordHash;
     }
 
+    // The account files are plain data. Only activate a profile on Unity's main thread.
+    public static async Task<(bool success, string message)> EnterAsync(
+        string username, string password, bool register, CancellationToken lifetime)
+    {
+        string root = DataRoot;
+        var result = await Task.Run(() => Authenticate(root, username, password, register));
+        if (lifetime.IsCancellationRequested) return (false, "");
+        return Activate(result.record, result.message);
+    }
+
+#if UNITY_EDITOR
+    // Synchronous entry for the isolated Editor smoke test.
     public static bool Enter(string username, string password, bool register, out string message)
     {
+        var result = Authenticate(DataRoot, username, password, register);
+        var activated = Activate(result.record, result.message);
+        message = activated.message;
+        return activated.success;
+    }
+#endif
+
+    private static (bool success, string message) Activate(AccountRecord record, string message)
+    {
+        if (record == null) return (false, message);
+        ActiveId = record.id;
+        ActiveName = record.name;
+        _SaveSystem.ReloadProfile();
+        _SaveData save = _SaveSystem.Load();
+        if (string.IsNullOrWhiteSpace(save.playerName)) save.playerName = record.name;
+        _SaveSystem.Save();
+        return (true, $"Signed in as {record.name}.");
+    }
+
+    private static (AccountRecord record, string message) Authenticate(
+        string root, string username, string password, bool register)
+    {
+        AccountRecord record;
+        string message;
         string name = (username ?? "").Trim();
         string key = name.ToLowerInvariant();
         if (name.Length < 3 || name.Length > 24 ||
             !System.Text.RegularExpressions.Regex.IsMatch(name, @"\A[A-Za-z0-9_-]+\z"))
         {
             message = "Use 3–24 letters, numbers, underscores or hyphens.";
-            return false;
+            return (null, message);
         }
         if (string.IsNullOrEmpty(password) || password.Length < 8 || password.Length > 128)
         {
             message = "Use a password with 8–128 characters.";
-            return false;
+            return (null, message);
         }
         try
         {
-            string directory = Path.Combine(DataRoot, "local-accounts");
+            string directory = Path.Combine(root, "local-accounts");
             string file = Path.Combine(directory, "account_" + key + ".json");
-            AccountRecord record;
+
             if (register)
             {
                 if (File.Exists(file))
                 {
                     message = "That local username already exists.";
-                    return false;
+                    return (null, message);
                 }
                 Directory.CreateDirectory(directory);
                 byte[] salt = new byte[16];
@@ -295,23 +349,16 @@ public static class LocalPlayerAccount
                     !Verify(password, record))
                 {
                     message = "Username or password does not match.";
-                    return false;
+                    return (null, message);
                 }
             }
-            ActiveId = record.id;
-            ActiveName = record.name;
-            _SaveSystem.ReloadProfile();
-            _SaveData save = _SaveSystem.Load();
-            if (string.IsNullOrWhiteSpace(save.playerName)) save.playerName = record.name;
-            _SaveSystem.Save();
-            message = $"Signed in as {record.name}.";
-            return true;
+            return (record, null);
         }
         catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException ||
                                    ex is ArgumentException || ex is FormatException || ex is CryptographicException)
         {
             message = "Cannot read or write this local account.";
-            return false;
+            return (null, message);
         }
     }
 
@@ -460,9 +507,19 @@ public static class LocalPlayerAccount
         File.WriteAllText(mainPath,
             "{\"coin\":123,\"gem\":4,\"stages\":[{\"stageId\":\"stage_legacy\",\"cleared\":true,\"bestStars\":2,\"normalStars\":2,\"highScore\":90}]} ");
         _SaveData migrated = _SaveSystem.ReloadFromDisk();
-        Require(migrated.schemaVersion == 1 && migrated.coin == 123 && migrated.gem == 4 &&
+        Require(migrated.schemaVersion == _SaveSystem.CurrentSchemaVersion && migrated.coin == 123 && migrated.gem == 4 &&
             migrated.Get("stage_legacy").cleared && migrated.Get("stage_legacy").bestStars == 2 &&
             File.Exists(backupPath), "Legacy save migration preserves wallet and stage progress and creates a backup");
+
+        File.WriteAllText(mainPath,
+            "{\"schemaVersion\":1,\"stages\":[{\"stageId\":\"stage_04\",\"cleared\":true},{\"stageId\":\"stage_07\",\"cleared\":true,\"normalStars\":2}]}");
+        var oldProfile = _SaveSystem.ReloadFromDisk();
+        Require(oldProfile.HasSeen(CampaignCutscene.IceIntro | CampaignCutscene.ChaosIntro) &&
+            !oldProfile.HasSeen(CampaignCutscene.ChaosEnding), "Old cleared stages skip intros, not an unearned ending");
+        oldProfile.Get("stage_07").normalStars = 3;
+        _SaveSystem.Save();
+        Require(!_SaveSystem.ReloadFromDisk().HasSeen(CampaignCutscene.ChaosEnding),
+            "New profiles use actual viewing history, not stars");
 
         // Corrupt the main file and confirm a valid backup can still be read.
         File.WriteAllText(mainPath, "{ this is not valid save data }");

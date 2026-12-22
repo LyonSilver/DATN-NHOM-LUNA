@@ -39,11 +39,26 @@ public class SavedCardStack
     public int quantity;
 }
 
+// Persistent bit values. Keep them stable when adding new campaign videos.
+[Flags]
+public enum CampaignCutscene
+{
+    None = 0,
+    IceIntro = 1,
+    ChaosIntro = 2,
+    ChaosEnding = 4
+}
+
 [Serializable]
 public class _SaveData
 {
     // Bump when the serialized save layout changes. Version 0 represents existing saves.
     public int schemaVersion;
+    public CampaignCutscene seenCutscenes;
+
+    public bool HasSeen(CampaignCutscene clip) =>
+        clip != CampaignCutscene.None && (seenCutscenes & clip) == clip;
+
     public bool hasCardInventory;
     public bool hasEquippedDeck;
     public List<SavedCardStack> cardInventory = new List<SavedCardStack>();

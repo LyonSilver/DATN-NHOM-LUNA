@@ -95,13 +95,36 @@ public class MainMenuTransition : MonoBehaviour
         RefreshAccountButtons();
     }
 
-    private void SubmitAccount(bool register)
+    private bool submittingAccount;
+
+    private async void SubmitAccount(bool register)
     {
-        bool success = LocalPlayerAccount.Enter(usernameInput.text, passwordInput.text, register, out string message);
-        passwordInput.text = "";
-        accountMessage.text = message;
-        accountMessage.color = success ? new Color32(139, 239, 178, 255) : new Color32(255, 196, 141, 255);
-        RefreshAccountButtons();
+        if (submittingAccount || isTransitioning) return;
+        SetAccountBusy(true);
+        accountMessage.color = new Color32(255, 225, 170, 255);
+        accountMessage.text = LunaLocalization.Translate(register ? "Creating account..." : "Signing in...");
+        try
+        {
+            var result = await LocalPlayerAccount.EnterAsync(usernameInput.text, passwordInput.text,
+                register, destroyCancellationToken);
+            if (!this) return;
+            passwordInput.SetTextWithoutNotify("");
+            accountMessage.text = LunaLocalization.Translate(result.message);
+            accountMessage.color = result.success ? new Color32(139, 239, 178, 255) : new Color32(255, 196, 141, 255);
+        }
+        finally
+        {
+            if (this) SetAccountBusy(false);
+        }
+    }
+
+    private void SetAccountBusy(bool busy)
+    {
+        submittingAccount = busy;
+        usernameInput.interactable = passwordInput.interactable = !busy;
+        signIn.interactable = register.interactable = guest.interactable = closeAccount.interactable = !busy;
+        if (busy) signOutButton.interactable = false;
+        else RefreshAccountButtons();
     }
 
     private void RefreshAccountButtons()
@@ -115,7 +138,7 @@ public class MainMenuTransition : MonoBehaviour
 
     private void SignOutFromMenu()
     {
-        if (isTransitioning || LocalPlayerAccount.ActiveId == null) return;
+        if (submittingAccount || isTransitioning || LocalPlayerAccount.ActiveId == null) return;
         LocalPlayerAccount.SignOut();
         guestAccepted = false;
         if (accountPanel != null) accountPanel.SetActive(false);
@@ -157,6 +180,7 @@ public class MainMenuTransition : MonoBehaviour
             return;
         }
 
+        if (submittingAccount) return;
         if (!guestAccepted && LocalPlayerAccount.ActiveId == null && accountPanel != null)
         {
             ShowAccount();
