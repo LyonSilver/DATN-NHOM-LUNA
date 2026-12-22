@@ -394,6 +394,40 @@ public sealed class LunaBuildValidation : IPreprocessBuildWithReport
         Debug.Log($"[LUNA] Windows QA build succeeded: {executable} ({report.summary.totalSize:N0} bytes).");
     }
 
+    [MenuItem("Chaos Card/Game Completion/Build Windows Release")]
+    public static void BuildWindowsRelease()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+            throw new BuildFailedException("Exit Play Mode before building LUNA.");
+        if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Standalone, BuildTarget.StandaloneWindows64))
+            throw new BuildFailedException("The installed Unity Editor does not have Windows standalone build support.");
+
+        List<string> errors = CollectErrors();
+        if (errors.Count > 0)
+            throw new BuildFailedException("LUNA configuration:\n" + string.Join("\n", errors));
+
+        string projectRoot = Directory.GetParent(Application.dataPath).FullName;
+        string folder = Path.Combine(projectRoot, "Builds", "Windows-Release",
+            DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff", System.Globalization.CultureInfo.InvariantCulture));
+        Directory.CreateDirectory(folder);
+        string executable = Path.Combine(folder, "LUNA.exe");
+        var paths = new List<string>();
+        foreach (EditorBuildSettingsScene scene in EditorBuildSettings.scenes)
+            if (scene.enabled) paths.Add(scene.path);
+
+        BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+        {
+            scenes = paths.ToArray(),
+            locationPathName = executable,
+            target = BuildTarget.StandaloneWindows64,
+            targetGroup = BuildTargetGroup.Standalone,
+            options = BuildOptions.None
+        });
+        if (report.summary.result != BuildResult.Succeeded || !File.Exists(executable))
+            throw new BuildFailedException($"Windows Release build {report.summary.result}. Output: {folder}");
+        Debug.Log($"[LUNA] Windows Release build succeeded: {executable} ({report.summary.totalSize:N0} bytes).");
+    }
+
     [MenuItem("Chaos Card/Game Completion/Test Local Account Saves %#F8")]
     public static void TestLocalAccountSaves()
     {
