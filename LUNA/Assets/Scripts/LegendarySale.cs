@@ -2,8 +2,8 @@ using System;
 
 internal static class LegendarySale
 {
-    private const int OpeningHourUtc = 11;
-    private const int ClosingHourUtc = 15;
+    private const int OpeningHourUtc = 6; // 13:00 ICT
+    private const int ClosingHourUtc = 10; // 17:00 ICT
 
     public static bool IsOpen(DateTime utc) => utc.Hour >= OpeningHourUtc && utc.Hour < ClosingHourUtc;
 

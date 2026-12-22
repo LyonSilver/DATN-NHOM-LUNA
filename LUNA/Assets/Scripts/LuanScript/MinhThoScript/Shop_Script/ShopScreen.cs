@@ -186,7 +186,7 @@ public class ShopScreen : MonoBehaviour
         if (saleLabel.text != title)
             saleLabel.text = title;
 
-        string schedule = $"18:00–22:00 ICT  ·  {status} {remaining:hh\\:mm\\:ss}";
+        string schedule = $"13:00–17:00 ICT  ·  {status} {remaining:hh\\:mm\\:ss}";
         if (saleSchedule.text != schedule)
             saleSchedule.text = schedule;
         saleSchedule.color = open ? new Color32(170, 246, 203, 255) : new Color32(255, 233, 197, 255);
