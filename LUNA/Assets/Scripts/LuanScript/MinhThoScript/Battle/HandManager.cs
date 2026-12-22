@@ -196,15 +196,40 @@ public class HandManager : MonoBehaviour
         }
     }
 
+    private Sprite lockIcon;
+    private int firstLock = -1, secondLock = -1;
+
+    // Slots follow hand layout order, independent of hover and duplicate card data.
+    public void SealRandomSlots(Sprite icon)
+    {
+        lockIcon = icon;
+        firstLock = secondLock = -1;
+        int count = spawnedCards.Count;
+        if (icon != null && count > 1)
+        {
+            firstLock = Random.Range(0, count);
+            if (count > 2)
+            {
+                secondLock = Random.Range(0, count - 1);
+                if (secondLock >= firstLock) secondLock++;
+            }
+        }
+        UpdateCardAffordability();
+    }
+
     public void UpdateCardAffordability()
     {
         if (turnManager == null) return;
 
-        foreach (CardUI card in spawnedCards)
+        for (int i = 0; i < spawnedCards.Count; i++)
         {
+            CardUI card = spawnedCards[i];
             if (card == null || card.cardData == null) continue;
 
-            bool affordable = turnManager.CanAfford(card.cardData);
+            bool locked = (i == firstLock && spawnedCards.Count > 1) ||
+                          (i == secondLock && spawnedCards.Count > 2);
+            card.SetSlotLock(locked ? lockIcon : null);
+            bool affordable = !card.IsSlotLocked && turnManager.CanAfford(card.cardData);
             card.SetDisabled(!affordable);
             card.SetInteractable(affordable);
         }

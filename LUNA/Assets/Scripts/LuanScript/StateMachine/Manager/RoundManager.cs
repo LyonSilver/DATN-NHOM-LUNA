@@ -395,6 +395,19 @@ public class RoundManager : MonoBehaviour
         if (battleHUD != null)
             battleHUD.SetActive(true);
 
+        // A lethal card skips the normal end-turn draw. Refill after the HUD
+        // has subscribed again and before any new player-turn effects run.
+        DeckManager deck = cardManager != null ? cardManager.deckManager : null;
+        if (deck != null)
+        {
+            while (deck.hand.Count < deck.handLimit)
+            {
+                int previous = deck.hand.Count;
+                deck.DrawCard();
+                if (deck.hand.Count <= previous) break;
+            }
+        }
+
         // Bắt đầu lượt Player.
         if (battleStateMachine != null)
             battleStateMachine.StartPlayerTurn();

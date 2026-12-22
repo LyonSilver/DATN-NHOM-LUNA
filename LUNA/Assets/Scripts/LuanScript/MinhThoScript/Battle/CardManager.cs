@@ -120,6 +120,8 @@ public class CardManager : MonoBehaviour
             return;
         }
 
+        if (cardUI.IsSlotLocked) return;
+
         CardData card = cardUI.cardData;
         if (turnManager == null || !turnManager.CanAfford(card))
             return;

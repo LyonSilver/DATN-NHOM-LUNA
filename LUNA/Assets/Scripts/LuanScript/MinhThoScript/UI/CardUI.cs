@@ -315,6 +315,28 @@ public class CardUI : MonoBehaviour
         if (selectionHighlight != null) selectionHighlight.SetActive(isOn);
     }
 
+    private Image seal;
+    public bool IsSlotLocked { get; private set; }
+
+    public void SetSlotLock(Sprite icon)
+    {
+        IsSlotLocked = icon != null;
+        if (IsSlotLocked && seal == null)
+        {
+            seal = new GameObject("Aloisa Lock", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            seal.raycastTarget = false;
+            seal.preserveAspect = true;
+            RectTransform rect = seal.rectTransform;
+            rect.SetParent(transform, false);
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.69f);
+            rect.sizeDelta = new Vector2(110f, 110f);
+            rect.anchoredPosition = Vector2.zero;
+        }
+        if (seal == null) return;
+        seal.sprite = icon;
+        seal.gameObject.SetActive(IsSlotLocked);
+    }
+
     public void SetDisabled(bool isOn)
     {
         if (disabledOverlay != null) disabledOverlay.SetActive(isOn);

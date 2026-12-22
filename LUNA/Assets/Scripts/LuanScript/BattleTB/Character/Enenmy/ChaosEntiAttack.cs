@@ -7,7 +7,53 @@ public sealed class ChaosEntiAttack : EnemyAttack
     [SerializeField] private GameObject supportShieldVfx;
     [SerializeField] private int supportShield = 10;
     [SerializeField] private int supportDamage = 2;
+    [SerializeField] private Animator aloisa;
+    [SerializeField] private Sprite slotLockIcon;
+    [SerializeField, Range(0, 100)] private int sealChancePercent = 30;
+    private BattleStateMachine battle;
+    private HandManager hand;
     private EnemyHealth health;
+
+    private void OnEnable()
+    {
+        if (aloisa == null) return;
+        hand = FindFirstObjectByType<HandManager>(FindObjectsInactive.Include);
+        if (hand == null || hand.cardManager == null) return;
+        battle = hand.cardManager.battleStateMachine;
+        if (battle == null) return;
+        battle.PlayerTurnChanged += OnPlayerTurnChanged;
+        if (battle.IsPlayerTurn()) OnPlayerTurnChanged(true);
+    }
+
+    private void OnPlayerTurnChanged(bool started)
+    {
+        if (hand == null) return;
+        if (!started)
+        {
+            hand.SealRandomSlots(null);
+            return;
+        }
+
+        if (aloisa == null || !aloisa.isActiveAndEnabled || health.IsDead ||
+            Random.Range(0, 100) >= sealChancePercent) return;
+
+        aloisa.SetTrigger("Support");
+        hand.SealRandomSlots(slotLockIcon);
+    }
+
+    private void ReleaseSlots()
+    {
+        if (battle != null) battle.PlayerTurnChanged -= OnPlayerTurnChanged;
+        if (hand != null) hand.SealRandomSlots(null);
+        battle = null;
+        hand = null;
+    }
+
+    protected override void OnDisable()
+    {
+        ReleaseSlots();
+        base.OnDisable();
+    }
 
     protected override void Awake()
     {
@@ -48,24 +94,26 @@ public sealed class ChaosEntiAttack : EnemyAttack
 
     private void OnBossDied(EnemyHealth _)
     {
-        if (HasSupport) StartCoroutine(DismissFlorence());
+        ReleaseSlots();
+        if (HasSupport) StartCoroutine(DismissSpirit(florence));
+        if (aloisa != null && aloisa.isActiveAndEnabled) StartCoroutine(DismissSpirit(aloisa));
     }
 
-    private IEnumerator DismissFlorence()
+    private IEnumerator DismissSpirit(Animator spirit)
     {
-        florence.SetTrigger("Death");
-        SpriteRenderer sprite = florence.GetComponent<SpriteRenderer>();
+        spirit.SetTrigger("Death");
+        SpriteRenderer sprite = spirit.GetComponent<SpriteRenderer>();
         Color tint = sprite.color;
-        Vector3 start = florence.transform.localPosition;
+        Vector3 start = spirit.transform.localPosition;
         const float duration = 0.65f;
         for (float time = 0f; time < duration; time += Time.deltaTime)
         {
             float progress = time / duration;
-            florence.transform.localPosition = start + Vector3.down * (0.46f * progress * progress);
+            spirit.transform.localPosition = start + Vector3.down * (0.46f * progress * progress);
             tint.a = 1f - progress;
             sprite.color = tint;
             yield return null;
         }
-        florence.gameObject.SetActive(false);
+        spirit.gameObject.SetActive(false);
     }
 }

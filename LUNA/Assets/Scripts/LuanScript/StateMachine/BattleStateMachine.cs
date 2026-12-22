@@ -15,6 +15,8 @@ public class BattleStateMachine : MonoBehaviour
     [Header("Current State")]
     [SerializeField] private BattleState currentState = BattleState.PlayerTurn;
 
+    public event System.Action<bool> PlayerTurnChanged;
+
     public BattleState CurrentState => currentState;
 
     private void Start()
@@ -28,7 +30,10 @@ public class BattleStateMachine : MonoBehaviour
         if (IsBattleFinished())
             return;
 
+        bool wasPlayerTurn = IsPlayerTurn();
         currentState = newState;
+        if (wasPlayerTurn != IsPlayerTurn())
+            PlayerTurnChanged?.Invoke(IsPlayerTurn());
 
         Debug.Log("Battle State: " + currentState);
     }
