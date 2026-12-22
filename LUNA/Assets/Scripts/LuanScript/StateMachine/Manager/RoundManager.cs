@@ -33,6 +33,7 @@ public class RoundManager : MonoBehaviour
     [SerializeField] private GameObject finishPanel;
     [SerializeField] private TMP_Text resultTitleText;
     [SerializeField] private ResultRewardUI resultRewardUI;
+    [SerializeField] private SkipCutscene victoryCutscene;
 
     // =====================================
     // STAGE DATA
@@ -468,6 +469,18 @@ public class RoundManager : MonoBehaviour
         if (enemySpawner != null)
             enemySpawner.DespawnCurrentEnemy();
 
+        int damageTaken = battleStats != null ? battleStats.DamageReceived : 50;
+        BattleScore = CalculateBattleScore(damageTaken, maxRound);
+        EarnedStars = BattleScore >= 450 ? 3 : BattleScore >= 250 ? 2 : 1;
+
+        // Use this run's stars, even when the profile already has a better record.
+        if (victoryCutscene != null && activeStage != null && activeStage.sceneToLoad == "ChaosRift" &&
+            EarnedStars == 3 && (activeDifficulty == Difficulty.Normal || activeDifficulty == Difficulty.Hard))
+        {
+            SetGameplayUI(false);
+            yield return victoryCutscene.PlayOverlay();
+        }
+
         // Lưu kết quả trận thắng một lần.
         SaveStageVictory();
 
@@ -526,9 +539,6 @@ public class RoundManager : MonoBehaviour
             safety++;
         }
 
-        int damageTaken = battleStats != null ? battleStats.DamageReceived : 50;
-        BattleScore = CalculateBattleScore(damageTaken, maxRound);
-        EarnedStars = BattleScore >= 450 ? 3 : BattleScore >= 250 ? 2 : 1;
         float roll = Random.value;
 #if UNITY_EDITOR
         roll = rewardRollForEditorQa ?? roll;

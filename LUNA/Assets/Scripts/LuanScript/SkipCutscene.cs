@@ -1,4 +1,5 @@
 
+using System.Collections;
 using UnityEngine;
 using UnityEngine.Video;
 using UnityEngine.SceneManagement;
@@ -30,7 +31,7 @@ public class SkipCutscene : MonoBehaviour
 
     private void Awake()
     {
-        if (pendingStage == null) return;
+        if (string.IsNullOrEmpty(nextSceneName) || pendingStage == null) return;
         nextSceneName = pendingStage;
         pendingStage = null;
         if (videoPlayer != null)
@@ -38,15 +39,53 @@ public class SkipCutscene : MonoBehaviour
     }
 
     [Header("Scene Settings")]
+    [Tooltip("Leave empty for an overlay that returns to the current battle.")]
     [SerializeField] private string nextSceneName = "SelectMap";
 
     [Header("Skip Button Settings")]
     [SerializeField] private float hideDelay = 3f;
 
+    private bool isOverlay;
     private bool isFinished;
     private float hideTimer;
 
     private void Start()
+    {
+        if (!string.IsNullOrEmpty(nextSceneName)) BeginPlayback();
+    }
+
+    // The battle owns this coroutine and continues with its existing reward flow.
+    public IEnumerator PlayOverlay()
+    {
+        if (isOverlay) yield break;
+        isOverlay = true;
+        isFinished = false;
+        gameObject.SetActive(true);
+        BeginPlayback();
+
+        // A decoder that stalls without an error must not block the reward screen.
+        double deadline = Time.realtimeSinceStartupAsDouble + 15;
+        long lastFrame = -1;
+        while (!isFinished && videoPlayer != null && isActiveAndEnabled)
+        {
+            if (videoPlayer.frame != lastFrame)
+            {
+                lastFrame = videoPlayer.frame;
+                deadline = Time.realtimeSinceStartupAsDouble + 15;
+            }
+            if (Time.realtimeSinceStartupAsDouble > deadline)
+            {
+                Debug.LogWarning("Ending video stalled. Continuing to rewards.");
+                break;
+            }
+            yield return null;
+        }
+        FinishCutscene();
+        gameObject.SetActive(false);
+        isOverlay = false;
+    }
+
+    private void BeginPlayback()
     {
         // Ẩn nút Skip khi bắt đầu cutscene
         if (skipButton != null)
@@ -148,6 +187,6 @@ public class SkipCutscene : MonoBehaviour
         if (skipButton != null)
             skipButton.SetActive(false);
 
-        SceneManager.LoadScene(nextSceneName);
+        if (!isOverlay && !string.IsNullOrEmpty(nextSceneName)) SceneManager.LoadScene(nextSceneName);
     }
 }
