@@ -86,6 +86,11 @@ public class _SaveData
     public string pendingReveal = "";
     public List<StageProgress> stages = new List<StageProgress>();
 
+    // Daily attendance belongs to this local account save, so profiles never share streaks.
+    public int dailyRewardStreakDay;
+    public string dailyRewardLastClaimUtcDate = "";
+    public string dailyRewardRecoveryExpiresUtc = "";
+
     // Đọc tiến trình của một Stage. Chưa có thì trả về bản trống (Chưa lưu vào danh sách).
     public StageProgress Get(string stageId)
     {

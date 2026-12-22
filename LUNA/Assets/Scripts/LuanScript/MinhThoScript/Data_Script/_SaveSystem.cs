@@ -8,7 +8,7 @@ using UnityEngine;
 public static class _SaveSystem
 {
     const string FileName = "chaoscard_save.json";
-    internal const int CurrentSchemaVersion = 2;
+    internal const int CurrentSchemaVersion = 3;
     private static readonly string[] StarterCards =
     {
         "fire_flame_slash", "fire_fireball", "earth_binding", "wood_minor_heal"
@@ -100,8 +100,22 @@ public static class _SaveSystem
             changed = true;
         }
 
+        if (save.schemaVersion < 3)
+        {
+            // New attendance fields intentionally start empty for existing profiles.
+            // Their currency and campaign progress remain untouched.
+            save.dailyRewardStreakDay = Mathf.Clamp(save.dailyRewardStreakDay, 0, 7);
+            save.dailyRewardLastClaimUtcDate ??= "";
+            save.dailyRewardRecoveryExpiresUtc ??= "";
+            save.schemaVersion = 3;
+            changed = true;
+        }
+
         save.claimedQuestIds ??= new System.Collections.Generic.List<string>();
         save.walletReceipts ??= new System.Collections.Generic.List<WalletReceipt>();
+        save.dailyRewardLastClaimUtcDate ??= "";
+        save.dailyRewardRecoveryExpiresUtc ??= "";
+        save.dailyRewardStreakDay = Mathf.Clamp(save.dailyRewardStreakDay, 0, 7);
         save.walletReceipts.RemoveAll(receipt => receipt == null);
         if (save.schemaVersion < CurrentSchemaVersion)
         {
