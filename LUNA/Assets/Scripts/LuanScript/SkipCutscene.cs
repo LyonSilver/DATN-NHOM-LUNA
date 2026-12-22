@@ -10,27 +10,31 @@ public class SkipCutscene : MonoBehaviour
     [SerializeField] private VideoPlayer videoPlayer;
     [SerializeField] private GameObject skipButton;
     [SerializeField] private VideoClip iceIntro;
+    [SerializeField] private VideoClip chaosIntro;
 
+    private const string ChaosStage = "ChaosRift";
     private const string IceStage = "ICE1";
     private const string StoryScene = "CutsceneStory";
-    private static bool pendingIceIntro;
+    private static string pendingStage;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetRoute() => pendingIceIntro = false;
+    private static void ResetRoute() => pendingStage = null;
 
-    // Only a fresh Easy start from stage select requests the intro. Retries load ICE1 directly.
+    // Only Easy starts from stage select request an intro. Retries load the battle directly.
     public static string RouteStage(string scene, Difficulty difficulty)
     {
-        pendingIceIntro = scene == IceStage && difficulty == Difficulty.Easy;
-        return pendingIceIntro ? StoryScene : scene;
+        pendingStage = difficulty == Difficulty.Easy && (scene == IceStage || scene == ChaosStage)
+            ? scene : null;
+        return pendingStage != null ? StoryScene : scene;
     }
 
     private void Awake()
     {
-        if (!pendingIceIntro) return;
-        pendingIceIntro = false;
-        nextSceneName = IceStage;
-        if (videoPlayer != null) videoPlayer.clip = iceIntro;
+        if (pendingStage == null) return;
+        nextSceneName = pendingStage;
+        pendingStage = null;
+        if (videoPlayer != null)
+            videoPlayer.clip = nextSceneName == ChaosStage ? chaosIntro : iceIntro;
     }
 
     [Header("Scene Settings")]
