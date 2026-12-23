@@ -5,6 +5,10 @@ using System.Collections;
 public class EnemyAttack : EnemyAttackBase
 {
     [SerializeField] private GameObject alternateImpactVfx;
+    [SerializeField] private GameObject alternateAreaVfx;
+    [SerializeField] private GameObject alternateProjectileVfx;
+    [SerializeField] private GameObject shadowBiteVfx;
+
     [Header("Enemy Skills")]
     [SerializeField] private EnemySkillBase[] skills;
 
@@ -365,20 +369,54 @@ public class EnemyAttack : EnemyAttackBase
     // ALTERNATE SKILL
     // =========================================
 
+    // Copy only the animated wolf sprite, never an actor or its combat scripts.
+    private IEnumerator ShadowBite()
+    {
+        var source = ArenaEffects.ActorSprite(this);
+        var target = ArenaEffects.ActorSprite(FindFirstObjectByType<PlayerAnimationController>());
+        if (source == null || target == null) yield break;
+        var echo = new GameObject("Shadow Bite").AddComponent<SpriteRenderer>();
+        float travel = Mathf.Max(0.05f, alternateHitDelay);
+        Destroy(echo.gameObject, travel + 0.17f);
+        echo.sortingLayerID = target.sortingLayerID;
+        echo.sortingOrder = target.sortingOrder + 5;
+        echo.transform.localScale = source.transform.lossyScale;
+        echo.flipX = source.flipX;
+        Vector3 origin = source.bounds.center + Vector3.up * source.bounds.extents.y;
+        for (float t = 0; t < travel + 0.16f && echo && target && source; t += Time.deltaTime)
+        {
+            float progress = Mathf.Clamp01(t / travel);
+            echo.sprite = source.sprite;
+            echo.color = new Color(0.26f, 0.08f, 0.48f, 0.85f * (1f - Mathf.Clamp01((t - travel) / 0.16f)));
+            // Aim the muzzle at the torso instead of pushing the whole wolf through it.
+            Vector3 bite = target.bounds.center;
+            bite.x += Mathf.Sign(origin.x - bite.x) * echo.bounds.extents.x * 0.75f;
+            echo.transform.position += Vector3.Lerp(origin, bite, progress * progress) - echo.bounds.center;
+            yield return null;
+        }
+    }
+
     private IEnumerator AlternateSkill()
     {
         IsUsingAlternateSkill = true;
 
         phaseBurnRolled = false;
 
-        if (animator != null && System.Array.Exists(animator.parameters,
+        if (shadowBiteVfx == null && animator != null && System.Array.Exists(animator.parameters,
             parameter => parameter.name == "Skill" && parameter.type == AnimatorControllerParameterType.Trigger))
             animator.SetTrigger("Skill");
         else
             PlayAttackAnimation();
 
         IceAttackVisual iceStyle = ranged ? IceAttackVisual.Cannon : IceAttackVisual.Blade;
-        if (alternateHitDelay >= 0.08f)
+        if (shadowBiteVfx != null)
+        {
+            ArenaEffects.PlayAttackPrefab(shadowBiteVfx, this, 1.25f, recipient: this);
+            StartCoroutine(ShadowBite());
+        }
+        if (alternateProjectileVfx != null)
+            ArenaEffects.PlayAttackPrefab(alternateProjectileVfx, this, 1.25f, alternateHitDelay, allowInIce: true);
+        else if (alternateAreaVfx == null && alternateHitDelay >= 0.08f)
             ArenaEffects.IceStrike(this, null, alternateHitDelay, iceStyle);
 
         yield return new WaitForSeconds(
@@ -396,9 +434,20 @@ public class EnemyAttack : EnemyAttackBase
                 break;
             }
 
-            if (hit > 0 || alternateHitDelay < 0.08f)
-                ArenaEffects.IceImpactAtTarget(iceStyle);
-            ArenaEffects.PlayAttackPrefab(alternateImpactVfx, this, 1f);
+            if (alternateAreaVfx != null)
+            {
+                // One continuous effect, from the first strike to just after the last.
+                if (hit == 0)
+                    ArenaEffects.PlayAttackPrefab(alternateAreaVfx, this, 1.65f, allowInIce: true,
+                        duration: (alternateHits - 1) * alternateHitInterval + 0.35f,
+                        anchor: ArenaEffects.HitAnchor.Ground);
+            }
+            else
+            {
+                if (alternateProjectileVfx != null || hit > 0 || alternateHitDelay < 0.08f)
+                    ArenaEffects.IceImpactAtTarget(iceStyle);
+                ArenaEffects.PlayAttackPrefab(alternateImpactVfx, this, 1f);
+            }
             DealDamage(alternateDamage);
 
             if (hit == 0)
@@ -484,6 +533,7 @@ public class EnemyAttack : EnemyAttackBase
             critical = true;
         }
 
+        if (critical) GetComponent<CriticalStrikeSkill>()?.SpawnCriticalVFX();
         base.DealDamage(finalDamage, critical);
 
         if (!awakened || phaseBurnRolled || cardEffectManager.IsPlayerDefeated)

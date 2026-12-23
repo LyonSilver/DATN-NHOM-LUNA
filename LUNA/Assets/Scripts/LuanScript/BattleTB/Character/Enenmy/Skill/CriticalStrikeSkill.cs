@@ -139,7 +139,7 @@ public class CriticalStrikeSkill : EnemySkillBase
     // SPAWN CRITICAL VFX
     // =====================================
 
-    private void SpawnCriticalVFX()
+    internal void SpawnCriticalVFX()
     {
         if (criticalVFX == null)
             return;

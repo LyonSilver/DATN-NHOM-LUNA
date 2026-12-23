@@ -143,21 +143,35 @@ public sealed class ArenaEffects : MonoBehaviour
         }
     }
 
+    internal enum HitAnchor { Center, Ground, Contact }
+
     internal static void PlayAttackPrefab(GameObject prefab, MonoBehaviour attacker, float scale,
-        float travelTime = 0f, Component recipient = null)
+        float travelTime = 0f, Component recipient = null, bool allowInIce = false,
+        float duration = 0f, HitAnchor anchor = HitAnchor.Center)
     {
-        if (prefab == null || attacker == null || IsIceArenaActive) return;
+        if (prefab == null || attacker == null || (!allowInIce && IsIceArenaActive)) return;
         var target = ActorSprite(recipient != null ? recipient : FindFirstObjectByType<PlayerAnimationController>());
         var source = ActorSprite(attacker);
         if (target == null || source == null) return;
-        attacker.StartCoroutine(PlayAttackPrefab(prefab, source, target, scale, travelTime));
+        attacker.StartCoroutine(PlayAttackPrefab(prefab, source, target, scale, travelTime, duration, anchor));
     }
 
     private static IEnumerator PlayAttackPrefab(GameObject prefab, SpriteRenderer source, SpriteRenderer target,
-        float scale, float travelTime)
+        float scale, float travelTime, float duration, HitAnchor anchor)
     {
         Vector3 impact = target.bounds.center;
         Vector3 origin = source.bounds.center;
+        if (anchor == HitAnchor.Ground)
+        {
+            // The wind and icicle clips both use a bottom pivot.
+            impact.y -= target.bounds.extents.y * 0.85f;
+            impact.x += Mathf.Sign(origin.x - impact.x) * target.bounds.extents.x * 0.22f;
+        }
+        else if (anchor == HitAnchor.Contact)
+        {
+            impact.x = (origin.x + impact.x) * 0.5f;
+            impact.y = Mathf.Min(origin.y, impact.y);
+        }
         Vector3 direction = impact - origin;
         Quaternion rotation = travelTime > 0f
             ? Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg) * prefab.transform.rotation
@@ -172,8 +186,10 @@ public sealed class ArenaEffects : MonoBehaviour
 
         var animator = visual.GetComponent<Animator>();
         var clips = animator != null ? animator.runtimeAnimatorController?.animationClips : null;
-        Destroy(visual, travelTime > 0f ? travelTime :
-            clips != null && clips.Length > 0 ? Mathf.Max(0.1f, clips[0].length) : 1f);
+        float length = clips != null && clips.Length > 0 ? Mathf.Max(0.1f, clips[0].length) : 1f;
+        if (duration > 0f && animator != null)
+            animator.speed = length / duration;
+        Destroy(visual, travelTime > 0f ? travelTime : duration > 0f ? duration : length);
 
         for (float elapsed = 0f; elapsed < travelTime && visual != null && target != null; elapsed += Time.deltaTime)
         {

@@ -301,9 +301,19 @@ public class CardEffectManager : MonoBehaviour
     {
         var attack = enemy.transform.root.GetComponentInChildren<EnemyAttack>(true);
         int damage = Mathf.RoundToInt((attack != null ? attack.GetDamage() : 10) * enemy.DeathHitMultiplier);
+        // The Slime's terminal lunge runs inside the existing death-hit delay.
+        if (enemy.DeathBurstVfx != null)
+        {
+            var movement = enemy.GetComponent<EnemyDashMovement>();
+            var player = FindFirstObjectByType<PlayerAnimationController>();
+            if (movement != null && player != null)
+                movement.StartCoroutine(movement.DashTo(player.transform));
+        }
         yield return new WaitForSeconds(Mathf.Min(0.35f, enemy.DeathAnimationDuration));
         if (enemy != currentEnemyHealth || playerDefeated)
             yield break;
+        ArenaEffects.PlayAttackPrefab(enemy.DeathBurstVfx, enemy, 1.55f, allowInIce: true,
+            anchor: ArenaEffects.HitAnchor.Contact);
         ApplyIncomingHit(damage, false);
         if (!playerDefeated)
             ReportEnemyDefeat();

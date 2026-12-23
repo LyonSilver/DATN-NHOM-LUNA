@@ -23,6 +23,9 @@ public class EnemyHealth : MonoBehaviour
     [SerializeField, Range(0f, 1f)]
     private float deathHitMultiplier;
 
+    [SerializeField] private GameObject deathBurstVfx;
+    public GameObject DeathBurstVfx => deathBurstVfx;
+
     public float DeathHitMultiplier => deathHitMultiplier;
 
     [Header("Boss Phase System")]

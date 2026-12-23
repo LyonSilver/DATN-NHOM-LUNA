@@ -91,6 +91,7 @@ public class FreezeBreathSkill : EnemySkillBase
             if (critical)
                 hitDamage = Mathf.RoundToInt(hitDamage * criticalMultiplier);
 
+            if (critical) GetComponent<CriticalStrikeSkill>()?.SpawnCriticalVFX();
             effectManager.TakeAttackDamage(hitDamage, false, critical);
         }
 
