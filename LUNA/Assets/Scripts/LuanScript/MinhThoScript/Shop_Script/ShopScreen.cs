@@ -95,13 +95,14 @@ public class ShopScreen : MonoBehaviour
     private void Start()
     {
         ResolveReferences();
-        interactionClip = Resources.Load<AudioClip>("Audio/KenneyRpgAudio/bookFlip2");
+        interactionClip = Resources.Load<AudioClip>("Audio/Interface/FantasyButtonClick") ??
+                          Resources.Load<AudioClip>("Audio/KenneyRpgAudio/bookFlip2");
         if (interactionClip != null || openClip != null)
         {
             interactionAudio = gameObject.AddComponent<AudioSource>();
             interactionAudio.playOnAwake = false;
             interactionAudio.spatialBlend = 0f;
-            FantasyAudioChannelSource.Attach(interactionAudio, FantasyAudioChannelSource.Channel.SFX, 0.4f);
+            FantasyAudioChannelSource.Attach(interactionAudio, FantasyAudioChannelSource.Channel.SFX, 0.65f);
         }
         PlayFeedbackClip(openClip);
         Bind(gachaButton, OpenGacha);

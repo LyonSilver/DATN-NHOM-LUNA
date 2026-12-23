@@ -8,6 +8,10 @@ public abstract class EnemySkillBase : MonoBehaviour
     [Header("Skill Animation")]
     [SerializeField] protected string skillTrigger = "Skill";
 
+    [Header("Skill Audio")]
+    [SerializeField] private AudioClip skillSound;
+    [SerializeField, Range(0f, 1f)] private float skillSoundVolume = 0.56f;
+
     [Header("Skill Movement")]
     [SerializeField] private bool dashToPlayer = true;
 
@@ -41,6 +45,8 @@ public abstract class EnemySkillBase : MonoBehaviour
 
             return;
         }
+
+        BattlePauseView.PlayEnemyAttackCue(skillSound, skillSoundVolume);
 
         // Phát Animation Skill.
         if (animator != null &&

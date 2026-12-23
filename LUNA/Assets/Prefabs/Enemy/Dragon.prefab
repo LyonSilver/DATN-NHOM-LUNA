@@ -134,6 +134,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyAttack
   damage: 10
   animator: {fileID: 1400681158463612202}
+  normalSound: {fileID: 8300000, guid: bdfdc99960eb58d98a80fc834426f710, type: 3}
   attackTrigger: Attack
   shieldTrigger: Shield
   cardEffectManager: {fileID: 0}
@@ -175,6 +176,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BurnSkill
   intentIcon: {fileID: 1391867460, guid: d7c40fe99b76fdd4488e2045910f0142, type: 3}
   skillTrigger: Skill
+  skillSound: {fileID: 8300000, guid: 8353d65d198154b098e04518944df4c3, type: 3}
   burnDamage: 8
   burnDuration: 2
 --- !u!114 &-2717175585568322791
@@ -191,6 +193,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ShieldSkill
   intentIcon: {fileID: 332904697, guid: d7c40fe99b76fdd4488e2045910f0142, type: 3}
   skillTrigger: Skill
+  skillSound: {fileID: 8300000, guid: 4ed820ac94f05151a5ecbf5bec8b628e, type: 3}
   shieldAmount: 10
 --- !u!114 &-3705488010174796086
 MonoBehaviour:

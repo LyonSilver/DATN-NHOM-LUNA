@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 [DisallowMultipleComponent]
 public sealed class FantasyAudioChannelSource : MonoBehaviour
@@ -14,12 +15,14 @@ public sealed class FantasyAudioChannelSource : MonoBehaviour
     private static float sfxVolume = 0.8f;
     private static bool musicEnabled = true;
     private static AudioSource backgroundMusic;
+    private static AudioSource uiAudio;
     private static AudioClip campaignTrack;
+    private static AudioClip uiClickClip;
     private static bool backgroundPaused;
     private static readonly HashSet<string> MusicScenes = new()
     {
         "MENU_GAME", "ChaosCardLobbyScene", "SettingsScene", "SelectMap1(n)",
-        "shop", "Quests", "Gacha", "Wallet", "Wardrobe", "ArcanaFlip",
+        "shop", "Quests", "Gacha", "Wallet", "Wardrobe", "ArcanaFlip", "Events",
         "LV1", "LV2", "LV3", "ICE1", "ICE2", "ICE3", "ChaosRift",
         "BattlePause", "BattlePauseSettings", "BattlePauseExit", "BattlePauseContinue"
     };
@@ -47,11 +50,8 @@ public sealed class FantasyAudioChannelSource : MonoBehaviour
         if (BattleMusicScenes.Contains(scene.name)) return;
         if (MusicScenes.Contains(scene.name))
         {
-            if (campaignTrack == null) campaignTrack = Resources.Load<AudioClip>("Audio/nen game");
-            AudioClip sceneTrack = scene.name == "SelectMap1(n)"
-                ? Resources.Load<AudioClip>("Audio/SceneMusic/WorldMapAmbient")
-                : null;
-            PlayBackgroundMusic(sceneTrack != null ? sceneTrack : campaignTrack);
+            AttachSceneUiClicks(scene);
+            PlayBackgroundMusic(LoadSceneTrack(scene.name));
         }
         else if (backgroundMusic != null && !backgroundPaused)
         {
@@ -60,19 +60,49 @@ public sealed class FantasyAudioChannelSource : MonoBehaviour
         }
     }
 
+    private static AudioClip LoadSceneTrack(string sceneName)
+    {
+        string path = sceneName switch
+        {
+            // Keep these four screens distinct so their music matches the mood
+            // instead of silently falling through to the generic campaign track.
+            "MENU_GAME" => "Audio/SceneMusic/BossBattle",
+            "SettingsScene" => "Audio/SceneMusic/WorldMapAmbient",
+            "Events" => "Audio/SceneMusic/ICE3_Whiteout",
+            "shop" => "Audio/SceneMusic/FantasyLobby_WoodlandMarket",
+            "ChaosCardLobbyScene" => "Audio/SceneMusic/FantasyLobby_WoodlandMarket",
+            "SelectMap1(n)" => "Audio/SceneMusic/WorldMapAmbient",
+            _ => null
+        };
+
+        if (!string.IsNullOrEmpty(path))
+        {
+            AudioClip sceneTrack = Resources.Load<AudioClip>(path);
+            if (sceneTrack != null) return sceneTrack;
+            Debug.LogWarning($"[FantasyAudio] Scene music not found at Resources/{path}; using the campaign fallback.");
+        }
+
+        if (campaignTrack == null)
+            campaignTrack = Resources.Load<AudioClip>("Audio/nen game");
+        return campaignTrack;
+    }
+
+    private static void AttachSceneUiClicks(Scene scene)
+    {
+        foreach (GameObject root in scene.GetRootGameObjects())
+        foreach (Button button in root.GetComponentsInChildren<Button>(true))
+        {
+            // Preserve the authored per-button cue where the scene already has one.
+            if (button.GetComponent<ButtonClickSound>() != null) continue;
+            button.onClick.RemoveListener(PlayUiClick);
+            button.onClick.AddListener(PlayUiClick);
+        }
+    }
+
     public static void PlayBackgroundMusic(AudioClip clip)
     {
         if (clip == null) return;
-        if (backgroundMusic == null)
-        {
-            var player = new GameObject("Campaign Background Music");
-            DontDestroyOnLoad(player);
-            backgroundMusic = player.AddComponent<AudioSource>();
-            backgroundMusic.playOnAwake = false;
-            backgroundMusic.loop = true;
-            backgroundMusic.spatialBlend = 0f;
-            Attach(backgroundMusic, Channel.Music, 0.45f);
-        }
+        EnsureAudioRoot();
 
         if (backgroundMusic.clip != clip)
         {
@@ -83,7 +113,43 @@ public sealed class FantasyAudioChannelSource : MonoBehaviour
         {
             backgroundMusic.UnPause();
         }
+        else if (!backgroundMusic.isPlaying)
+        {
+            backgroundMusic.Play();
+        }
         backgroundPaused = false;
+    }
+
+    public static void PlayUiClick()
+    {
+        EnsureAudioRoot();
+        if (uiClickClip == null)
+            uiClickClip = Resources.Load<AudioClip>("Audio/Interface/FantasyButtonClick") ??
+                          Resources.Load<AudioClip>("Audio/KenneyRpgAudio/bookFlip1");
+        if (uiClickClip == null) return;
+
+        if (uiAudio == null)
+        {
+            uiAudio = backgroundMusic.gameObject.AddComponent<AudioSource>();
+            uiAudio.playOnAwake = false;
+            uiAudio.loop = false;
+            uiAudio.spatialBlend = 0f;
+            Attach(uiAudio, Channel.SFX, 0.65f);
+        }
+
+        uiAudio.PlayOneShot(uiClickClip);
+    }
+
+    private static void EnsureAudioRoot()
+    {
+        if (backgroundMusic != null) return;
+        var player = new GameObject("Campaign Background Music");
+        DontDestroyOnLoad(player);
+        backgroundMusic = player.AddComponent<AudioSource>();
+        backgroundMusic.playOnAwake = false;
+        backgroundMusic.loop = true;
+        backgroundMusic.spatialBlend = 0f;
+        Attach(backgroundMusic, Channel.Music, 0.68f);
     }
 
     public static void Attach(AudioSource audioSource, Channel audioChannel, float authoredVolume = 1f)

@@ -402,11 +402,11 @@ public class EnemyAttack : EnemyAttackBase
 
         phaseBurnRolled = false;
 
-        if (shadowBiteVfx == null && animator != null && System.Array.Exists(animator.parameters,
-            parameter => parameter.name == "Skill" && parameter.type == AnimatorControllerParameterType.Trigger))
-            animator.SetTrigger("Skill");
-        else
-            PlayAttackAnimation();
+        bool useSkillTrigger = shadowBiteVfx == null && animator != null &&
+            System.Array.Exists(animator.parameters,
+                parameter => parameter.name == "Skill" && parameter.type == AnimatorControllerParameterType.Trigger);
+        PlayAttackAnimation(alternateSound != null ? alternateSound : normalSound,
+            useSkillTrigger ? "Skill" : attackTrigger);
 
         IceAttackVisual iceStyle = ranged ? IceAttackVisual.Cannon : IceAttackVisual.Blade;
         if (shadowBiteVfx != null)

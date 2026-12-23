@@ -234,7 +234,6 @@
 
             // Đánh dấu Cinematic đang chạy.
             IsPlaying = true;
-            BattlePauseView.PlayCardSound(card.audioClip);
             ArenaEffects.Burst(player, ArenaEffects.ElementColor(card.element), charge: true);
 
             Debug.Log(
@@ -344,6 +343,7 @@
 
             Vector3 start = ArenaEffects.ActorCenter(player) + card.spawnOffset;
             PlayCardAttackAnimation(card);
+            BattlePauseView.PlayCardSound(card.audioClip);
 
             GameObject visual = card.projectilePrefab != null
                 ? Instantiate(card.projectilePrefab, start, card.projectilePrefab.transform.rotation)
@@ -437,6 +437,7 @@
             // =====================================
 
             PlayCardAttackAnimation(card);
+            BattlePauseView.PlayCardSound(card.audioClip);
 
             // =====================================
             // 3. EXECUTE CARD EFFECT
@@ -508,6 +509,7 @@
             }
 
             // Thực thi hiệu ứng đúng một lần.
+            BattlePauseView.PlayCardSound(card.audioClip);
             cardEffectManager.ExecuteCardEffect(card);
 
             if (card.effectType == CardEffectType.EarthBinding)

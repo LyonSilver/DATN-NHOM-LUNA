@@ -34,6 +34,11 @@ public abstract class EnemyAttackBase : MonoBehaviour
     [SerializeField] protected string attackTrigger = "Attack";
     [SerializeField] protected string shieldTrigger = "Shield";
 
+    [Header("Attack Audio")]
+    [SerializeField] protected AudioClip normalSound;
+    [SerializeField] protected AudioClip alternateSound;
+    [SerializeField, Range(0f, 1f)] private float attackSoundVolume = 0.52f;
+
     [Header("Card Effect Manager")]
     [SerializeField] protected CardEffectManager cardEffectManager;
 
@@ -109,7 +114,12 @@ public abstract class EnemyAttackBase : MonoBehaviour
 
     public virtual void PlayAttackAnimation()
     {
-        BattlePauseView.PlayEnemyAttackCue();
+        PlayAttackAnimation(normalSound, attackTrigger);
+    }
+
+    protected void PlayAttackAnimation(AudioClip cue, string trigger)
+    {
+        BattlePauseView.PlayEnemyAttackCue(cue, attackSoundVolume);
         if (animator == null)
         {
             Debug.LogWarning(
@@ -119,10 +129,10 @@ public abstract class EnemyAttackBase : MonoBehaviour
             return;
         }
 
-        if (string.IsNullOrEmpty(attackTrigger))
+        if (string.IsNullOrEmpty(trigger))
             return;
 
-        animator.SetTrigger(attackTrigger);
+        animator.SetTrigger(trigger);
     }
 
     // =====================================

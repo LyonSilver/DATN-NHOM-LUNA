@@ -61,7 +61,7 @@ public sealed class BattlePauseView : MonoBehaviour
             host.enemyAttackClip = enemyAttack;
             host.criticalHitClip = criticalHit;
             host.shieldBlockClip = shieldBlock;
-            host.interactionAudio = host.CreateAudio(false, 0.65f);
+            host.interactionAudio = host.CreateAudio(false, 0.75f);
             FantasyAudioChannelSource.PlayBackgroundMusic(music);
             button.onClick.AddListener(host.Open);
             host.ApplyAudio();
@@ -206,22 +206,24 @@ public sealed class BattlePauseView : MonoBehaviour
         PreviewShake(intensity);
     }
 
-    public static void PlayEnemyAttackCue()
+    public static void PlayEnemyAttackCue(AudioClip cue = null, float volume = 0.48f)
     {
-        if (host != null && host.interactionAudio != null && host.enemyAttackClip != null)
-            host.interactionAudio.PlayOneShot(host.enemyAttackClip, 0.48f);
+        if (host == null || host.interactionAudio == null) return;
+        AudioClip clip = cue != null ? cue : host.enemyAttackClip;
+        if (clip != null)
+            host.interactionAudio.PlayOneShot(clip, Mathf.Clamp01(volume * 1.15f));
     }
 
     public static void PlayShieldBlockCue()
     {
         if (host != null && host.interactionAudio != null && host.shieldBlockClip != null)
-            host.interactionAudio.PlayOneShot(host.shieldBlockClip, 0.7f);
+            host.interactionAudio.PlayOneShot(host.shieldBlockClip, 0.82f);
     }
 
     public static void PlayCardSound(AudioClip clip)
     {
         if (host == null || host.interactionAudio == null || clip == null) return;
-        host.interactionAudio.PlayOneShot(clip, 0.55f);
+        host.interactionAudio.PlayOneShot(clip, 0.85f);
     }
 
     public static void PlayGameplayCue(string resourcePath, float volume = 0.55f)
@@ -232,7 +234,7 @@ public sealed class BattlePauseView : MonoBehaviour
             clip = Resources.Load<AudioClip>(resourcePath);
             gameplayCueCache[resourcePath] = clip;
         }
-        if (clip != null) host.interactionAudio.PlayOneShot(clip, Mathf.Clamp01(volume));
+        if (clip != null) host.interactionAudio.PlayOneShot(clip, Mathf.Clamp01(volume * 1.15f));
     }
 
     private static void PreviewShake(float intensity)

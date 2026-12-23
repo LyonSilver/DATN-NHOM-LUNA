@@ -161,6 +161,7 @@ MonoBehaviour:
   poisonDamage: 3
   poisonDuration: 2
   animator: {fileID: 8152008238309124246}
+  normalSound: {fileID: 8300000, guid: 6ba89b48fbfb5fb5bff784849bbb85b0, type: 3}
   attackTrigger: Attack
   shieldTrigger: Shield
   cardEffectManager: {fileID: 0}
@@ -198,6 +199,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PoisonSkill
   intentIcon: {fileID: -998589496, guid: d7c40fe99b76fdd4488e2045910f0142, type: 3}
   skillTrigger: Skill
+  skillSound: {fileID: 8300000, guid: 49fb1ac289755355a6eebcf2a47c2d26, type: 3}
   dashToPlayer: 1
   animationDuration: 1
   poisonDamage: 5

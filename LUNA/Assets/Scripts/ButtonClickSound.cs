@@ -33,10 +33,13 @@ public class ButtonClickSound : MonoBehaviour
         // Some buttons close their panel or load another scene from the same
         // click event. Their AudioSource can be disabled before this listener
         // runs, so skip the one-shot instead of emitting a Unity warning.
-        if (clickSound == null || audioSource == null || !audioSource.isActiveAndEnabled)
+        if (audioSource == null || !audioSource.isActiveAndEnabled)
             return;
 
-        audioSource.PlayOneShot(clickSound);
+        if (clickSound != null)
+            audioSource.PlayOneShot(clickSound);
+        else
+            FantasyAudioChannelSource.PlayUiClick();
     }
 
     private void OnDestroy()
