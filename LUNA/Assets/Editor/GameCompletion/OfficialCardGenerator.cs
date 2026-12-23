@@ -220,20 +220,7 @@ public static class OfficialCardGenerator
 
     private static void ApplyCardAudio(CardData card, string cardId)
     {
-        string audioPath = cardId == "fire_flame_slash" || cardId == "fire_duo_slash"
-            ? "Assets/VFX/sword-slash-pixel-fx-v1/sword-slash-pixel-fx-v1/sounds/fx-slash-swing.wav"
-            : card.element switch
-            {
-                CardElement.Fire => "Assets/Audio/CardCues/FireSpell.wav",
-                CardElement.Water => "Assets/Audio/CardCues/WaterSpell.wav",
-                CardElement.Wood => "Assets/Audio/CardCues/WoodHeal.wav",
-                CardElement.Earth => "Assets/Audio/CardCues/EarthImpact.wav",
-                CardElement.Metal => "Assets/Audio/CardCues/MetalSummon.wav",
-                _ => null
-            };
-        card.audioClip = string.IsNullOrEmpty(audioPath)
-            ? null
-            : AssetDatabase.LoadAssetAtPath<AudioClip>(audioPath);
+        card.audioClip = AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/Resources/Audio/Combat/{cardId}.ogg");
     }
 
     private static CardData FindVisualSource(Definition definition, List<CardData> cards)
@@ -747,7 +734,9 @@ public sealed class LunaBuildValidation : IPreprocessBuildWithReport
                 string expectedMusicPath = sceneName switch
                 {
                     "LV1" or "LV2" => "Assets/Resources/Audio/SceneMusic/BattleTheme.wav",
-                    "LV3" or "ICE3" or "ChaosRift" => "Assets/Resources/Audio/SceneMusic/BossBattle.wav",
+                    "LV3" => "Assets/Resources/Audio/SceneMusic/LV3_Rush.ogg",
+                    "ICE3" => "Assets/Resources/Audio/SceneMusic/ICE3_Whiteout.ogg",
+                    "ChaosRift" => "Assets/Resources/Audio/SceneMusic/ChaosRift_Rupture.ogg",
                     "ICE1" or "ICE2" => "Assets/Resources/Audio/SceneMusic/FrostboundLoop.ogg",
                     _ => null
                 };
