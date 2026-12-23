@@ -143,7 +143,7 @@ public class StagePanel : MonoBehaviour
 
         string scene = current.sceneToLoad;
         if (Application.CanStreamedLevelBeLoaded(scene))
-            SceneManager.LoadScene(scene);
+            SceneManager.LoadScene(SkipCutscene.RouteStage(scene, difficulty));
         else
             Debug.LogWarning("Scene \"" + scene + "\" chưa có trong Build Settings (xem Bước 9).");
     }

@@ -18,7 +18,6 @@ public class SkipCutscene : MonoBehaviour
     private const string StoryScene = "CutsceneStory";
     private static string pendingStage;
     private static string pendingProfile;
-    private CampaignCutscene currentClip;
     private string playbackProfile;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -28,19 +27,13 @@ public class SkipCutscene : MonoBehaviour
         pendingProfile = null;
     }
 
-    private static CampaignCutscene IntroFor(string scene) => scene switch
-    {
-        IceStage => CampaignCutscene.IceIntro,
-        ChaosStage => CampaignCutscene.ChaosIntro,
-        _ => CampaignCutscene.None
-    };
+    public static bool AllowsStory(Difficulty difficulty) =>
+        difficulty == Difficulty.Easy || difficulty == Difficulty.Normal;
 
-    // Only Easy starts from stage select request an intro. Retries load the battle directly.
     public static string RouteStage(string scene, Difficulty difficulty)
     {
         ResetRoute();
-        var intro = IntroFor(scene);
-        if (difficulty != Difficulty.Easy || intro == CampaignCutscene.None || _SaveSystem.Load().HasSeen(intro))
+        if (!AllowsStory(difficulty) || (scene != IceStage && scene != ChaosStage))
             return scene;
 
         pendingStage = scene;
@@ -52,7 +45,6 @@ public class SkipCutscene : MonoBehaviour
     {
         if (string.IsNullOrEmpty(nextSceneName) || pendingStage == null) return;
         nextSceneName = pendingStage;
-        currentClip = IntroFor(pendingStage);
         playbackProfile = pendingProfile;
         ResetRoute();
         if (videoPlayer != null)
@@ -73,7 +65,7 @@ public class SkipCutscene : MonoBehaviour
     private void Start()
     {
         if (string.IsNullOrEmpty(nextSceneName)) return;
-        if (currentClip != CampaignCutscene.None && playbackProfile != _SaveSystem.FilePath)
+        if (playbackProfile != null && playbackProfile != _SaveSystem.FilePath)
         {
             SceneManager.LoadScene("SelectMap1(n)");
             return;
@@ -84,9 +76,7 @@ public class SkipCutscene : MonoBehaviour
     // The battle owns this coroutine and continues with its existing reward flow.
     public IEnumerator PlayOverlay()
     {
-        if (isOverlay || _SaveSystem.Load().HasSeen(CampaignCutscene.ChaosEnding)) yield break;
-        currentClip = CampaignCutscene.ChaosEnding;
-        playbackProfile = _SaveSystem.FilePath;
+        if (isOverlay) yield break;
         isOverlay = true;
         isFinished = false;
         gameObject.SetActive(true);
@@ -156,26 +146,8 @@ public class SkipCutscene : MonoBehaviour
         }
     }
 
-    private void RecordViewing()
-    {
-        if (currentClip == CampaignCutscene.None || isFinished) return;
-        var clip = currentClip;
-        currentClip = CampaignCutscene.None;
-        // A late video callback must never mark the next account's save.
-        if (playbackProfile != _SaveSystem.FilePath) return;
-        var save = _SaveSystem.Load();
-        if (save.HasSeen(clip)) return;
-        save.seenCutscenes |= clip;
-        if (!_SaveSystem.TrySave())
-            Debug.LogWarning($"Could not persist cutscene {clip}. It may replay after reloading.");
-    }
-
     private void Update()
     {
-        // Count the first displayed frame, not a request that might fail to decode.
-        if (currentClip != CampaignCutscene.None && videoPlayer != null && videoPlayer.frame >= 0)
-            RecordViewing();
-
         if (isFinished || skipButton == null)
             return;
 
@@ -208,7 +180,6 @@ public class SkipCutscene : MonoBehaviour
 
     public void Skip()
     {
-        RecordViewing();
         FinishCutscene();
     }
 
@@ -220,7 +191,6 @@ public class SkipCutscene : MonoBehaviour
 
     private void OnVideoFinished(VideoPlayer player)
     {
-        RecordViewing();
         FinishCutscene();
     }
 

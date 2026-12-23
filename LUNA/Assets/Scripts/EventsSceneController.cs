@@ -200,7 +200,7 @@ public sealed class EventsSceneController : MonoBehaviour
 
         GameSession.CurrentStage = state.FeaturedStage;
         GameSession.CurrentDifficulty = Difficulty.Normal;
-        SceneManager.LoadScene(state.FeaturedStage.sceneToLoad);
+        SceneManager.LoadScene(SkipCutscene.RouteStage(state.FeaturedStage.sceneToLoad, GameSession.CurrentDifficulty));
     }
 
     private void ClaimWinterChest()

@@ -488,7 +488,7 @@ public class RoundManager : MonoBehaviour
 
         // Use this run's stars, even when the profile already has a better record.
         if (victoryCutscene != null && activeStage != null && activeStage.sceneToLoad == "ChaosRift" &&
-            EarnedStars == 3 && (activeDifficulty == Difficulty.Normal || activeDifficulty == Difficulty.Hard))
+            EarnedStars == 3 && SkipCutscene.AllowsStory(activeDifficulty))
         {
             SetGameplayUI(false);
             yield return victoryCutscene.PlayOverlay();
@@ -716,7 +716,7 @@ public class RoundManager : MonoBehaviour
     // Again: chơi lại Stage hiện tại.
     public void RetryBattle()
     {
-        LoadScene(SceneManager.GetActiveScene().name);
+        LoadScene(SkipCutscene.RouteStage(SceneManager.GetActiveScene().name, activeDifficulty));
     }
 
     // Home: trở về SelectMap.
