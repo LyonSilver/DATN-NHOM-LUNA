@@ -925,6 +925,7 @@ MonoBehaviour:
   maxHP: 100
   currentHP: 100
   hpImage: {fileID: 150778892}
+  healthReadout: {fileID: 0}
   fullHP: {fileID: 21300000, guid: c72aadd8c672b824788b1c68634f56b0, type: 3}
   highHP: {fileID: 21300000, guid: 05d17ee75303b5c41b2f326055cd3ede, type: 3}
   midHP: {fileID: 21300000, guid: 6f88b08f8c9d74a438f4da4bb1cc77e9, type: 3}
@@ -1154,14 +1155,20 @@ MonoBehaviour:
   roundManager: {fileID: 1766541808}
   battleStateMachine: {fileID: 1355644609}
   battleStats: {fileID: 826054986}
+  playerStatusController: {fileID: 0}
   playerHPBar: {fileID: 1854580007}
   enemyHPBar: {fileID: 150778894}
   playerAnimation: {fileID: 430104798}
   deathAnimationDuration: 1
+  popupHeight: 1.75
+  popupDuration: 0.7
+  showCombatPopups: 1
   cardSkillVFX: {fileID: 1973355014}
   poisonDamagePerTurn: 2
+  multiHitInterval: 0.18
   negativeEffectChance: 30
   negativeEffectDamage: 3
+  enemyWeakDamageReduction: 0.25
 --- !u!114 &206061692
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2839,6 +2846,7 @@ MonoBehaviour:
   dashOnNormalAttack: 1
   dashOnSkill: 1
   skipTurnDelay: 0.5
+  cardEffects: {fileID: 0}
 --- !u!114 &610902574
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3124,6 +3132,7 @@ MonoBehaviour:
   buffTrigger: 
   attackDuration: 0.8
   buffDuration: 0.7
+  projectileTravelTime: 0.35
 --- !u!4 &631719112
 Transform:
   m_ObjectHideFlags: 0
@@ -8646,7 +8655,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemySpawner
   enemyPrefabs:
   - {fileID: 3147969075866415859, guid: 66de47a06934ad04e9d39fdee506aca0, type: 3}
-  - {fileID: 2672572222564078080, guid: 4f799e21ae489a0478c36f5aa2f12ff4, type: 3}
   spawnPoint: {fileID: 1805816409}
   cardEffectManager: {fileID: 206061691}
   spawnOnStart: 0
@@ -9359,18 +9367,19 @@ MonoBehaviour:
   playerCardCinematic: {fileID: 631719111}
   battleStats: {fileID: 826054986}
   testStage: {fileID: 11400000, guid: 29a5c2b4112753b458e2cd9adc6543a9, type: 2}
-  battleMusic: {fileID: 8300000, guid: bd6c9430cc7c5e758417337851edeb07, type: 3}
-  pauseClick: {fileID: 8300000, guid: e8e3722663dd5bf428d3f200cc5fef74, type: 3}
-  battleHit: {fileID: 8300000, guid: d175fff859394817a2fe947c6f668ff6, type: 3}
-  enemyAttackCue: {fileID: 8300000, guid: 456e3133ac38faa4a8c95ea7c8c2b754, type: 3}
-  criticalHitCue: {fileID: 8300000, guid: 43a75cbca5524d26b177b9f478765e10, type: 3}
-  shieldBlockCue: {fileID: 8300000, guid: 48c7b5b7ee504824b897d8486a2587ce, type: 3}
   spawnDelay: 2
   roundText: {fileID: 1514021087}
   battleHUD: {fileID: 1634544374}
   finishPanel: {fileID: 644624727}
   resultTitleText: {fileID: 0}
   resultRewardUI: {fileID: 644624729}
+  victoryCutscene: {fileID: 0}
+  battleMusic: {fileID: 8300000, guid: bd6c9430cc7c5e758417337851edeb07, type: 3}
+  pauseClick: {fileID: 8300000, guid: e8e3722663dd5bf428d3f200cc5fef74, type: 3}
+  battleHit: {fileID: 8300000, guid: d175fff859394817a2fe947c6f668ff6, type: 3}
+  enemyAttackCue: {fileID: 8300000, guid: 456e3133ac38faa4a8c95ea7c8c2b754, type: 3}
+  criticalHitCue: {fileID: 8300000, guid: 43a75cbca5524d26b177b9f478765e10, type: 3}
+  shieldBlockCue: {fileID: 8300000, guid: 48c7b5b7ee504824b897d8486a2587ce, type: 3}
 --- !u!1 &1781653174
 GameObject:
   m_ObjectHideFlags: 0
@@ -9406,6 +9415,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 34e4a1458a8f5694da7646fed4809a73, type: 2}
   - {fileID: 11400000, guid: 487b627aaef8f8b439406b57780a5a9c, type: 2}
   useEquippedDeck: 1
+  levelWeights: {fileID: 0}
+  metalDrawChance: 0.2
   handLimit: 4
   drawPile:
   - {fileID: 11400000, guid: 0c6ca0636dce3d443b7efaaf95c90a81, type: 2}
@@ -9418,6 +9429,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 820e6d5ae07308d4abbd808aa0997def, type: 2}
   - {fileID: 11400000, guid: 502065cb19b102d4bbcd1aae6e7b7d90, type: 2}
   discardPile: []
+  exhaustedCards: []
 --- !u!4 &1781653176
 Transform:
   m_ObjectHideFlags: 0
@@ -9709,6 +9721,7 @@ MonoBehaviour:
   maxHP: 100
   currentHP: 100
   hpImage: {fileID: 1854580005}
+  healthReadout: {fileID: 0}
   fullHP: {fileID: 21300000, guid: c72aadd8c672b824788b1c68634f56b0, type: 3}
   highHP: {fileID: 21300000, guid: 05d17ee75303b5c41b2f326055cd3ede, type: 3}
   midHP: {fileID: 21300000, guid: 6f88b08f8c9d74a438f4da4bb1cc77e9, type: 3}

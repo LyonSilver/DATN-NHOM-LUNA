@@ -19,6 +19,8 @@ public sealed class FantasyAudioChannelSource : MonoBehaviour
     private static AudioClip campaignTrack;
     private static AudioClip uiClickClip;
     private static bool backgroundPaused;
+    private const string LobbyMusicPreference = "FantasyAudio.LobbyMusic";
+    private const string DefaultLobbyMusic = "market";
     private static readonly HashSet<string> MusicScenes = new()
     {
         "MENU_GAME", "ChaosCardLobbyScene", "SettingsScene", "SelectMap1(n)",
@@ -50,6 +52,7 @@ public sealed class FantasyAudioChannelSource : MonoBehaviour
         if (BattleMusicScenes.Contains(scene.name)) return;
         if (MusicScenes.Contains(scene.name))
         {
+            AdoptAuthoredSceneMusicSource(scene);
             AttachSceneUiClicks(scene);
             PlayBackgroundMusic(LoadSceneTrack(scene.name));
         }
@@ -60,8 +63,34 @@ public sealed class FantasyAudioChannelSource : MonoBehaviour
         }
     }
 
+    private static void AdoptAuthoredSceneMusicSource(Scene scene)
+    {
+        foreach (GameObject root in scene.GetRootGameObjects())
+        foreach (FantasyAudioChannelSource binding in root.GetComponentsInChildren<FantasyAudioChannelSource>(true))
+        {
+            if (binding.channel != Channel.Music || binding.source == null) continue;
+
+            AudioSource authoredSource = binding.source;
+            if (backgroundMusic != null && backgroundMusic != authoredSource)
+            {
+                AudioSource previousSource = backgroundMusic;
+                previousSource.Stop();
+                if (previousSource.gameObject.scene.name == "DontDestroyOnLoad")
+                    Destroy(previousSource.gameObject);
+            }
+
+            backgroundMusic = authoredSource;
+            uiAudio = null;
+            backgroundPaused = false;
+            return;
+        }
+    }
+
     private static AudioClip LoadSceneTrack(string sceneName)
     {
+        if (sceneName == "ChaosCardLobbyScene")
+            return LoadSelectedLobbyTrack();
+
         string path = sceneName switch
         {
             // Keep these four screens distinct so their music matches the mood
@@ -70,7 +99,6 @@ public sealed class FantasyAudioChannelSource : MonoBehaviour
             "SettingsScene" => "Audio/SceneMusic/WorldMapAmbient",
             "Events" => "Audio/SceneMusic/ICE3_Whiteout",
             "shop" => "Audio/SceneMusic/FantasyLobby_WoodlandMarket",
-            "ChaosCardLobbyScene" => "Audio/SceneMusic/FantasyLobby_WoodlandMarket",
             "SelectMap1(n)" => "Audio/SceneMusic/WorldMapAmbient",
             _ => null
         };
@@ -85,6 +113,57 @@ public sealed class FantasyAudioChannelSource : MonoBehaviour
         if (campaignTrack == null)
             campaignTrack = Resources.Load<AudioClip>("Audio/nen game");
         return campaignTrack;
+    }
+
+    public static string SelectedLobbyMusicId =>
+        IsKnownLobbyMusic(PlayerPrefs.GetString(LobbyMusicPreference, DefaultLobbyMusic))
+            ? PlayerPrefs.GetString(LobbyMusicPreference, DefaultLobbyMusic)
+            : DefaultLobbyMusic;
+
+    public static bool TrySelectLobbyMusic(string musicId)
+    {
+        if (!TryGetLobbyMusicPath(musicId, out string path)) return false;
+
+        AudioClip clip = Resources.Load<AudioClip>(path);
+        if (clip == null)
+        {
+            Debug.LogWarning($"[FantasyAudio] Lobby music not found at Resources/{path}.");
+            return false;
+        }
+
+        PlayerPrefs.SetString(LobbyMusicPreference, musicId);
+        PlayerPrefs.Save();
+        if (SceneManager.GetActiveScene().name == "ChaosCardLobbyScene")
+            PlayBackgroundMusic(clip);
+        return true;
+    }
+
+    private static AudioClip LoadSelectedLobbyTrack()
+    {
+        string musicId = SelectedLobbyMusicId;
+        if (TryGetLobbyMusicPath(musicId, out string path))
+        {
+            AudioClip clip = Resources.Load<AudioClip>(path);
+            if (clip != null) return clip;
+            Debug.LogWarning($"[FantasyAudio] Saved lobby music not found at Resources/{path}; using the default track.");
+        }
+
+        return Resources.Load<AudioClip>("Audio/SceneMusic/FantasyLobby_WoodlandMarket");
+    }
+
+    private static bool IsKnownLobbyMusic(string musicId) => TryGetLobbyMusicPath(musicId, out _);
+
+    private static bool TryGetLobbyMusicPath(string musicId, out string path)
+    {
+        path = musicId switch
+        {
+            "market" => "Audio/SceneMusic/FantasyLobby_WoodlandMarket",
+            "enchanted" => "Audio/SceneMusic/FantasyMenu_EnchantedForest",
+            "frostbound" => "Audio/SceneMusic/FrostboundLoop",
+            "christmas" => "Audio/SceneMusic/Christmas_WhereIsMyPresent",
+            _ => null
+        };
+        return !string.IsNullOrEmpty(path);
     }
 
     private static void AttachSceneUiClicks(Scene scene)
